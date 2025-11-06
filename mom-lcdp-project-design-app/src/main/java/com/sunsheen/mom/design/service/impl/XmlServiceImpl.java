@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-public class XmlServiceImpl{
+public class XmlServiceImpl implements XmlModelService{
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;
 
@@ -52,6 +52,9 @@ public class XmlServiceImpl{
 
     @Autowired
     private RoleService roleService;
+
+    @Autowired
+    private GeneratePackage generatePackage;
 
     @Resource
     private SceneRepository sceneRepository;
@@ -342,6 +345,9 @@ public class XmlServiceImpl{
         xmlBuilder.append("      <!-- 数据流分析Package -->\n");
         String sjlfx = sjlfxPackage.sjlfx(scene2);
         xmlBuilder.append(sjlfx);
+        xmlBuilder.append("      <!-- 系统模块Package -->\n");
+        String s1 = generatePackage.generateFunctionModulePackage(sceneId);
+        xmlBuilder.append(s1);
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
@@ -356,6 +362,45 @@ public class XmlServiceImpl{
                         .append("\" base_Actor=\"_Role_")
                         .append(role1.getId())
                         .append("\"/>\n");
+            }
+        }
+        //生成参与者的Profile
+        //<SystemUseCaseNode:SystemUseCaseActor xmi:id="_BNOfEPQLEe-7wbFJdx1nvg" base_Actor="_pa1S8MaOEe-AKMMoUTzQMA" name="计划员" associatedSystemUser="_OLCOwPQKEe-7wbFJdx1nvg"/>
+        //- `base_Actor`：指定该UML Profile元素节点关联的UML Actor节点的`xmi:id`
+        //- `associatedSystemUser`：指定该参与者实际关联的系统用户，其值为`SystemUserNode:SystemUser`元素节点的`xmi:id`
+        //- `name`：该参与者的名称
+        xmlBuilder.append("      <!-- 系统用例参与者的Profile -->\n");
+        cjzList.clear();
+        if (!sceneUnits.isEmpty() && !role.isEmpty()) {
+            for (SceneUnit sceneUnit : sceneUnits) {
+                String userRole = sceneUnit.getUserRole();
+                if (userRole != null && !userRole.isEmpty()) {
+                    // 查找匹配的role
+                    String associatedRoleId = "";
+                    for (Role role1 : role) {
+                        if (role1.getName().equals(userRole)) {
+                            associatedRoleId = String.valueOf(role1.getId());
+                            break;
+                        }
+                    }
+
+                    // 生成SystemUseCaseActor Profile标签
+                    xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseActor xmi:id=\"_SystemUseCaseActor_")
+                            .append(sceneUnit.getId())
+                            .append("\" base_Actor=\"")
+                            .append(sceneUnit.getId()+"Actor")
+                            .append("\" name=\"")
+                            .append(userRole)
+                            .append("\" associatedSystemUser=\"_SystemUser_")
+                            .append(associatedRoleId)
+                            .append("\"/>\n");
+                    Canyuzhe canyuzhe = new Canyuzhe();
+                    canyuzhe.setId("_SystemUseCaseActor_"+sceneUnit.getId());
+                    canyuzhe.setName(userRole);
+                    canyuzhe.setBase_Actor(sceneUnit.getId());
+                    canyuzhe.setAssociatedSystemUser("_SystemUser_"+associatedRoleId);
+                    cjzList.add(canyuzhe);
+                }
             }
         }
         //生成系统用例图的Profile
@@ -497,45 +542,7 @@ public class XmlServiceImpl{
 //                JHList.add(jh);
             }
         }
-        //生成参与者的Profile
-        //<SystemUseCaseNode:SystemUseCaseActor xmi:id="_BNOfEPQLEe-7wbFJdx1nvg" base_Actor="_pa1S8MaOEe-AKMMoUTzQMA" name="计划员" associatedSystemUser="_OLCOwPQKEe-7wbFJdx1nvg"/>
-        //- `base_Actor`：指定该UML Profile元素节点关联的UML Actor节点的`xmi:id`
-        //- `associatedSystemUser`：指定该参与者实际关联的系统用户，其值为`SystemUserNode:SystemUser`元素节点的`xmi:id`
-        //- `name`：该参与者的名称
-        xmlBuilder.append("      <!-- 系统用例参与者的Profile -->\n");
-        cjzList.clear();
-        if (!sceneUnits.isEmpty() && !role.isEmpty()) {
-            for (SceneUnit sceneUnit : sceneUnits) {
-                String userRole = sceneUnit.getUserRole();
-                if (userRole != null && !userRole.isEmpty()) {
-                    // 查找匹配的role
-                    String associatedRoleId = "";
-                    for (Role role1 : role) {
-                        if (role1.getName().equals(userRole)) {
-                            associatedRoleId = String.valueOf(role1.getId());
-                            break;
-                        }
-                    }
 
-                    // 生成SystemUseCaseActor Profile标签
-                    xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseActor xmi:id=\"_SystemUseCaseActor_")
-                            .append(sceneUnit.getId())
-                            .append("\" base_Actor=\"")
-                            .append(sceneUnit.getId()+"Actor")
-                            .append("\" name=\"")
-                            .append(userRole)
-                            .append("\" associatedSystemUser=\"_SystemUser_")
-                            .append(associatedRoleId)
-                            .append("\"/>\n");
-                    Canyuzhe canyuzhe = new Canyuzhe();
-                    canyuzhe.setId("_SystemUseCaseActor_"+sceneUnit.getId());
-                    canyuzhe.setName(userRole);
-                    canyuzhe.setBase_Actor(sceneUnit.getId());
-                    canyuzhe.setAssociatedSystemUser("_SystemUser_"+associatedRoleId);
-                    cjzList.add(canyuzhe);
-                }
-            }
-        }
         //生成association关系的Profile
         //<SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_gQbWICyaEfCQvNVHTCjwAQ" actor="_EYPHQCyaEfCQvNVHTCjwAQ" usecase="_Uz1-ECyaEfCQvNVHTCjwAQ" base_Association="_TACeICyaEfCQvNVHTCjwAQ"/>
         //- *`actor`：该association关系中关联的参与者Profile（`SystemUseCaseNode:SystemUseCaseActor`）的id，唯一*
@@ -663,6 +670,9 @@ public class XmlServiceImpl{
         xmlBuilder.append("      <!-- 数据流分析的Profile -->\n");
         String s = sjlfxPackage.generateDataFlowProfileDefinition();
         xmlBuilder.append(s);
+        xmlBuilder.append("      <!-- 系统模块的Profile -->\n");
+        String s2 = generatePackage.generateSystemModuleProfileDefinition();
+        xmlBuilder.append(s2);
         xmlBuilder.append("</xmi:XMI>");
 
         return xmlBuilder.toString();
