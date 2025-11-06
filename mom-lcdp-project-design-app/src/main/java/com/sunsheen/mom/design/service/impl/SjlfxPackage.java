@@ -46,6 +46,7 @@ public class SjlfxPackage {
 
 
     public String sjlfx(Scene scene){
+        opaqueAction_xml_list.clear();
         // 初始化数据流数据
         initDB_DataFlow(scene);
         StringBuilder xmlBuilder = new StringBuilder();
