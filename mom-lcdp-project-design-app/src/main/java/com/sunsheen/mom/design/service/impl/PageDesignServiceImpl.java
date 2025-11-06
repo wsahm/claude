@@ -508,9 +508,9 @@ public class PageDesignServiceImpl implements PageDesignService {
             //    driver-class-name: com.mysql.cj.jdbc.Driver
             //mtc_task_file表
             //根据task_id去删除
-            String jdbcUrl = "jdbc:mysql://192.168.8.68:3306/mtc_sc?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC";
+            String jdbcUrl = "jdbc:mysql://192.168.10.4:3306/mtc_sc?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC";
             String username = "root";
-            String password = "Jufeng@2010";
+            String password = "123456";
             String driverClassName = "com.mysql.cj.jdbc.Driver";
             try {
                 // 加载驱动
