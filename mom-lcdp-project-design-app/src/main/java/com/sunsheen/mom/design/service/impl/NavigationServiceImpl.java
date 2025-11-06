@@ -53,7 +53,7 @@ public class NavigationServiceImpl implements NavigationService {
     private PageDesignPLRepository pageDesignPLRepository;
     @Resource
     private PageDesignSARepository pageDesignSARepository;
-    @Autowired
+    @Resource
     private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
 
     @Override
@@ -163,11 +163,7 @@ public class NavigationServiceImpl implements NavigationService {
                                     if (systemConfirmUseCaseEnterprises!=null&&!systemConfirmUseCaseEnterprises.isEmpty()){
                                         systemConfirmUseCaseEnterprises.forEach(scue->{
                                             unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+scue.getId(),scue.getName(),null,scue.getId(),null));
-
                                         });
-                                    }else {
-                                        unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"查询",null,null,null));
-                                        unitnodes.add(new Node(ProductionControlL2Enums.TIME_SEQUENCE.getCode()+"NODE."+operationControlView.getId(),"选择 ",null,null,null));
                                     }
                                 }
 
@@ -182,8 +178,15 @@ public class NavigationServiceImpl implements NavigationService {
                             List<Node> L2 = new ArrayList<>();
                             for (PageDesignEnums pageDesignEnums : PageDesignEnums.values()) {
                                 Node nodeL2 = new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null);
-                                // 临时 增加节点
-                                setBPLOGICNode(nodeL2);
+                                // 增加视图下的节点 为确认系统用例
+                                List<Node> VDChildren = new ArrayList<>();
+                                List<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterprises = systemConfirmUseCaseEnterpriseRepository.findByOperationControlViewId(operationControlView.getId());
+                                if (systemConfirmUseCaseEnterprises!=null&&!systemConfirmUseCaseEnterprises.isEmpty()){
+                                    systemConfirmUseCaseEnterprises.forEach(scue->{
+                                        VDChildren.add(new Node(PageDesignEnums.VIEW.getCode()+"NODE."+scue.getId(),scue.getName(),null,scue.getId(),null));
+                                    });
+                                }
+                                nodeL2.setChildren(VDChildren);
                                 L2.add(nodeL2);
 
                             }
@@ -202,21 +205,6 @@ public class NavigationServiceImpl implements NavigationService {
 
         }
 
-    }
-
-    // 企业运营管控-页面，业务逻辑流子项
-    private void setBPLOGICNode(Node nodeL2) {
-        if(nodeL2.getCode().equals(PageDesignEnums.PLOGIC.getCode())){
-            List<Node> unitnodes = new ArrayList<>();
-            unitnodes.add(new Node(PageDesignEnums.PLOGIC.getCode()+"NODE."+"1","查询",null,null,null));
-            unitnodes.add(new Node(PageDesignEnums.PLOGIC.getCode()+"NODE."+"2","选择 ",null,null,null));
-            nodeL2.setChildren(unitnodes);
-        }else if (nodeL2.getCode().equals(PageDesignEnums.BLOGIC.getCode())){
-            List<Node> unitnodes = new ArrayList<>();
-            unitnodes.add(new Node(PageDesignEnums.BLOGIC.getCode()+"NODE."+"1","查询",null,null,null));
-            unitnodes.add(new Node(PageDesignEnums.BLOGIC.getCode()+"NODE."+"2","选择 ",null,null,null));
-            nodeL2.setChildren(unitnodes);
-        }
     }
 
     // 处理工厂业务运行层级

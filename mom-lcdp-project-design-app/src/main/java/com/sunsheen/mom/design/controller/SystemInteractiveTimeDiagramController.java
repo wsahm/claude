@@ -60,6 +60,7 @@ public class SystemInteractiveTimeDiagramController {
     public Restful saveSitDiagram(@RequestBody SystemInteractiveTimeDiagramSaveDto sitDiagramSaveDto){
         return SITDiagramService.saveSITDiagram(sitDiagramSaveDto);
     }
+
     @Operation(summary = "删除系统时序交互图")
     @PostMapping("/delete")
     @Log(value = "删除系统交互时序图")
