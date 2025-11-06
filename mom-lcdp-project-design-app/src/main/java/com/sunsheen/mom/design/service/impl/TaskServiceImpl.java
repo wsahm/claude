@@ -104,7 +104,7 @@ public class TaskServiceImpl implements TaskService {
                 sseInfoVo.setOp("前置任务的成果物为空！");
                 sseInfoVo.setPercentage(0);
                 SseSession.SendSse(taskId, sseInfoVo);
-                SseSession.RemoveSse(taskId);
+                SseSession.completeSse(taskId);
             }
             return sseEmitter;
         }
@@ -124,13 +124,12 @@ public class TaskServiceImpl implements TaskService {
                             try {
                                 // 解析数据
                                 factoryDataParser.parseData(jsonString, projectId, taskId);
-                                SseSession.RemoveSse(taskId);
                             } catch (Exception e) {
                                 SseInfoVo sseInfoVo = new SseInfoVo();
                                 sseInfoVo.setOp("data数据解析存储异常！" + e.getMessage());
                                 sseInfoVo.setPercentage(0);
                                 SseSession.SendSse(taskId, sseInfoVo);
-                                SseSession.RemoveSse(taskId);
+                                SseSession.completeSse(taskId);
                                 e.printStackTrace();
                             }
                         }).start();
@@ -139,7 +138,7 @@ public class TaskServiceImpl implements TaskService {
                         sseInfoVo.setOp("data数据解析存储线程异常！" + e.getMessage());
                         sseInfoVo.setPercentage(0);
                         SseSession.SendSse(taskId, sseInfoVo);
-                        SseSession.RemoveSse(taskId);
+                        SseSession.completeSse(taskId);
                         e.printStackTrace();
                     }
                 } else if ("rec".equals(fileSuffix)) {
@@ -177,7 +176,7 @@ public class TaskServiceImpl implements TaskService {
                 sseInfoVo.setOp("前置任务的成果物文件获取异常！");
                 sseInfoVo.setPercentage(0);
                 SseSession.SendSse(taskId, sseInfoVo);
-                SseSession.RemoveSse(taskId);
+                SseSession.completeSse(taskId);
             }
         }
         return sseEmitter;
