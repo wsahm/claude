@@ -36,4 +36,6 @@ public class Task {
     private String projectId;
     @Column(name = "exec_id", length = 64)
     private String execId;
+    @Column(name = "exec_name")
+    private String execName;
 }
