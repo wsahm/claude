@@ -54,25 +54,37 @@ public class SceneFlowMetadataBuilder {
 
             // 添加line
             edges.forEach(edge->{
-                SceneFlowMetadata.Line line = new SceneFlowMetadata.Line();
-                SceneFlowMetadata.Point from = new SceneFlowMetadata.Point();
-                SceneFlowMetadata.Point to = new SceneFlowMetadata.Point();
+                // 两条连线，中间是场景单元
+                SceneFlowMetadata.Line line1 = new SceneFlowMetadata.Line();
+                SceneFlowMetadata.Line line2 = new SceneFlowMetadata.Line();
 
-                from.setCell(edge.get("source").asText());
-                from.setPort("right");
-                to.setCell(edge.get("target").asText());
-                to.setPort("left");
+                SceneFlowMetadata.Point line1From = new SceneFlowMetadata.Point();
+                SceneFlowMetadata.Point line1To = new SceneFlowMetadata.Point();
+                SceneFlowMetadata.Point line2From = new SceneFlowMetadata.Point();
+                SceneFlowMetadata.Point line2To = new SceneFlowMetadata.Point();
 
-                line.setFrom(from);
-                line.setTo(to);
-                line.setLabel(edge.get("name").asText());
+                line1From.setCell(edge.get("source").asText());
+                line1From.setPort("right");
+                line2To.setCell(edge.get("target").asText());
+                line2To.setPort("left");
 
-                // 添加场景单元（文字）
-                SceneFlowMetadata.Node fromNode = nodeMap.get(from.getCell());
-                SceneFlowMetadata.Node toNode = nodeMap.get(to.getCell());
-                addSceneUnitNode(fromNode,toNode,edge.get("name").asText(),sceneFlowMetadata);
+                // 添加场景单元 node
+                SceneFlowMetadata.Node fromNode = nodeMap.get(line1From.getCell());
+                SceneFlowMetadata.Node toNode = nodeMap.get(line2To.getCell());
+                SceneFlowMetadata.Node scuNode = addSceneUnitNode(fromNode, toNode, edge.get("name").asText(), sceneFlowMetadata);
 
-                sceneFlowMetadata.getLines().put(edge.get("code").asText(),line);
+                line1To.setCell(scuNode.getData().getCode());
+                line1To.setPort("left");
+                line2From.setCell(scuNode.getData().getCode());
+                line2From.setPort("right");
+
+                line1.setFrom(line1From);
+                line1.setTo(line1To);
+                line2.setFrom(line2From);
+                line2.setTo(line2To);
+
+                sceneFlowMetadata.getLines().put(edge.get("code").asText()+"-1",line1);
+                sceneFlowMetadata.getLines().put(edge.get("code").asText()+"-2",line2);
             });
 
             return sceneFlowMetadata;
@@ -81,7 +93,7 @@ public class SceneFlowMetadataBuilder {
         }
     }
 
-    private static void addSceneUnitNode(SceneFlowMetadata.Node fromNode, SceneFlowMetadata.Node toNode, String name, SceneFlowMetadata sceneFlowMetadata) {
+    private static SceneFlowMetadata.Node addSceneUnitNode(SceneFlowMetadata.Node fromNode, SceneFlowMetadata.Node toNode, String name, SceneFlowMetadata sceneFlowMetadata) {
         SceneFlowMetadata.Node scuNode = new SceneFlowMetadata.Node();
         SceneFlowMetadata.Parameter parameter = new SceneFlowMetadata.Parameter();
 
@@ -101,6 +113,7 @@ public class SceneFlowMetadataBuilder {
         scuNode.setPosition(position);
 
         sceneFlowMetadata.getNodes().put(parameter.getCode(),scuNode);
+        return scuNode;
     }
 
 

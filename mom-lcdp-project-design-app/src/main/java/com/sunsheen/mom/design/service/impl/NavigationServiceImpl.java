@@ -178,15 +178,15 @@ public class NavigationServiceImpl implements NavigationService {
                             List<Node> L2 = new ArrayList<>();
                             for (PageDesignEnums pageDesignEnums : PageDesignEnums.values()) {
                                 Node nodeL2 = new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null);
-                                // 增加视图下的节点 为确认系统用例
-                                List<Node> VDChildren = new ArrayList<>();
-                                List<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterprises = systemConfirmUseCaseEnterpriseRepository.findByOperationControlViewId(operationControlView.getId());
-                                if (systemConfirmUseCaseEnterprises!=null&&!systemConfirmUseCaseEnterprises.isEmpty()){
-                                    systemConfirmUseCaseEnterprises.forEach(scue->{
-                                        VDChildren.add(new Node(PageDesignEnums.VIEW.getCode()+"NODE."+scue.getId(),scue.getName(),null,scue.getId(),null));
-                                    });
-                                }
-                                nodeL2.setChildren(VDChildren);
+//                                // 增加视图下的节点 为确认系统用例
+//                                List<Node> VDChildren = new ArrayList<>();
+//                                List<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterprises = systemConfirmUseCaseEnterpriseRepository.findByOperationControlViewId(operationControlView.getId());
+//                                if (systemConfirmUseCaseEnterprises!=null&&!systemConfirmUseCaseEnterprises.isEmpty()){
+//                                    systemConfirmUseCaseEnterprises.forEach(scue->{
+//                                        VDChildren.add(new Node(PageDesignEnums.VIEW.getCode()+"NODE."+scue.getId(),scue.getName(),null,scue.getId(),null));
+//                                    });
+//                                }
+//                                nodeL2.setChildren(VDChildren);
                                 L2.add(nodeL2);
 
                             }

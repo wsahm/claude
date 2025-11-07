@@ -35,14 +35,14 @@ public class DataFlowDFD1DrawioBuilder {
     private ObjectMapper objectMapper;
     @Resource
     private SceneRepository sceneRepository;
-    @Autowired
+    @Resource
     private DataFlowDiagramRepository dataFlowDiagramRepository;
-    @Autowired
+    @Resource
     private DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder;
-    @Autowired
+    @Resource
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
-    public String parseAndGenerateDrawio(String sourceData,String factoryId) {
+    public String parseAndGenerateDrawio(String sourceData, String factoryId) {
         try {
             JsonNode root = objectMapper.readTree(sourceData);
             JsonNode nodes = root.get("nodes");
@@ -55,6 +55,8 @@ public class DataFlowDFD1DrawioBuilder {
 
             // 存储ProcessModel对应的UseCaseDiagram列表
             Map<String, List<UseCaseDiagram>> processToUseCaseDiagrams = new HashMap<>();
+            // 存储ProcessModel对应的DataFlowDiagram
+            Map<String, DataFlowDiagram> processToDataFlowDiagram = new HashMap<>();
 
             // 构建节点映射并识别ProcessModel节点
             for (JsonNode node : nodes) {
@@ -65,14 +67,22 @@ public class DataFlowDFD1DrawioBuilder {
                     processNodeIds.add(code);
                     processGroups.put(code, new ArrayList<>());
 
-                    // 查询对应的UseCaseDiagram
+                    // 查询对应的UseCaseDiagram和DataFlowDiagram
                     String processName = node.get("name").asText().replaceAll("【[^】]*】", "");
                     List<Scene> scenes = sceneRepository.findByFactoryId(factoryId);
-                    for (Scene scene : scenes){
-                        if(processName.equals(scene.getName())){
+                    for (Scene scene : scenes) {
+                        if (processName.equals(scene.getName())) {
+                            // 查询UseCaseDiagram
                             List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
                             if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
                                 processToUseCaseDiagrams.put(code, useCaseDiagrams);
+                            }
+
+                            // 查询DataFlowDiagram
+                            DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene.getId());
+                            if (dataFlowDiagram != null && dataFlowDiagram.getDfd1DrawioContent() != null
+                                    && !dataFlowDiagram.getDfd1DrawioContent().trim().isEmpty()) {
+                                processToDataFlowDiagram.put(code, dataFlowDiagram);
                             }
                         }
                     }
@@ -98,7 +108,7 @@ public class DataFlowDFD1DrawioBuilder {
             }
 
             // 生成图表布局
-            return generateDrawioLayout(processGroups, edges, nodeMap, processToUseCaseDiagrams);
+            return generateDrawioLayout(processGroups, edges, nodeMap, processToUseCaseDiagrams, processToDataFlowDiagram, factoryId);
 
         } catch (Exception e) {
             throw new RuntimeException("解析源数据失败", e);
@@ -127,7 +137,8 @@ public class DataFlowDFD1DrawioBuilder {
 
     private String generateDrawioLayout(Map<String, List<JsonNode>> processGroups,
                                         JsonNode edges, Map<String, JsonNode> nodeMap,
-                                        Map<String, List<UseCaseDiagram>> processToUseCaseDiagrams) {
+                                        Map<String, List<UseCaseDiagram>> processToUseCaseDiagrams,
+                                        Map<String, DataFlowDiagram> processToDataFlowDiagram, String factoryId) {
         // 初始化构建器
         drawioBuilder.build();
 
@@ -159,9 +170,17 @@ public class DataFlowDFD1DrawioBuilder {
             int baseX = 100 + currentCol * (groupWidth + horizontalSpacing);
             int baseY = 100 + currentRow * (groupHeight + verticalSpacing);
 
-            // 检查是否需要替换ProcessModel
-            List<UseCaseDiagram> useCaseDiagrams = processToUseCaseDiagrams.get(processId);
-            if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
+            // 检查是否有DataFlowDiagram
+            DataFlowDiagram dataFlowDiagram = processToDataFlowDiagram.get(processId);
+            if (dataFlowDiagram != null) {
+                // 使用DataFlowDiagram内容替换整个组
+                String[] firstAndLastIds = addDataFlowDiagramToGroup(dataFlowDiagram, baseX, baseY,
+                        groupWidth, groupHeight, nodePositions, usedIds);
+                processReplacementNodes.put(processId, firstAndLastIds);
+            }
+            // 检查是否需要替换ProcessModel为UseCaseDiagram
+            else if (processToUseCaseDiagrams.containsKey(processId)) {
+                List<UseCaseDiagram> useCaseDiagrams = processToUseCaseDiagrams.get(processId);
                 // 替换ProcessModel为多个UseCaseDiagram图元
                 String[] firstAndLastIds = addUseCaseDiagramsToGroup(useCaseDiagrams, baseX, baseY,
                         groupWidth, groupHeight, nodePositions, usedIds);
@@ -189,13 +208,155 @@ public class DataFlowDFD1DrawioBuilder {
         return drawioBuilder.generateXml();
     }
 
+    /**
+     * 添加DataFlowDiagram到分组 - 使用现有的DFD1内容
+     */
+    private String[] addDataFlowDiagramToGroup(DataFlowDiagram dataFlowDiagram, int baseX, int baseY,
+                                               int groupWidth, int groupHeight,
+                                               Map<String, String> nodePositions, Set<String> usedIds) {
+        try {
+            String dfd1Content = dataFlowDiagram.getDfd1DrawioContent();
+
+            // 计算组的中心位置
+            int centerX = baseX + groupWidth / 2;
+            int centerY = baseY + groupHeight / 2;
+
+            // 使用固定偏移，不进行缩放，保持图的原大小
+            int offsetX = centerX - 200; // 向左偏移200，图在中心偏左
+            int offsetY = centerY - 150; // 向上偏移150，图在中心偏上
+
+            // 添加DFD1图的所有元素，不缩放
+            return addDiagramWithSimpleOffset(dfd1Content, offsetX, offsetY, nodePositions, usedIds);
+
+        } catch (Exception e) {
+            throw new RuntimeException("添加DataFlowDiagram到分组失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 简单偏移方式添加图表 - 不缩放，保持原大小
+     */
+    private String[] addDiagramWithSimpleOffset(String dfd1Content, int offsetX, int offsetY,
+                                                Map<String, String> nodePositions, Set<String> usedIds) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(new InputSource(new StringReader(dfd1Content)));
+
+            NodeList cells = doc.getElementsByTagName("mxCell");
+            Set<String> usedLocalIds = new HashSet<>();
+            Map<String, String> idMapping = new HashMap<>();
+            List<String> allNodeIds = new ArrayList<>();
+
+            // 第一遍：处理所有节点
+            for (int i = 0; i < cells.getLength(); i++) {
+                Element cell = (Element) cells.item(i);
+                String cellId = cell.getAttribute("id");
+
+                // 跳过根单元格和边
+                if ("0".equals(cellId) || "1".equals(cellId) || "1".equals(cell.getAttribute("edge"))) {
+                    continue;
+                }
+
+                // 确保ID唯一并记录映射
+                String uniqueId = ensureUniqueId(cellId, usedIds);
+                idMapping.put(cellId, uniqueId);
+                usedLocalIds.add(uniqueId);
+
+                // 处理节点，只应用偏移，不缩放
+                processNodeWithOffset(cell, offsetX, offsetY, uniqueId, usedIds);
+
+                // 记录节点ID
+                allNodeIds.add(uniqueId);
+            }
+
+            // 第二遍：处理所有边
+            for (int i = 0; i < cells.getLength(); i++) {
+                Element cell = (Element) cells.item(i);
+                String cellId = cell.getAttribute("id");
+                String edge = cell.getAttribute("edge");
+
+                if (!"1".equals(edge)) {
+                    continue;
+                }
+
+                String sourceId = cell.getAttribute("source");
+                String targetId = cell.getAttribute("target");
+                String style = cell.getAttribute("style");
+
+                String uniqueSourceId = idMapping.get(sourceId);
+                String uniqueTargetId = idMapping.get(targetId);
+                String uniqueEdgeId = ensureUniqueId(cellId, usedIds);
+
+                if (uniqueSourceId != null && uniqueTargetId != null) {
+                    String edgeStyle = "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;edgeStyle=orthogonalEdgeStyle;";
+                    if (style != null && !style.isEmpty()) {
+                        edgeStyle = style;
+                    }
+                    drawioBuilder.addConnection(uniqueEdgeId, uniqueSourceId, uniqueTargetId, edgeStyle);
+                }
+            }
+
+            if (!allNodeIds.isEmpty()) {
+                return new String[]{allNodeIds.get(0), allNodeIds.get(allNodeIds.size() - 1)};
+            }
+            return new String[]{"", ""};
+
+        } catch (Exception e) {
+            throw new RuntimeException("添加图表偏移失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 处理节点并应用偏移（不缩放）
+     */
+    private void processNodeWithOffset(Element cell, int offsetX, int offsetY,
+                                       String uniqueId, Set<String> usedIds) {
+        String value = cell.getAttribute("value");
+        String style = cell.getAttribute("style");
+
+        Element geometry = getChildElement(cell, "mxGeometry");
+        if (geometry != null) {
+            String xStr = geometry.getAttribute("x");
+            String yStr = geometry.getAttribute("y");
+            String widthStr = geometry.getAttribute("width");
+            String heightStr = geometry.getAttribute("height");
+
+            if (!xStr.isEmpty() && !yStr.isEmpty()) {
+                // 只应用偏移，不缩放
+                int x = (int) Double.parseDouble(xStr) + offsetX;
+                int y = (int) Double.parseDouble(yStr) + offsetY;
+                int width = !widthStr.isEmpty() ? (int) Double.parseDouble(widthStr) : 80;
+                int height = !heightStr.isEmpty() ? (int) Double.parseDouble(heightStr) : 30;
+
+                // 根据样式添加节点
+                if (style.contains("shape=mxgraph.dfd.start")) {
+                    // ProcessModel
+                    drawioBuilder.addUseCase(uniqueId, value, x, y, width, height,
+                            "process", "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start");
+                } else if (style.contains("shape=partialRectangle")) {
+                    // DataStoreModel
+                    drawioBuilder.addUseCase(uniqueId, value, x, y, width, height,
+                            "datastore", "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;");
+                } else if (style.contains("ellipse")) {
+                    // 默认椭圆节点
+                    drawioBuilder.addUseCase(uniqueId, value, x, y, "default",
+                            "ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;");
+                } else {
+                    // 矩形节点
+                    drawioBuilder.addRectangle(uniqueId, value, x, y, width, height, false);
+                }
+            }
+        }
+    }
+
     private void addNodesToGroup(List<JsonNode> nodes, int baseX, int baseY,
                                  int groupWidth, int groupHeight,
                                  Map<String, String> nodePositions, Set<String> usedIds) {
         int centerX = baseX + groupWidth / 2;
         int centerY = baseY + groupHeight / 2;
 
-        // 首先放置ProcessModel在中心
+        // 放置ProcessModel在中心
         JsonNode processNode = nodes.stream()
                 .filter(node -> "ProcessModel".equals(node.get("type").asText()))
                 .findFirst()
@@ -243,8 +404,6 @@ public class DataFlowDFD1DrawioBuilder {
 
         String firstNodeId = null;
         String lastNodeId = null;
-
-        // 先创建所有节点，保存它们的ID
         List<String> nodeIds = new ArrayList<>();
 
         // 放置UseCaseDiagram图元，形成三列多行布局
@@ -273,7 +432,7 @@ public class DataFlowDFD1DrawioBuilder {
             }
         }
 
-        // 现在连接所有节点，形成链式结构
+        // 连接所有节点，形成链式
         for (int i = 0; i < nodeIds.size() - 1; i++) {
             String currentId = nodeIds.get(i);
             String nextId = nodeIds.get(i + 1);
@@ -292,7 +451,7 @@ public class DataFlowDFD1DrawioBuilder {
         int centerX = baseX + groupWidth / 2;
         int centerY = baseY + groupHeight / 2;
 
-        // 放置其他节点围绕中心（排除ProcessModel）
+        // 放置其他节点围绕中心,排除ProcessModel
         int otherNodeCount = nodes.size() - 1; // 减去ProcessModel
         if (otherNodeCount > 0) {
             double angleStep = 2 * Math.PI / otherNodeCount;
@@ -397,7 +556,23 @@ public class DataFlowDFD1DrawioBuilder {
         return nodePositions.get(nodeId);
     }
 
-    public String generateDfd1(String factoryId,String bpdId) {
+    private Element getChildElement(Element parent, String tagName) {
+        if (parent == null) return null;
+
+        NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            if (child instanceof Element && tagName.equals(child.getNodeName())) {
+                return (Element) child;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 生成DFD1数据流图
+     */
+    public String generateDfd1(String factoryId, String bpdId) {
         try {
             // 获取该工厂下的所有场景
             List<Scene> scenes = sceneRepository.findByFactoryId(factoryId);
@@ -457,7 +632,7 @@ public class DataFlowDFD1DrawioBuilder {
             // 画布尺寸
             int canvasWidth = 3600;
             int canvasHeight = 3000;
-            int margin = 50; // 减小边距，让图更靠上
+            int margin = 50;
 
             // 计算每行最多放置几个图
             int maxDiagramsPerRow = 2;
@@ -466,7 +641,7 @@ public class DataFlowDFD1DrawioBuilder {
             // 计算行数
             int rows = (dfd1Contents.size() + diagramsPerRow - 1) / diagramsPerRow;
 
-            // 计算每个图分配的空间 - 减小间距
+            // 计算每个图分配的空间
             int availableWidth = canvasWidth - 2 * margin;
             int availableHeight = canvasHeight - 2 * margin;
             int cellWidth = availableWidth / diagramsPerRow;
@@ -484,9 +659,9 @@ public class DataFlowDFD1DrawioBuilder {
                 int row = i / diagramsPerRow;
                 int col = i % diagramsPerRow;
 
-                // 计算该图在画布中的起始位置 - 减小间距
-                int horizontalSpacing = -300; // 水平间距
-                int verticalSpacing = 10;   // 垂直间距
+                // 计算该图在画布中的起始位置
+                int horizontalSpacing = -300;
+                int verticalSpacing = 10;
 
                 int cellStartX = margin + col * (cellWidth + horizontalSpacing);
                 int cellStartY = margin + row * (cellHeight + verticalSpacing) + topOffset;
@@ -500,121 +675,13 @@ public class DataFlowDFD1DrawioBuilder {
                 offsetY = Math.max(margin, offsetY);
 
                 // 解析并添加该图的所有单元格
-                addDiagramWithSimpleOffset(dfd1Content, offsetX, offsetY);
+                addDiagramWithSimpleOffset(dfd1Content, offsetX, offsetY, new HashMap<>(), new HashSet<>());
             }
 
             return drawioBuilder.generateXml();
 
         } catch (Exception e) {
             throw new RuntimeException("合并DFD1 DrawIO内容失败: " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * 简单偏移方式添加图表 - 完全保留原有元素，只修改坐标
-     */
-    private void addDiagramWithSimpleOffset(String dfd1Content, int offsetX, int offsetY) {
-        try {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            Document doc = builder.parse(new InputSource(new StringReader(dfd1Content)));
-
-            NodeList cells = doc.getElementsByTagName("mxCell");
-            Set<String> usedIds = new HashSet<>();
-            Map<String, String> idMapping = new HashMap<>(); // 存储原始ID到新ID的映射
-
-            // 第一遍：处理所有节点
-            for (int i = 0; i < cells.getLength(); i++) {
-                Element cell = (Element) cells.item(i);
-                String cellId = cell.getAttribute("id");
-
-                // 跳过根单元格和边
-                if ("0".equals(cellId) || "1".equals(cellId) || "1".equals(cell.getAttribute("edge"))) {
-                    continue;
-                }
-
-                // 确保ID唯一并记录映射
-                String uniqueId = ensureUniqueId(cellId, usedIds);
-                idMapping.put(cellId, uniqueId);
-
-                // 处理节点
-                processNodeWithOffset(cell, offsetX, offsetY, uniqueId, usedIds);
-            }
-
-            // 第二遍：处理所有边
-            for (int i = 0; i < cells.getLength(); i++) {
-                Element cell = (Element) cells.item(i);
-                String cellId = cell.getAttribute("id");
-                String edge = cell.getAttribute("edge");
-
-                // 只处理边
-                if (!"1".equals(edge)) {
-                    continue;
-                }
-
-                String sourceId = cell.getAttribute("source");
-                String targetId = cell.getAttribute("target");
-                String style = cell.getAttribute("style");
-
-                // 获取映射后的ID
-                String uniqueSourceId = idMapping.get(sourceId);
-                String uniqueTargetId = idMapping.get(targetId);
-                String uniqueEdgeId = ensureUniqueId(cellId, usedIds);
-
-                // 添加连线
-                if (uniqueSourceId != null && uniqueTargetId != null) {
-                    String edgeStyle = "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;edgeStyle=orthogonalEdgeStyle;";
-                    if (style != null && !style.isEmpty()) {
-                        edgeStyle = style;
-                    }
-                    drawioBuilder.addConnection(uniqueEdgeId, uniqueSourceId, uniqueTargetId, edgeStyle);
-                }
-            }
-
-        } catch (Exception e) {
-            throw new RuntimeException("添加图表偏移失败: " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * 处理节点并应用偏移
-     */
-    private void processNodeWithOffset(Element cell, int offsetX, int offsetY,
-                                       String uniqueId, Set<String> usedIds) {
-        String value = cell.getAttribute("value");
-        String style = cell.getAttribute("style");
-
-        Element geometry = getChildElement(cell, "mxGeometry");
-        if (geometry != null) {
-            String xStr = geometry.getAttribute("x");
-            String yStr = geometry.getAttribute("y");
-            String widthStr = geometry.getAttribute("width");
-            String heightStr = geometry.getAttribute("height");
-
-            if (!xStr.isEmpty() && !yStr.isEmpty()) {
-                int x = (int) Double.parseDouble(xStr) + offsetX;
-                int y = (int) Double.parseDouble(yStr) + offsetY;
-                int width = !widthStr.isEmpty() ? (int) Double.parseDouble(widthStr) : 80;
-                int height = !heightStr.isEmpty() ? (int) Double.parseDouble(heightStr) : 30;
-
-                // 根据样式添加节点
-                if (style.contains("shape=mxgraph.dfd.start")) {
-                    // ProcessModel
-                    drawioBuilder.addUseCase(uniqueId, value, x, y, width, height,
-                            "process", "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start");
-                } else if (style.contains("shape=partialRectangle")) {
-                    // DataStoreModel
-                    drawioBuilder.addUseCase(uniqueId, value, x, y, width, height,
-                            "datastore", "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;");
-                } else if (style.contains("ellipse")) {
-                    // 默认椭圆节点
-                    drawioBuilder.addUseCase(uniqueId, value, x, y, "default",
-                            "ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;");
-                } else {
-                    // 矩形节点
-                    drawioBuilder.addRectangle(uniqueId, value, x, y, width, height, false);
-                }
-            }
         }
     }
 
@@ -673,8 +740,7 @@ public class DataFlowDFD1DrawioBuilder {
             if (!hasValidGeometry) {
                 boundsList.add(new DiagramBounds(0, 0, 600, 400));
             } else {
-                // 减小内边距，让图更紧凑
-                int padding = 5; // 从50减小到30
+                int padding = 5;
                 boundsList.add(new DiagramBounds(
                         Math.max(0, minX - padding),
                         Math.max(0, minY - padding),
@@ -685,22 +751,6 @@ public class DataFlowDFD1DrawioBuilder {
         }
 
         return boundsList;
-    }
-
-    /**
-     * 获取子元素
-     */
-    private Element getChildElement(Element parent, String tagName) {
-        if (parent == null) return null;
-
-        NodeList children = parent.getChildNodes();
-        for (int i = 0; i < children.getLength(); i++) {
-            Node child = children.item(i);
-            if (child instanceof Element && tagName.equals(child.getNodeName())) {
-                return (Element) child;
-            }
-        }
-        return null;
     }
 
     /**
