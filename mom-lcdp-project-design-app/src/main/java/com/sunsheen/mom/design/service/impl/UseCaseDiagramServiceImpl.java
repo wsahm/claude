@@ -3,16 +3,14 @@ package com.sunsheen.mom.design.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.TypeReference;
 import cn.hutool.json.JSONUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.event.publisher.UseCaseDiagramUpdateEventPublisher;
-import com.sunsheen.mom.design.pojo.dto.SceneUnitInputOutputDto;
-import com.sunsheen.mom.design.pojo.dto.SystemUseCaseConfirmAddDto;
-import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramCreateDto;
-import com.sunsheen.mom.design.pojo.dto.UseCaseDiagramSavaDto;
+import com.sunsheen.mom.design.pojo.dto.*;
 import com.sunsheen.mom.design.pojo.entity.*;
-import com.sunsheen.mom.design.pojo.enums.PageDesignEnums;
+import com.sunsheen.mom.design.pojo.vo.BusinessUseCaseEnterpriseVo;
 import com.sunsheen.mom.design.pojo.vo.UseCaseDiagramVo;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.FlowDiagramService;
@@ -27,10 +25,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -73,6 +68,10 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private PageDesignPLRepository pageDesignPLRepository;
     @Autowired
     private PageDesignSARepository pageDesignSARepository;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private SystemConfirmUseCaseEnterpriseObjectRepository systemConfirmUseCaseEnterpriseObjectRepository;
 
 
     @Transactional
@@ -461,7 +460,19 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     @Override
     public Restful getBusinessUseCaseEnterpriseInfo(String itemId) {
         BusinessUseCaseEnterprise byItemId = businessUseCaseEnterpriseRepository.findByItemId(itemId);
-        return Restful.builder().data(byItemId).build();
+        BusinessUseCaseEnterpriseVo businessUseCaseEnterpriseVo = new BusinessUseCaseEnterpriseVo();
+        BeanUtil.copyProperties(byItemId,businessUseCaseEnterpriseVo);
+
+        // 将Input、output对象合并
+        List<BusinessUseCaseEnterpriseInputDto> inputDtos = JSONUtil.toBean(byItemId.getInputObjects(),new TypeReference<>(){},false);
+        List<BusinessUseCaseEnterpriseOutputDto> outputDtos = JSONUtil.toBean(byItemId.getOutputObjects(),new TypeReference<>(){},false);
+
+        Set<String> set = new HashSet<>();
+        inputDtos.forEach(inputDto-> set.add(inputDto.getInputObject()));
+        outputDtos.forEach(outputDto-> set.add(outputDto.getOutObject()));
+
+        businessUseCaseEnterpriseVo.setObjects(set.stream().toList());
+        return Restful.builder().data(businessUseCaseEnterpriseVo).build();
     }
 
     @Override
@@ -472,19 +483,41 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             systemConfirmUseCaseEnterprise.setItemId(itemId);
             return Restful.builder().data(systemConfirmUseCaseEnterprise).build();
         }else {
+            // 获取 object
+            List<SystemConfirmUseCaseEnterpriseObject> systemConfirmUseCaseEnterpriseObjects = systemConfirmUseCaseEnterpriseObjectRepository.findBySystemUseCaseConfirmEnterpriseId(byItemId.getId());
+            List<String> list = systemConfirmUseCaseEnterpriseObjects.stream().map(SystemConfirmUseCaseEnterpriseObject::getObject).toList();
+            byItemId.setObjects(list);
+
             return Restful.builder().data(byItemId).build();
         }
     }
 
     @Override
+    @Transactional
     public Restful addSystemUseCaseConfirmEnterprise(List<SystemConfirmUseCaseEnterprise> systemUseCaseConfirm) {
         systemUseCaseConfirm.forEach(systemConfirmUseCaseEnterprise -> {
             SystemConfirmUseCaseEnterprise byItemId = systemConfirmUseCaseEnterpriseRepository.findByItemId(systemConfirmUseCaseEnterprise.getItemId());
             if (byItemId == null){
                 systemConfirmUseCaseEnterpriseRepository.save(systemConfirmUseCaseEnterprise);
+
+                // 存 object
+                List<String> objects = systemConfirmUseCaseEnterprise.getObjects();
+                objects.forEach(object->{
+                    systemConfirmUseCaseEnterpriseObjectRepository.save(new SystemConfirmUseCaseEnterpriseObject(null,object,systemConfirmUseCaseEnterprise.getId()));
+                });
+
             }else {
                 systemConfirmUseCaseEnterprise.setId(byItemId.getId());
                 systemConfirmUseCaseEnterpriseRepository.save(systemConfirmUseCaseEnterprise);
+
+                // 存 object
+                List<SystemConfirmUseCaseEnterpriseObject> bySystemUseCaseConfirmEnterpriseId = systemConfirmUseCaseEnterpriseObjectRepository.findBySystemUseCaseConfirmEnterpriseId(systemConfirmUseCaseEnterprise.getId());
+                Set<String> collect = bySystemUseCaseConfirmEnterpriseId.stream().map(SystemConfirmUseCaseEnterpriseObject::getObject).collect(Collectors.toSet());
+                collect.addAll(systemConfirmUseCaseEnterprise.getObjects());
+                systemConfirmUseCaseEnterpriseObjectRepository.deleteBySystemUseCaseConfirmEnterpriseId(systemConfirmUseCaseEnterprise.getId());
+                collect.forEach(object->{
+                    systemConfirmUseCaseEnterpriseObjectRepository.save(new SystemConfirmUseCaseEnterpriseObject(null,object,systemConfirmUseCaseEnterprise.getId()));
+                });
             }
         });
         return Restful.builder().msg("保存成功").build();

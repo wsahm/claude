@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 
+import java.util.List;
+
 @Data
 @Entity
 @Table(name = "system_use_case_confirm_enterprise")
@@ -39,5 +41,8 @@ public class SystemConfirmUseCaseEnterprise {
 
     @Column(name = "business_use_case_enterprise_item_id")
     private String businessUseCaseEnterpriseItemId;
+
+    @Transient
+    private List<String> objects;
 
 }

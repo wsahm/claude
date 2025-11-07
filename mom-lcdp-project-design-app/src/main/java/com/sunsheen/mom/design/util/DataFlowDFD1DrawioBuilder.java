@@ -3,27 +3,44 @@ package com.sunsheen.mom.design.util;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.buider.DrawioBuilder;
+import com.sunsheen.mom.design.pojo.entity.BusinessProcessDiagram;
+import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
 import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.repository.BusinessProcessDiagramRepository;
+import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
 import com.sunsheen.mom.design.repository.SceneRepository;
 import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.StringReader;
 import java.util.*;
 
 @Component
 public class DataFlowDFD1DrawioBuilder {
     @Resource
     private DrawioBuilder drawioBuilder;
-
     @Resource
     private UseCaseDiagramRepository useCaseDiagramRepository;
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
-    @Autowired
+    @Resource
+    private ObjectMapper objectMapper;
+    @Resource
     private SceneRepository sceneRepository;
+    @Autowired
+    private DataFlowDiagramRepository dataFlowDiagramRepository;
+    @Autowired
+    private DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder;
+    @Autowired
+    private BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
     public String parseAndGenerateDrawio(String sourceData,String factoryId) {
         try {
@@ -380,118 +397,330 @@ public class DataFlowDFD1DrawioBuilder {
         return nodePositions.get(nodeId);
     }
 
-    /**
-     * 构建指定ProcessModel相关的元素和连线
-     * @param sourceData 源数据
-     * @return Drawio XML
-     */
-    public String parseAndGenerateDrawioForProcess(String sourceData,Scene scene) {
-        String processName = scene.getName();
+    public String generateDfd1(String factoryId,String bpdId) {
         try {
-            JsonNode root = objectMapper.readTree(sourceData);
-            JsonNode nodes = root.get("nodes");
-            JsonNode edges = root.get("edges");
+            // 获取该工厂下的所有场景
+            List<Scene> scenes = sceneRepository.findByFactoryId(factoryId);
+            if (scenes.isEmpty()) {
+                throw new RuntimeException("未找到工厂ID对应的场景: " + factoryId);
+            }
 
-            // 查找指定的ProcessModel节点
-            JsonNode targetProcessNode = null;
-            String targetProcessNodeId = null;
-            Map<String, JsonNode> nodeMap = new HashMap<>();
+            // 存储所有场景的数据流图内容
+            List<String> allDfd1Contents = new ArrayList<>();
+            boolean hasDfd1 = false;
 
-            // 构建节点映射并查找目标ProcessModel
-            for (JsonNode node : nodes) {
-                String code = node.get("code").asText();
-                nodeMap.put(code, node);
-
-                if ("ProcessModel".equals(node.get("type").asText()) && processName.equals(node.get("name").asText().replaceAll("【[^】]*】", ""))) {
-                    targetProcessNode = node;
-                    targetProcessNodeId = code;
-                    break;
+            // 遍历场景，收集数据流图内容
+            for (Scene scene : scenes) {
+                DataFlowDiagram dataFlowDiagram = dataFlowDiagramRepository.findBySceneId(scene.getId());
+                if (dataFlowDiagram != null && dataFlowDiagram.getDfd1DrawioContent() != null
+                        && !dataFlowDiagram.getDfd1DrawioContent().trim().isEmpty()) {
+                    String dfd1Content = dataFlowDiagram.getDfd1DrawioContent();
+                    allDfd1Contents.add(dfd1Content);
+                    hasDfd1 = true;
                 }
             }
 
-            if (targetProcessNode == null) {
-                return null;
+            if (!hasDfd1) {
+                // 如果没有DFD1内容，返回null或者可以调用DFD0的生成方法
+                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findById(bpdId).orElseThrow();
+                return dataFlowDFD0DrawioBuilder.parseAndGenerateDrawio(businessProcessDiagram.getDataFlowDiagram());
             }
 
-            // 创建只包含目标ProcessModel的分组
-            Map<String, List<JsonNode>> processGroups = new HashMap<>();
-            processGroups.put(targetProcessNodeId, new ArrayList<>());
-            processGroups.get(targetProcessNodeId).add(targetProcessNode);
+            // 合并所有场景的数据流图
+            return mergeDfd1DrawioContents(allDfd1Contents);
 
-            // 存储ProcessModel对应的UseCaseDiagram列表
-            Map<String, List<UseCaseDiagram>> processToUseCaseDiagrams = new HashMap<>();
+        } catch (Exception e) {
+            throw new RuntimeException("生成DFD1数据流图失败: " + e.getMessage(), e);
+        }
+    }
 
-            // 查询对应的UseCaseDiagram
-            if (targetProcessNode.get("name").asText().replaceAll("【[^】]*】", "").equals(scene.getName())) {
-                List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findBySceneId(scene.getId());
-                if (useCaseDiagrams != null && !useCaseDiagrams.isEmpty()) {
-                    processToUseCaseDiagrams.put(targetProcessNodeId, useCaseDiagrams);
+    /**
+     * 合并多个场景的DFD1 DrawIO XML内容，保持各图原有布局
+     */
+    private String mergeDfd1DrawioContents(List<String> dfd1Contents) {
+        if (dfd1Contents.isEmpty()) {
+            return null;
+        }
+
+        if (dfd1Contents.size() == 1) {
+            // 如果只有一个场景有DFD1，直接返回
+            return dfd1Contents.get(0);
+        }
+
+        try {
+            // 初始化构建器
+            drawioBuilder.build();
+
+            // 计算每个图的边界，确定合适的偏移量
+            List<DiagramBounds> diagramBoundsList = calculateDiagramBounds(dfd1Contents);
+
+            // 画布尺寸
+            int canvasWidth = 3600;
+            int canvasHeight = 3000;
+            int margin = 50; // 减小边距，让图更靠上
+
+            // 计算每行最多放置几个图
+            int maxDiagramsPerRow = 2;
+            int diagramsPerRow = Math.min(maxDiagramsPerRow, dfd1Contents.size());
+
+            // 计算行数
+            int rows = (dfd1Contents.size() + diagramsPerRow - 1) / diagramsPerRow;
+
+            // 计算每个图分配的空间 - 减小间距
+            int availableWidth = canvasWidth - 2 * margin;
+            int availableHeight = canvasHeight - 2 * margin;
+            int cellWidth = availableWidth / diagramsPerRow;
+            int cellHeight = availableHeight / rows;
+
+            // 调整整体向上偏移
+            int topOffset = -900;
+
+            // 处理每个数据流图
+            for (int i = 0; i < dfd1Contents.size(); i++) {
+                String dfd1Content = dfd1Contents.get(i);
+                DiagramBounds bounds = diagramBoundsList.get(i);
+
+                // 计算行列位置
+                int row = i / diagramsPerRow;
+                int col = i % diagramsPerRow;
+
+                // 计算该图在画布中的起始位置 - 减小间距
+                int horizontalSpacing = -300; // 水平间距
+                int verticalSpacing = 10;   // 垂直间距
+
+                int cellStartX = margin + col * (cellWidth + horizontalSpacing);
+                int cellStartY = margin + row * (cellHeight + verticalSpacing) + topOffset;
+
+                // 计算偏移量，让图在分配的空间内居中
+                int offsetX = cellStartX - bounds.minX + (cellWidth - bounds.width) / 2;
+                int offsetY = cellStartY - bounds.minY + (cellHeight - bounds.height) / 2;
+
+                // 确保偏移量不会让图超出边界
+                offsetX = Math.max(margin, offsetX);
+                offsetY = Math.max(margin, offsetY);
+
+                // 解析并添加该图的所有单元格
+                addDiagramWithSimpleOffset(dfd1Content, offsetX, offsetY);
+            }
+
+            return drawioBuilder.generateXml();
+
+        } catch (Exception e) {
+            throw new RuntimeException("合并DFD1 DrawIO内容失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 简单偏移方式添加图表 - 完全保留原有元素，只修改坐标
+     */
+    private void addDiagramWithSimpleOffset(String dfd1Content, int offsetX, int offsetY) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(new InputSource(new StringReader(dfd1Content)));
+
+            NodeList cells = doc.getElementsByTagName("mxCell");
+            Set<String> usedIds = new HashSet<>();
+            Map<String, String> idMapping = new HashMap<>(); // 存储原始ID到新ID的映射
+
+            // 第一遍：处理所有节点
+            for (int i = 0; i < cells.getLength(); i++) {
+                Element cell = (Element) cells.item(i);
+                String cellId = cell.getAttribute("id");
+
+                // 跳过根单元格和边
+                if ("0".equals(cellId) || "1".equals(cellId) || "1".equals(cell.getAttribute("edge"))) {
+                    continue;
+                }
+
+                // 确保ID唯一并记录映射
+                String uniqueId = ensureUniqueId(cellId, usedIds);
+                idMapping.put(cellId, uniqueId);
+
+                // 处理节点
+                processNodeWithOffset(cell, offsetX, offsetY, uniqueId, usedIds);
+            }
+
+            // 第二遍：处理所有边
+            for (int i = 0; i < cells.getLength(); i++) {
+                Element cell = (Element) cells.item(i);
+                String cellId = cell.getAttribute("id");
+                String edge = cell.getAttribute("edge");
+
+                // 只处理边
+                if (!"1".equals(edge)) {
+                    continue;
+                }
+
+                String sourceId = cell.getAttribute("source");
+                String targetId = cell.getAttribute("target");
+                String style = cell.getAttribute("style");
+
+                // 获取映射后的ID
+                String uniqueSourceId = idMapping.get(sourceId);
+                String uniqueTargetId = idMapping.get(targetId);
+                String uniqueEdgeId = ensureUniqueId(cellId, usedIds);
+
+                // 添加连线
+                if (uniqueSourceId != null && uniqueTargetId != null) {
+                    String edgeStyle = "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;edgeStyle=orthogonalEdgeStyle;";
+                    if (style != null && !style.isEmpty()) {
+                        edgeStyle = style;
+                    }
+                    drawioBuilder.addConnection(uniqueEdgeId, uniqueSourceId, uniqueTargetId, edgeStyle);
                 }
             }
 
-            // 查找与目标ProcessModel相关的所有节点
-            Set<String> relatedNodeIds = new HashSet<>();
-            relatedNodeIds.add(targetProcessNodeId);
+        } catch (Exception e) {
+            throw new RuntimeException("添加图表偏移失败: " + e.getMessage(), e);
+        }
+    }
 
-            // 查找所有相关节点
-            findDirectlyConnectedNodes(targetProcessNodeId, edges, nodeMap, relatedNodeIds);
+    /**
+     * 处理节点并应用偏移
+     */
+    private void processNodeWithOffset(Element cell, int offsetX, int offsetY,
+                                       String uniqueId, Set<String> usedIds) {
+        String value = cell.getAttribute("value");
+        String style = cell.getAttribute("style");
 
-            // 将相关节点添加到分组中
-            for (String nodeId : relatedNodeIds) {
-                JsonNode node = nodeMap.get(nodeId);
-                if (node != null && !node.equals(targetProcessNode)) {
-                    // 限只添加 DataStoreModel 或 TerminatorModel 类型的节点
-                    String nodeType = node.get("type").asText();
-                    if ("DataStoreModel".equals(nodeType) || "TerminatorModel".equals(nodeType)) {
-                        processGroups.get(targetProcessNodeId).add(node);
+        Element geometry = getChildElement(cell, "mxGeometry");
+        if (geometry != null) {
+            String xStr = geometry.getAttribute("x");
+            String yStr = geometry.getAttribute("y");
+            String widthStr = geometry.getAttribute("width");
+            String heightStr = geometry.getAttribute("height");
+
+            if (!xStr.isEmpty() && !yStr.isEmpty()) {
+                int x = (int) Double.parseDouble(xStr) + offsetX;
+                int y = (int) Double.parseDouble(yStr) + offsetY;
+                int width = !widthStr.isEmpty() ? (int) Double.parseDouble(widthStr) : 80;
+                int height = !heightStr.isEmpty() ? (int) Double.parseDouble(heightStr) : 30;
+
+                // 根据样式添加节点
+                if (style.contains("shape=mxgraph.dfd.start")) {
+                    // ProcessModel
+                    drawioBuilder.addUseCase(uniqueId, value, x, y, width, height,
+                            "process", "html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start");
+                } else if (style.contains("shape=partialRectangle")) {
+                    // DataStoreModel
+                    drawioBuilder.addUseCase(uniqueId, value, x, y, width, height,
+                            "datastore", "html=1;dashed=0;whiteSpace=wrap;shape=partialRectangle;right=0;");
+                } else if (style.contains("ellipse")) {
+                    // 默认椭圆节点
+                    drawioBuilder.addUseCase(uniqueId, value, x, y, "default",
+                            "ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;");
+                } else {
+                    // 矩形节点
+                    drawioBuilder.addRectangle(uniqueId, value, x, y, width, height, false);
+                }
+            }
+        }
+    }
+
+    /**
+     * 计算每个图的边界
+     */
+    private List<DiagramBounds> calculateDiagramBounds(List<String> dfd1Contents) throws Exception {
+        List<DiagramBounds> boundsList = new ArrayList<>();
+
+        for (String dfd1Content : dfd1Contents) {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(new InputSource(new StringReader(dfd1Content)));
+
+            NodeList cells = doc.getElementsByTagName("mxCell");
+
+            int minX = Integer.MAX_VALUE;
+            int minY = Integer.MAX_VALUE;
+            int maxX = Integer.MIN_VALUE;
+            int maxY = Integer.MIN_VALUE;
+            boolean hasValidGeometry = false;
+
+            for (int i = 0; i < cells.getLength(); i++) {
+                Element cell = (Element) cells.item(i);
+                String cellId = cell.getAttribute("id");
+
+                // 跳过根单元格
+                if ("0".equals(cellId) || "1".equals(cellId)) {
+                    continue;
+                }
+
+                // 处理几何信息
+                Element geometry = getChildElement(cell, "mxGeometry");
+                if (geometry != null) {
+                    String xStr = geometry.getAttribute("x");
+                    String yStr = geometry.getAttribute("y");
+                    String widthStr = geometry.getAttribute("width");
+                    String heightStr = geometry.getAttribute("height");
+
+                    if (!xStr.isEmpty() && !yStr.isEmpty()) {
+                        int x = (int) Double.parseDouble(xStr);
+                        int y = (int) Double.parseDouble(yStr);
+                        int width = !widthStr.isEmpty() ? (int) Double.parseDouble(widthStr) : 80;
+                        int height = !heightStr.isEmpty() ? (int) Double.parseDouble(heightStr) : 30;
+
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x + width);
+                        maxY = Math.max(maxY, y + height);
+                        hasValidGeometry = true;
                     }
                 }
             }
 
-            // 过滤边，只保留与相关节点有关的边
-            List<JsonNode> filteredEdges = new ArrayList<>();
-            for (JsonNode edge : edges) {
-                String sourceId = edge.get("source").asText();
-                String targetId = edge.get("target").asText();
-
-                if (relatedNodeIds.contains(sourceId) && relatedNodeIds.contains(targetId)) {
-                    filteredEdges.add(edge);
-                }
+            // 如果没有有效的几何信息，使用默认值
+            if (!hasValidGeometry) {
+                boundsList.add(new DiagramBounds(0, 0, 600, 400));
+            } else {
+                // 减小内边距，让图更紧凑
+                int padding = 5; // 从50减小到30
+                boundsList.add(new DiagramBounds(
+                        Math.max(0, minX - padding),
+                        Math.max(0, minY - padding),
+                        maxX + padding,
+                        maxY + padding
+                ));
             }
-
-            // 创建过滤后的edges节点
-            JsonNode filteredEdgesNode = objectMapper.valueToTree(filteredEdges);
-
-            // 生成图表布局
-            return generateDrawioLayout(processGroups, filteredEdgesNode, nodeMap, processToUseCaseDiagrams);
-
-        } catch (Exception e) {
-            throw new RuntimeException("解析源数据失败", e);
         }
+
+        return boundsList;
     }
 
     /**
-     * 查找与指定节点直接相连的DataStoreModel和TerminatorModel节点
+     * 获取子元素
      */
-    private void findDirectlyConnectedNodes(String nodeId, JsonNode edges, Map<String, JsonNode> nodeMap, Set<String> relatedNodeIds) {
-        for (JsonNode edge : edges) {
-            String sourceId = edge.get("source").asText();
-            String targetId = edge.get("target").asText();
+    private Element getChildElement(Element parent, String tagName) {
+        if (parent == null) return null;
 
-            String connectedNodeId = null;
-            if (nodeId.equals(sourceId)) {
-                connectedNodeId = targetId;
-            } else if (nodeId.equals(targetId)) {
-                connectedNodeId = sourceId;
-            }
-
-            if (connectedNodeId != null && !relatedNodeIds.contains(connectedNodeId)) {
-                JsonNode connectedNode = nodeMap.get(connectedNodeId);
-                if (connectedNode != null) {
-                    relatedNodeIds.add(connectedNodeId);
-                }
+        NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            if (child instanceof Element && tagName.equals(child.getNodeName())) {
+                return (Element) child;
             }
         }
+        return null;
     }
 
+    /**
+     * 辅助类，存储图的边界信息
+     */
+    private static class DiagramBounds {
+        int minX;
+        int minY;
+        int maxX;
+        int maxY;
+        int width;
+        int height;
+
+        DiagramBounds(int minX, int minY, int maxX, int maxY) {
+            this.minX = minX;
+            this.minY = minY;
+            this.maxX = maxX;
+            this.maxY = maxY;
+            this.width = maxX - minX;
+            this.height = maxY - minY;
+        }
+    }
 }

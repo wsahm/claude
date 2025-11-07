@@ -41,4 +41,10 @@ public class BusinessUseCaseEnterprise {
 
     @Column(name = "item_id", length = 1000)
     private String itemId;
+
+    @Column(name = "input_objects", columnDefinition = "JSON")
+    private String inputObjects;
+
+    @Column(name = "output_objects", columnDefinition = "JSON")
+    private String outputObjects;
 }

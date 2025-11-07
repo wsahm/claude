@@ -15,6 +15,7 @@ import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.DataFlowDiagramService;
 import com.sunsheen.mom.design.util.DataFlowDFD1DrawioBuilder;
+import com.sunsheen.mom.design.util.DataFlowDFD1SubDrawioBuildUtil;
 import com.sunsheen.mom.design.util.DrawioParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -35,9 +36,10 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
     private final DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder;
     private final DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder;
     private final DrawioParser drawioParser;
+    private final DataFlowDFD1SubDrawioBuildUtil dataFlowDFD1SubDrawioBuildUtil;
 
     @Autowired
-    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder, DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder, DrawioParser drawioParser) {
+    public DataFlowDiagramServiceImpl(@Qualifier("drawioBuilder") DrawioBuilder drawioBuilder, DataFlowDiagramRepository dataFlowDiagramRepository, UseCaseDiagramRepository useCaseDiagramRepository, DataFlowDiagramFactoryRepository dataFlowDiagramFactoryRepository, SceneRepository sceneRepository, BusinessProcessDiagramRepository businessProcessDiagramRepository, DataFlowDFD0DrawioBuilder dataFlowDFD0DrawioBuilder, DataFlowDFD1DrawioBuilder dataFlowDFD1DrawioBuilder, DrawioParser drawioParser, DataFlowDFD1SubDrawioBuildUtil dataFlowDFD1SubDrawioBuildUtil) {
         this.drawioBuilder = drawioBuilder;
         this.dataFlowDiagramRepository = dataFlowDiagramRepository;
         this.useCaseDiagramRepository = useCaseDiagramRepository;
@@ -47,6 +49,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
         this.dataFlowDFD0DrawioBuilder = dataFlowDFD0DrawioBuilder;
         this.dataFlowDFD1DrawioBuilder = dataFlowDFD1DrawioBuilder;
         this.drawioParser = drawioParser;
+        this.dataFlowDFD1SubDrawioBuildUtil = dataFlowDFD1SubDrawioBuildUtil;
     }
 
     @Override
@@ -59,7 +62,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
                 // 构建场景下的dfd1图
                 List<BusinessProcessDiagram> businessProcessDiagrams = businessProcessDiagramRepository.findByFactoryId(scene.getFactoryId());
                 for (BusinessProcessDiagram businessProcessDiagram : businessProcessDiagrams){
-                    String result = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawioForProcess(businessProcessDiagram.getDataFlowDiagram(), scene);
+                    String result = dataFlowDFD1SubDrawioBuildUtil.parseAndGenerateDrawioForProcess(businessProcessDiagram.getDataFlowDiagram(), scene);
                     if (result!=null){
                         DataFlowDiagram bySceneId1 = new DataFlowDiagram();
                         bySceneId1.setSceneId(sceneId);
@@ -411,7 +414,7 @@ public class DataFlowDiagramServiceImpl implements DataFlowDiagramService {
             // 构建场景下的dfd1图
             List<BusinessProcessDiagram> businessProcessDiagrams = businessProcessDiagramRepository.findByFactoryId(scene.getFactoryId());
             for (BusinessProcessDiagram businessProcessDiagram : businessProcessDiagrams){
-                String result = dataFlowDFD1DrawioBuilder.parseAndGenerateDrawioForProcess(businessProcessDiagram.getDataFlowDiagram(), scene);
+                String result = dataFlowDFD1SubDrawioBuildUtil.parseAndGenerateDrawioForProcess(businessProcessDiagram.getDataFlowDiagram(), scene);
                 if (result!=null){
                     DataFlowDiagram bySceneId1 = new DataFlowDiagram();
                     bySceneId1.setSceneId(sceneId);
