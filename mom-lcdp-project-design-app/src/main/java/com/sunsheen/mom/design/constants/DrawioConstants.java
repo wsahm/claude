@@ -12,6 +12,7 @@ public class DrawioConstants {
     public static final int START_Y = 190;
     public static final String BUSINESS_USE_CASE = "BusinessUseCases_";
     public static final String SYSTEM_USE_CASE = "SystemUseCase_";
+    public static final String ACTOR_PREFIX = "Actor_";
     public static final String ACTOR_TYPE = "actor";
     public static final String BUSINESS_USE_CASE_TYPE = "business_use_case";
     public static final String SYSTEM_USE_CASE_TYPE = "system_use_case";

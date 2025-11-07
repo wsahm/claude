@@ -42,6 +42,9 @@ public class SystemConfirmUseCaseEnterprise {
     @Column(name = "business_use_case_enterprise_item_id")
     private String businessUseCaseEnterpriseItemId;
 
+    @Column(name = "actors")
+    private String actors;
+
     @Transient
     private List<String> objects;
 

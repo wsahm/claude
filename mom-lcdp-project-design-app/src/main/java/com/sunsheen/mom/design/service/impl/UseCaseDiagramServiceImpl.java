@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @Service
@@ -364,20 +365,11 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         UseCaseDiagramEnterprise useCaseDiagramEnterprise = useCaseDiagramEnterpriseRepository.findByOperationControlViewId(operationControlViewId);
         // 生成用例图
         if (useCaseDiagramEnterprise == null){
+            Set<String> actorSet = new HashSet<>();
             String content = "";
-            drawioBuilder.addActor("Actor_1","",DrawioConstants.ACTOR_COLUMN_X,DrawioConstants.START_Y);
             List<OperationControlViewUnit> operationControlViewUnits = operationControlViewUnitRepository.findByOperationControlViewId(Integer.valueOf(operationControlViewId));
             operationControlViewUnits.forEach(unit->{
-                int index = operationControlViewUnits.indexOf(unit);
-                String id = DrawioConstants.BUSINESS_USE_CASE+unit.getId();
-                int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                drawioBuilder.addUseCase(id, unit.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition, DrawioConstants.BUSINESS_USE_CASE_TYPE)
-                        .addConnection(String.valueOf(unit.getId()), "Actor_1", id);
-
-                // 存一个企业运营业务用例，以待使用
-                BusinessUseCaseEnterprise businessUseCaseEnterprise = new BusinessUseCaseEnterprise();
-
-                // 在同项目的域下找单元
+                // 在同项目的域下找匹配的单元
                 OperationControlView operationControlView = operationControlViewRepository.findById(operationControlViewId).orElse(null);
                 String projectId = operationControlView.getProjectId();
                 List<OperationControlArea> operationControlAreas = operationControlAreaRepository.findByProjectId(projectId);
@@ -392,7 +384,19 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                 }).toList();
                 OperationControlUnit operationControlUnit = list.getFirst();
 
-                if (operationControlUnit!=null){
+
+                if(operationControlUnit!=null){
+                    // 构图
+                    int index = operationControlViewUnits.indexOf(unit);
+                    String id = DrawioConstants.BUSINESS_USE_CASE+unit.getId();
+                    int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
+                    List<String> actors = splitActors(operationControlUnit.getActors());
+                    String firstActor = actors.isEmpty() ? "" : actors.getFirst();
+                    drawioBuilder.addUseCase(id, unit.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition, DrawioConstants.BUSINESS_USE_CASE_TYPE)
+                            .addConnection(String.valueOf(unit.getId()), DrawioConstants.ACTOR_PREFIX+firstActor, id);
+
+                    // 存一个企业运营业务用例，以待使用
+                    BusinessUseCaseEnterprise businessUseCaseEnterprise = new BusinessUseCaseEnterprise();
                     BeanUtil.copyProperties(operationControlUnit,businessUseCaseEnterprise,"id");
                     businessUseCaseEnterprise.setName(unit.getName());
                     businessUseCaseEnterprise.setItemId(id);
@@ -404,19 +408,20 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                     }else {
                         businessUseCaseEnterpriseRepository.save(businessUseCaseEnterprise);
                     }
-                }else {
-                    // 如果找不到对应的单元数据，并且未保存过此图元数据，存一份新的
-                    BusinessUseCaseEnterprise oldBusinessUseCaseEnterprise = businessUseCaseEnterpriseRepository.findByItemId(id);
-                    if (oldBusinessUseCaseEnterprise == null){
-                        businessUseCaseEnterprise.setItemId(id);
-                        businessUseCaseEnterprise.setName(unit.getName());
-                        businessUseCaseEnterprise.setOperationControlViewId(Long.valueOf(operationControlViewId));
-                        businessUseCaseEnterpriseRepository.save(businessUseCaseEnterprise);
-                    }
+
+                    // 将actor加入set
+                    List<String> strings = splitActors(operationControlUnit.getActors());
+                    actorSet.addAll(strings);
                 }
             });
 
-            // 存企业业务用例
+            // 生成图中角色
+            AtomicInteger index = new AtomicInteger(0);
+            actorSet.forEach(actor->{
+                drawioBuilder.addActor(DrawioConstants.ACTOR_PREFIX+actor,actor,DrawioConstants.ACTOR_COLUMN_X,DrawioConstants.START_Y+DrawioConstants.USE_CASE_WIDTH*index.get());
+                index.getAndIncrement();
+            });
+
             content = drawioBuilder.generateXml();
             UseCaseDiagramEnterprise useCaseDiagramEnterprise1 = new UseCaseDiagramEnterprise();
             useCaseDiagramEnterprise1.setDiagramContent(content);
@@ -425,6 +430,16 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         }
 
         return Restful.builder().data(useCaseDiagramEnterprise).build();
+    }
+
+    private List<String> splitActors(String actors){
+        if (actors == null || actors.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return Arrays.stream(actors.split(";"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     @Override
