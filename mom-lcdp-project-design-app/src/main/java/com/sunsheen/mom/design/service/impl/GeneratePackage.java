@@ -46,7 +46,7 @@ public class GeneratePackage {
                 for (org.jdom2.Element derivativeSystemUseCase : derivativeSystemUseCaseList) {
                     if (derivativeSystemUseCase.isRootElement())
                         continue;
-                    String useCaseId = derivativeSystemUseCase.getAttributeValue("value") + "_ID";
+                    String useCaseId = derivativeSystemUseCase.getAttributeValue("id");
                     String useCaseName = derivativeSystemUseCase.getAttributeValue("value");
                     functionPointList.add(new FunctionPoint(useCaseId, useCaseName));
                 }
@@ -191,7 +191,7 @@ public class GeneratePackage {
                 String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + point.getId();
                 String mappingId = "_ModuleUseCaseMapping_" + UUID.randomUUID().toString().replace("-", "");
                 // 假设用例的Profile id为功能点ID（实际需关联真实用例ID）
-                String useCaseId = "_UseCase_" + point.getId();
+                String useCaseId = "_SystemUseCase_" + point.getId();
                 String s = cleanHtmlTags(useCaseId);
                 String s1 = cleanHtmlTags(mappingClassId);
                 xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id=\"%s\" usecase=\"%s\" module=\"%s\" base_Class=\"%s\"/>\n",
@@ -207,8 +207,8 @@ public class GeneratePackage {
             // 假设业务边界的Profile id为模块关联的边界ID（实际需关联真实边界ID）
             String boundaryId = "_Boundary_" + module.getId();
             String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
-            xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n",
-                    boundaryMappingId, boundaryMappingClassId, moduleProfileId, relatedBusinessScenarioId));
+            //xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleBoundaryMapping xmi:id=\"%s\" base_Class=\"%s\" module=\"%s\" boundary=\"%s\"/>\n",
+            //        boundaryMappingId, boundaryMappingClassId, moduleProfileId, relatedBusinessScenarioId));
         }
         String relatedBusinessScenarioId = getBusinessBoundaryIdFromRequirementUML(); // 获取BusinessBoundary的ID
         // 更新系统模块图的modules和hierarchy属性（需要重新构建该标签，因为依赖子元素）
