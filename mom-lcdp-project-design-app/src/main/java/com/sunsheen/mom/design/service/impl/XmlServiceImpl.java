@@ -31,7 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-public class XmlServiceImpl{
+public class XmlServiceImpl implements XmlModelService {
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;
 
@@ -66,6 +66,8 @@ public class XmlServiceImpl{
     private FlowDiagramTotalRepository flowDiagramTotalRepository;
     @Autowired
     private FlowDiagramRepository flowDiagramRepository;
+    @Autowired
+    private GenerateConceptEntityPackage generateConceptEntityPackage;
 
     public String generateXmlModel() {
         return "";
@@ -348,6 +350,9 @@ public class XmlServiceImpl{
         xmlBuilder.append("      <!-- 系统模块Package -->\n");
         String s1 = generatePackage.generateFunctionModulePackage(sceneId);
         xmlBuilder.append(s1);
+        xmlBuilder.append("      <!-- 实体Package -->\n");
+        String s3 = generateConceptEntityPackage.generateConceptEntityPackage(sceneId);
+        xmlBuilder.append(s3);
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
@@ -724,7 +729,7 @@ public class XmlServiceImpl{
     }
 
     //创建参与者的数组
-     List<Canyuzhe> cjzList = new ArrayList<>();
+    List<Canyuzhe> cjzList = new ArrayList<>();
 
     //创建系统用例关系：association关系Package的数组
     List<Association> associationList = new ArrayList<>();
