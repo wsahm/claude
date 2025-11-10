@@ -1,7 +1,9 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
 import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
+import com.sunsheen.mom.design.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,9 @@ public class GenerateSystem {
 
     @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+
+    @Autowired
+    private RoleService roleService;
 
     // 生成ID的辅助方法
     private String generateId() {
@@ -76,7 +81,19 @@ public class GenerateSystem {
     }
 
     // 生成系统交互Profile定义
-    public String generateSystemInteractionProfileDefinition(String confirmUseCaseId) {
+    public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId) {
+        systemUsers.clear();
+        List<Role> roleS = roleService.getRolesByProjectId(projectId);
+        if (!roleS.isEmpty()){
+            for (Role role1 : roleS) {
+                SystemUser user = new SystemUser(role1.getId(), role1.getName());
+                systemUsers.add(user);
+                //systemUserMap.put(role1.getId(), user);
+            }
+        }
+        
+        
+        
         // 1. 获取系统用例确认信息
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
@@ -95,7 +112,7 @@ public class GenerateSystem {
         String userProfileId = "_Profile_User_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\"/>\n");
+        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         if(role != null){
             for (SystemUser user : systemUsers) {

@@ -1,0 +1,978 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:BusinessBoundaryNode="http://BusinessScenario/schemas/BusinessBoundaryNode/_T9WkZIbWEfCie9CaiW1dww/8" xmlns:BusinessDataflowDiagram="http://EnterpriseModel/schemas/BusinessDataflowDiagram/_Qz78bobWEfCie9CaiW1dww/9" xmlns:BusinessFlowDiagram="http://EnterpriseModel/schemas/BusinessFlowDiagram/_Qz78U4bWEfCie9CaiW1dww/9" xmlns:BusinessObjectNode="http://DataModel.BusinessObject/schemas/BusinessObjectNode/_S3o3oCy8EfCfD_nfswUzEA/0" xmlns:BusinessRoleNode="http://DataModel.BusinessRole/schemas/BusinessRoleNode/_S3rT5Cy8EfCfD_nfswUzEA/0" xmlns:BusinessScenarioNode="http://BusinessActivity/schemas/BusinessScenarioNode/_Sm3cQIcHEfCNePBS8L8VqA/2" xmlns:BusinessScenarioRelationships="http://BusinessActivity/schemas/BusinessScenarioRelationships/_Sm5RcIcHEfCNePBS8L8VqA/2" xmlns:BusinessScenarioUnitNode="http://BusinessScenario/schemas/BusinessScenarioUnitNode/_T9WkfYbWEfCie9CaiW1dww/2" xmlns:BusinessStateMachineNode="http://BusinessStateMachine/schemas/BusinessStateMachineNode/_EjgXNC7LEfCqVsKRFCaAbg/0" xmlns:BusinessStateMachineRefinement="http://BusinessStateMachine/schemas/BusinessStateMachineRefinement/_EjgXUy7LEfCqVsKRFCaAbg/0" xmlns:BusinessUseCaseNode="http://BusinessUseCase/schemas/BusinessUseCaseNode/_iaZawHKgEfCiz768AhFuug/2" xmlns:DataflowOneFlow="http://DataflowOne/schemas/DataflowOneFlow/_YZ1W3IbWEfCie9CaiW1dww/2" xmlns:DataflowOneNode="http://DataflowOne/schemas/DataflowOneNode/_YZ1Ws4bWEfCie9CaiW1dww/2" xmlns:EnterpriseNode="http://EnterpriseModel/schemas/EnterpriseNode/_Q0A00IbWEfCie9CaiW1dww/9" xmlns:Entity="http://ConceptEntity/schemas/Entity/_XVTRUHkREfCuaYjIgUJ1VA/1" xmlns:EntityObjectRefinement="http://ConceptEntity/schemas/EntityObjectRefinement/_XVTRb3kREfCuaYjIgUJ1VA/1" xmlns:EntityRelationships="http://ConceptEntity/schemas/EntityRelationships/_XVTRgnkREfCuaYjIgUJ1VA/1" xmlns:ModuleAndUseCaseRefinement="http://SystemModule/schemas/ModuleAndUseCaseRefinement/_0BfbK4cWEfCGfp6h1B-Tzw/9" xmlns:ProcessNode="http://ProcessAnalyze/schemas/ProcessNode/_qNyMw4cTEfCGfp6h1B-Tzw/5" xmlns:RoleAndUserRefinement="http://SystemUser/schemas/RoleAndUserRefinement/_1-MvRy7UEfCRDeTnjAkHVQ/0" xmlns:SystemAndBusinessUseCaseRefinement="http://SystemUseCase/schemas/SystemAndBusinessUseCaseRefinement/_aVQcm4cNEfCUvbg0rhJtzg/3" xmlns:SystemInteractObject="http://SystemInteraction/schemas/SystemInteractObject/_rBPLgocqEfCPMIyI_oAOag/9" xmlns:SystemInteractTransition="http://SystemInteraction/schemas/SystemInteractTransition/_rBTdF4cqEfCPMIyI_oAOag/9" xmlns:SystemInteractionControl="http://SystemInteraction/schemas/SystemInteractionControl/_rBTdNYcqEfCPMIyI_oAOag/9" xmlns:SystemInteractionDiagram="http://SystemInteraction/schemas/SystemInteractionDiagram/_rBTdXYcqEfCPMIyI_oAOag/9" xmlns:SystemModule="http://SystemModule/schemas/SystemModule/_0Baio4cWEfCGfp6h1B-Tzw/9" xmlns:SystemModuleRelationships="http://SystemModule/schemas/SystemModuleRelationships/_0BfbIIcWEfCGfp6h1B-Tzw/9" xmlns:SystemUseCaseNode="http://SystemUseCase/schemas/SystemUseCaseNode/_aVJu4IcNEfCUvbg0rhJtzg/3" xmlns:SystemUseCaseRelationships="http://SystemUseCase/schemas/SystemUseCaseRelationships/_aVQckIcNEfCUvbg0rhJtzg/3" xmlns:SystemUserNode="http://SystemUser/schemas/SystemUserNode/_1-MvJC7UEfCRDeTnjAkHVQ/0" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" xmlns:uml="http://www.omg.org/spec/UML/20131001" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmi:version="20131001" xsi:schemaLocation="http://BusinessScenario/schemas/BusinessBoundaryNode/_T9WkZIbWEfCie9CaiW1dww/8 ../MOMRequirementProfile/BusinessScenario.profile.uml#_T9WkZYbWEfCie9CaiW1dww http://EnterpriseModel/schemas/BusinessDataflowDiagram/_Qz78bobWEfCie9CaiW1dww/9 ../MOMRequirementProfile/EnterpriseModel.profile.uml#_Qz78b4bWEfCie9CaiW1dww http://EnterpriseModel/schemas/BusinessFlowDiagram/_Qz78U4bWEfCie9CaiW1dww/9 ../MOMRequirementProfile/EnterpriseModel.profile.uml#_Qz78VIbWEfCie9CaiW1dww http://DataModel.BusinessObject/schemas/BusinessObjectNode/_S3o3oCy8EfCfD_nfswUzEA/0 ../MOMRequirementProfile/DataModel.profile.uml#_S3qs0Sy8EfCfD_nfswUzEA http://DataModel.BusinessRole/schemas/BusinessRoleNode/_S3rT5Cy8EfCfD_nfswUzEA/0 ../MOMRequirementProfile/DataModel.profile.uml#_S3rT5iy8EfCfD_nfswUzEA http://BusinessActivity/schemas/BusinessScenarioNode/_Sm3cQIcHEfCNePBS8L8VqA/2 /MOMRequirementProfile/BusinessActivity.profile.uml#_Sm4qYIcHEfCNePBS8L8VqA http://BusinessActivity/schemas/BusinessScenarioRelationships/_Sm5RcIcHEfCNePBS8L8VqA/2 /MOMRequirementProfile/BusinessActivity.profile.uml#_Sm54gIcHEfCNePBS8L8VqA http://BusinessScenario/schemas/BusinessScenarioUnitNode/_T9WkfYbWEfCie9CaiW1dww/2 ../MOMRequirementProfile/BusinessScenario.profile.uml#_T9WkfobWEfCie9CaiW1dww http://BusinessStateMachine/schemas/BusinessStateMachineNode/_EjgXNC7LEfCqVsKRFCaAbg/0 /MOMRequirementProfile/BusinessStateMachine.profile.uml#_EjgXPC7LEfCqVsKRFCaAbg http://BusinessStateMachine/schemas/BusinessStateMachineRefinement/_EjgXUy7LEfCqVsKRFCaAbg/0 /MOMRequirementProfile/BusinessStateMachine.profile.uml#_EjgXVS7LEfCqVsKRFCaAbg http://BusinessUseCase/schemas/BusinessUseCaseNode/_iaZawHKgEfCiz768AhFuug/2 /MOMRequirementProfile/BusinessUseCase.profile.uml#_iab3AHKgEfCiz768AhFuug http://DataflowOne/schemas/DataflowOneFlow/_YZ1W3IbWEfCie9CaiW1dww/2 ../MOMRequirementProfile/DataflowOne.profile.uml#_YZ1W3YbWEfCie9CaiW1dww http://DataflowOne/schemas/DataflowOneNode/_YZ1Ws4bWEfCie9CaiW1dww/2 ../MOMRequirementProfile/DataflowOne.profile.uml#_YZ1WtIbWEfCie9CaiW1dww http://EnterpriseModel/schemas/EnterpriseNode/_Q0A00IbWEfCie9CaiW1dww/9 ../MOMRequirementProfile/EnterpriseModel.profile.uml#_Q0A00YbWEfCie9CaiW1dww http://ConceptEntity/schemas/Entity/_XVTRUHkREfCuaYjIgUJ1VA/1 /MOMRequirementProfile/ConceptEntity.profile.uml#_XVTRUXkREfCuaYjIgUJ1VA http://ConceptEntity/schemas/EntityObjectRefinement/_XVTRb3kREfCuaYjIgUJ1VA/1 /MOMRequirementProfile/ConceptEntity.profile.uml#_XVTRcHkREfCuaYjIgUJ1VA http://ConceptEntity/schemas/EntityRelationships/_XVTRgnkREfCuaYjIgUJ1VA/1 /MOMRequirementProfile/ConceptEntity.profile.uml#_XVT4YHkREfCuaYjIgUJ1VA http://SystemModule/schemas/ModuleAndUseCaseRefinement/_0BfbK4cWEfCGfp6h1B-Tzw/9 ../MOMRequirementProfile/SystemModule.profile.uml#_0BfbLIcWEfCGfp6h1B-Tzw http://ProcessAnalyze/schemas/ProcessNode/_qNyMw4cTEfCGfp6h1B-Tzw/5 ../MOMRequirementProfile/ProcessAnalyze.profile.uml#_qNyMxIcTEfCGfp6h1B-Tzw http://SystemUser/schemas/RoleAndUserRefinement/_1-MvRy7UEfCRDeTnjAkHVQ/0 ../MOMRequirementProfile/SystemUser.profile.uml#_1-MvSS7UEfCRDeTnjAkHVQ http://SystemUseCase/schemas/SystemAndBusinessUseCaseRefinement/_aVQcm4cNEfCUvbg0rhJtzg/3 ../MOMRequirementProfile/SystemUseCase.profile.uml#_aVQcnIcNEfCUvbg0rhJtzg http://SystemInteraction/schemas/SystemInteractObject/_rBPLgocqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTc8IcqEfCPMIyI_oAOag http://SystemInteraction/schemas/SystemInteractTransition/_rBTdF4cqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTdGIcqEfCPMIyI_oAOag http://SystemInteraction/schemas/SystemInteractionControl/_rBTdNYcqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTdNocqEfCPMIyI_oAOag http://SystemInteraction/schemas/SystemInteractionDiagram/_rBTdXYcqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTdXocqEfCPMIyI_oAOag http://SystemModule/schemas/SystemModule/_0Baio4cWEfCGfp6h1B-Tzw/9 ../MOMRequirementProfile/SystemModule.profile.uml#_0BaipIcWEfCGfp6h1B-Tzw http://SystemModule/schemas/SystemModuleRelationships/_0BfbIIcWEfCGfp6h1B-Tzw/9 ../MOMRequirementProfile/SystemModule.profile.uml#_0BfbIYcWEfCGfp6h1B-Tzw http://SystemUseCase/schemas/SystemUseCaseNode/_aVJu4IcNEfCUvbg0rhJtzg/3 ../MOMRequirementProfile/SystemUseCase.profile.uml#_aVOAUIcNEfCUvbg0rhJtzg http://SystemUseCase/schemas/SystemUseCaseRelationships/_aVQckIcNEfCUvbg0rhJtzg/3 ../MOMRequirementProfile/SystemUseCase.profile.uml#_aVQckYcNEfCUvbg0rhJtzg http://SystemUser/schemas/SystemUserNode/_1-MvJC7UEfCRDeTnjAkHVQ/0 ../MOMRequirementProfile/SystemUser.profile.uml#_1-MvLC7UEfCRDeTnjAkHVQ">    <uml:Model xmi:id="_model" name="SampleModel">
+    <!-- 系统用户Package -->
+    <packagedElement xmi:type="uml:Actor" xmi:id="_Role_254" name="检验员"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="_Role_255" name="调度员"/>
+    <!-- 系统用例图Package -->
+    <packagedElement xmi:type="uml:Package" xmi:id="ff80808199e2113a0199e752bf08007e" name="AO执行过程信息监控">
+        <!-- 参与者Package -->
+        <packagedElement xmi:type="uml:Actor" xmi:id="ff80808199e2113a0199e7497494007aActor" name="调度员"/>
+        <!-- 系统用例Package -->
+        <packagedElement xmi:type="uml:UseCase" xmi:id="yEhjWA2ZyEfg6FfWo0pk-1" name="重置"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="yEhjWA2ZyEfg6FfWo0pk-3" name="查询"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="yEhjWA2ZyEfg6FfWo0pk-5" name="AO执行统计信息行点击事件"/>
+        <!-- 系统用例关系：association关系Package -->
+        <packagedElement xmi:type="uml:Association" xmi:id="_1923c6d4135248db9e4b5a67fcd0b09eAQ" memberEnd="_891762d04a0c429fac0e678a3412d9f3AQ _d55fb9f16074462297c19163c92ff6d8AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_891762d04a0c429fac0e678a3412d9f3AQ" name="重置" type="yEhjWA2ZyEfg6FfWo0pk-1" association="_1923c6d4135248db9e4b5a67fcd0b09eAQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_d55fb9f16074462297c19163c92ff6d8AQ" name="调度员" type="ff80808199e2113a0199e7497494007aActor" association="_1923c6d4135248db9e4b5a67fcd0b09eAQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_b201baff9b8a498796fe8b934f0dcea8AQ" memberEnd="_d950e90bba274c88a67c31d3ed3c96a7AQ _3a4a119deb8b47ae88a7d073e3fffc74AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_d950e90bba274c88a67c31d3ed3c96a7AQ" name="查询" type="yEhjWA2ZyEfg6FfWo0pk-3" association="_b201baff9b8a498796fe8b934f0dcea8AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_3a4a119deb8b47ae88a7d073e3fffc74AQ" name="调度员" type="ff80808199e2113a0199e7497494007aActor" association="_b201baff9b8a498796fe8b934f0dcea8AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_ac8e2d143e6c48409405c39816c61129AQ" memberEnd="_514ef63e4133473991a207dd56bd31ecAQ _9d5b3cdf841e4a22a20c28a9c34b4d24AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_514ef63e4133473991a207dd56bd31ecAQ" name="AO执行统计信息行点击事件" type="yEhjWA2ZyEfg6FfWo0pk-5" association="_ac8e2d143e6c48409405c39816c61129AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_9d5b3cdf841e4a22a20c28a9c34b4d24AQ" name="调度员" type="ff80808199e2113a0199e7497494007aActor" association="_ac8e2d143e6c48409405c39816c61129AQ"/>
+        </packagedElement>
+        <!-- 系统用例与业务用例精化关系（8.18更新）Package -->
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="ff80808199e2113a0199e754ca070082" name="AO执行过程调度">
+        <!-- 参与者Package -->
+        <packagedElement xmi:type="uml:Actor" xmi:id="ff80808199e2113a0199e749749c007cActor" name="调度员"/>
+        <!-- 系统用例Package -->
+        <packagedElement xmi:type="uml:UseCase" xmi:id="vA6p00jCZo8acx0ySI51-1" name="AO计划列表信息点击事件页面逻辑"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="vA6p00jCZo8acx0ySI51-3" name="查询"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="vA6p00jCZo8acx0ySI51-5" name="AO执行过程调度"/>
+        <!-- 系统用例关系：association关系Package -->
+        <packagedElement xmi:type="uml:Association" xmi:id="_02f3186c038243a29cdb43e17d6fae97AQ" memberEnd="_0d0a681e6f5645f8b55e0e08201c2f02AQ _7aff4dd601844f579b142469f8a7e7bdAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_0d0a681e6f5645f8b55e0e08201c2f02AQ" name="AO计划列表信息点击事件页面逻辑" type="vA6p00jCZo8acx0ySI51-1" association="_02f3186c038243a29cdb43e17d6fae97AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_7aff4dd601844f579b142469f8a7e7bdAQ" name="调度员" type="ff80808199e2113a0199e749749c007cActor" association="_02f3186c038243a29cdb43e17d6fae97AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_8976052d9bde492697fa0a188d8d058aAQ" memberEnd="_b3f078e011a14f8ab00625490b9686b5AQ _4a79777683e2409da9f8a2a92ab97c91AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_b3f078e011a14f8ab00625490b9686b5AQ" name="查询" type="vA6p00jCZo8acx0ySI51-3" association="_8976052d9bde492697fa0a188d8d058aAQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_4a79777683e2409da9f8a2a92ab97c91AQ" name="调度员" type="ff80808199e2113a0199e749749c007cActor" association="_8976052d9bde492697fa0a188d8d058aAQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_a98101692ed74c80bd19f6c160e06f64AQ" memberEnd="_00ddff6f65424d34b0db26ce4b33029fAQ _ea0822eb644f4eb9be5041c66a3baeacAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_00ddff6f65424d34b0db26ce4b33029fAQ" name="AO执行过程调度" type="vA6p00jCZo8acx0ySI51-5" association="_a98101692ed74c80bd19f6c160e06f64AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_ea0822eb644f4eb9be5041c66a3baeacAQ" name="调度员" type="ff80808199e2113a0199e749749c007cActor" association="_a98101692ed74c80bd19f6c160e06f64AQ"/>
+        </packagedElement>
+        <!-- 系统用例与业务用例精化关系（8.18更新）Package -->
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="ff80808199e2113a0199e754f5fe0083" name="在制品冻结">
+        <!-- 参与者Package -->
+        <packagedElement xmi:type="uml:Actor" xmi:id="ff80808199e2113a0199e74974610078Actor" name="检验员"/>
+        <!-- 系统用例Package -->
+        <packagedElement xmi:type="uml:UseCase" xmi:id="Xwc5M5W9mbHiFLMYYr2m-1" name="驳回"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="6ChLgZEYggzBLCGlS6IX-1" name="确认接收"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="6ChLgZEYggzBLCGlS6IX-3" name="重置"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="6ChLgZEYggzBLCGlS6IX-5" name="查询"/>
+        <!-- 系统用例关系：association关系Package -->
+        <packagedElement xmi:type="uml:Association" xmi:id="_37849ec0bd314f0297c3d462b465a052AQ" memberEnd="_1cd0be7e7d1e404f81b45ea3c13d079cAQ _58adc04797ca44c1a2c566cd4a3ca76aAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_1cd0be7e7d1e404f81b45ea3c13d079cAQ" name="驳回" type="Xwc5M5W9mbHiFLMYYr2m-1" association="_37849ec0bd314f0297c3d462b465a052AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_58adc04797ca44c1a2c566cd4a3ca76aAQ" name="检验员" type="ff80808199e2113a0199e74974610078Actor" association="_37849ec0bd314f0297c3d462b465a052AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_e0ef70ec51494d7db50c717011261b3fAQ" memberEnd="_4c93795ea560428d8399f757422e3300AQ _dcf8325b356a48879d2f6792bb57ebd8AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_4c93795ea560428d8399f757422e3300AQ" name="确认接收" type="6ChLgZEYggzBLCGlS6IX-1" association="_e0ef70ec51494d7db50c717011261b3fAQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_dcf8325b356a48879d2f6792bb57ebd8AQ" name="检验员" type="ff80808199e2113a0199e74974610078Actor" association="_e0ef70ec51494d7db50c717011261b3fAQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_cc091b087c82459096e3de11c8cfb734AQ" memberEnd="_9a552ca1c38c41b7a0f1cf232d4b5d32AQ _560c3cf5ec6744d99bed9f9f7312f054AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_9a552ca1c38c41b7a0f1cf232d4b5d32AQ" name="重置" type="6ChLgZEYggzBLCGlS6IX-3" association="_cc091b087c82459096e3de11c8cfb734AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_560c3cf5ec6744d99bed9f9f7312f054AQ" name="检验员" type="ff80808199e2113a0199e74974610078Actor" association="_cc091b087c82459096e3de11c8cfb734AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_7130f1e98306467080c0f31216b89b9eAQ" memberEnd="_ff6df680c283468faa0ff2a607b06edbAQ _6ff44a9c420f401f850878457cb5f25fAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_ff6df680c283468faa0ff2a607b06edbAQ" name="查询" type="6ChLgZEYggzBLCGlS6IX-5" association="_7130f1e98306467080c0f31216b89b9eAQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_6ff44a9c420f401f850878457cb5f25fAQ" name="检验员" type="ff80808199e2113a0199e74974610078Actor" association="_7130f1e98306467080c0f31216b89b9eAQ"/>
+        </packagedElement>
+        <!-- 系统用例与业务用例精化关系（8.18更新）Package -->
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="ff80808199e2113a0199e75528710084" name="在制品接收">
+        <!-- 参与者Package -->
+        <packagedElement xmi:type="uml:Actor" xmi:id="ff80808199e2113a0199e74974220076Actor" name="调度员"/>
+        <!-- 系统用例Package -->
+        <packagedElement xmi:type="uml:UseCase" xmi:id="rMMElCmL8MDNiz7kByrX-1" name="驳回"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="rMMElCmL8MDNiz7kByrX-3" name="确认接收"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="rMMElCmL8MDNiz7kByrX-5" name="重置"/>
+        <packagedElement xmi:type="uml:UseCase" xmi:id="rMMElCmL8MDNiz7kByrX-7" name="查询"/>
+        <!-- 系统用例关系：association关系Package -->
+        <packagedElement xmi:type="uml:Association" xmi:id="_622b9f0dbd7a4cb798e95b1e1e708c82AQ" memberEnd="_81cdbc37161f4761bd3fd7050bc204a8AQ _1e33a6448263402b9b92acc61b5e8b62AQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_81cdbc37161f4761bd3fd7050bc204a8AQ" name="驳回" type="rMMElCmL8MDNiz7kByrX-1" association="_622b9f0dbd7a4cb798e95b1e1e708c82AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_1e33a6448263402b9b92acc61b5e8b62AQ" name="调度员" type="ff80808199e2113a0199e74974220076Actor" association="_622b9f0dbd7a4cb798e95b1e1e708c82AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_22c543b3b91e4443a3ae19ec467d9232AQ" memberEnd="_79f1413cb8c5476d84a170a0564d09b9AQ _ededdefa240343c0bcf5ab4ba4c993aeAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_79f1413cb8c5476d84a170a0564d09b9AQ" name="确认接收" type="rMMElCmL8MDNiz7kByrX-3" association="_22c543b3b91e4443a3ae19ec467d9232AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_ededdefa240343c0bcf5ab4ba4c993aeAQ" name="调度员" type="ff80808199e2113a0199e74974220076Actor" association="_22c543b3b91e4443a3ae19ec467d9232AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_e82a71e3687a483a8ddf6deb4911f969AQ" memberEnd="_e55b586d3b444946a6cc8fc8251839cbAQ _e1264f6c24ad4a218e61a11df7f7860eAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_e55b586d3b444946a6cc8fc8251839cbAQ" name="重置" type="rMMElCmL8MDNiz7kByrX-5" association="_e82a71e3687a483a8ddf6deb4911f969AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_e1264f6c24ad4a218e61a11df7f7860eAQ" name="调度员" type="ff80808199e2113a0199e74974220076Actor" association="_e82a71e3687a483a8ddf6deb4911f969AQ"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_85ded3da3b4647369af74753a28e1f68AQ" memberEnd="_9c468723197848009f4a8c0b6356322fAQ _89e5cd1238254a07af9aa84e4476579bAQ">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_9c468723197848009f4a8c0b6356322fAQ" name="查询" type="rMMElCmL8MDNiz7kByrX-7" association="_85ded3da3b4647369af74753a28e1f68AQ"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_89e5cd1238254a07af9aa84e4476579bAQ" name="调度员" type="ff80808199e2113a0199e74974220076Actor" association="_85ded3da3b4647369af74753a28e1f68AQ"/>
+        </packagedElement>
+        <!-- 系统用例与业务用例精化关系（8.18更新）Package -->
+        <packagedElement xmi:type="uml:Class" xmi:id="ff80808199e2113a0199e75ba7280090JH" name="UseCaseMappingfor重置"/>
+    </packagedElement>
+    <!-- 流程分析图的Package -->
+    <packagedElement xmi:type="uml:Activity" xmi:id="_Activity_ff80808199e2113a0199e752bf08007e" name="AO执行过程信息监控SystemProcess" node="_Node_TUjlgHxeFLTF0edDf-K3-1 _Node_yEhjWA2ZyEfg6FfWo0pk-1 _Node_yEhjWA2ZyEfg6FfWo0pk-5 _Node_yEhjWA2ZyEfg6FfWo0pk-3 _Node_TUjlgHxeFLTF0edDf-K3-2    " group="ff8080819a39bb08019a47c2884a0003">
+        <node xmi:type="uml:InitialNode" xmi:id="_Node_TUjlgHxeFLTF0edDf-K3-1" name="InitialNode"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_yEhjWA2ZyEfg6FfWo0pk-1" name="重置"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_yEhjWA2ZyEfg6FfWo0pk-5" name="AO执行统计信息行点击事件"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_yEhjWA2ZyEfg6FfWo0pk-3" name="查询"/>
+        <node xmi:type="uml:ActivityFinalNode" xmi:id="_Node_TUjlgHxeFLTF0edDf-K3-2" name="FinalNode"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_TUjlgHxeFLTF0edDf-K3-3" source="_Node_TUjlgHxeFLTF0edDf-K3-1" target="_Node_yEhjWA2ZyEfg6FfWo0pk-1"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_TUjlgHxeFLTF0edDf-K3-4" source="_Node_yEhjWA2ZyEfg6FfWo0pk-1" target="_Node_yEhjWA2ZyEfg6FfWo0pk-3"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_TUjlgHxeFLTF0edDf-K3-5" source="_Node_yEhjWA2ZyEfg6FfWo0pk-3" target="_Node_yEhjWA2ZyEfg6FfWo0pk-5"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_TUjlgHxeFLTF0edDf-K3-6" source="_Node_yEhjWA2ZyEfg6FfWo0pk-5" target="_Node_TUjlgHxeFLTF0edDf-K3-2"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Activity" xmi:id="_Activity_ff80808199e2113a0199e754ca070082" name="AO执行过程调度SystemProcess" node="_Node_yHhqzOWK6JnAM7pT7qMQ-3 _Node_vA6p00jCZo8acx0ySI51-1 _Node_vA6p00jCZo8acx0ySI51-3 _Node_vA6p00jCZo8acx0ySI51-5 _Node_yHhqzOWK6JnAM7pT7qMQ-4    " group="ff8080819a381e25019a384829050015">
+        <node xmi:type="uml:InitialNode" xmi:id="_Node_yHhqzOWK6JnAM7pT7qMQ-3" name="InitialNode"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_vA6p00jCZo8acx0ySI51-1" name="AO计划列表信息点击事件页面逻辑"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_vA6p00jCZo8acx0ySI51-3" name="查询"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_vA6p00jCZo8acx0ySI51-5" name="AO执行过程调度"/>
+        <node xmi:type="uml:ActivityFinalNode" xmi:id="_Node_yHhqzOWK6JnAM7pT7qMQ-4" name="FinalNode"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_yHhqzOWK6JnAM7pT7qMQ-6" source="_Node_yHhqzOWK6JnAM7pT7qMQ-3" target="_Node_vA6p00jCZo8acx0ySI51-1"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_yHhqzOWK6JnAM7pT7qMQ-1" source="_Node_vA6p00jCZo8acx0ySI51-1" target="_Node_vA6p00jCZo8acx0ySI51-3"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_yHhqzOWK6JnAM7pT7qMQ-2" source="_Node_vA6p00jCZo8acx0ySI51-3" target="_Node_vA6p00jCZo8acx0ySI51-5"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_yHhqzOWK6JnAM7pT7qMQ-5" source="_Node_vA6p00jCZo8acx0ySI51-5" target="_Node_yHhqzOWK6JnAM7pT7qMQ-4"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Activity" xmi:id="_Activity_ff80808199e2113a0199e754f5fe0083" name="在制品冻结SystemProcess" node="_Node_6fU9TZHoBNo1ReWevHui-1 _Node_Xwc5M5W9mbHiFLMYYr2m-1 _Node_6ChLgZEYggzBLCGlS6IX-5 _Node_6ChLgZEYggzBLCGlS6IX-3 _Node_6ChLgZEYggzBLCGlS6IX-1 _Node_eZAYxPcu1g1DAPp9BFUx-1     " group="ff8080819a381e25019a383e9c9e000a">
+        <node xmi:type="uml:InitialNode" xmi:id="_Node_6fU9TZHoBNo1ReWevHui-1" name="InitialNode"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_Xwc5M5W9mbHiFLMYYr2m-1" name="驳回"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_6ChLgZEYggzBLCGlS6IX-5" name="查询"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_6ChLgZEYggzBLCGlS6IX-3" name="重置"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_6ChLgZEYggzBLCGlS6IX-1" name="确认接收"/>
+        <node xmi:type="uml:ActivityFinalNode" xmi:id="_Node_eZAYxPcu1g1DAPp9BFUx-1" name="FinalNode"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_6fU9TZHoBNo1ReWevHui-3" source="_Node_Xwc5M5W9mbHiFLMYYr2m-1" target="_Node_6ChLgZEYggzBLCGlS6IX-1"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_6fU9TZHoBNo1ReWevHui-5" source="_Node_6ChLgZEYggzBLCGlS6IX-3" target="_Node_6ChLgZEYggzBLCGlS6IX-5"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_6fU9TZHoBNo1ReWevHui-4" source="_Node_6ChLgZEYggzBLCGlS6IX-1" target="_Node_6ChLgZEYggzBLCGlS6IX-3"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_6fU9TZHoBNo1ReWevHui-2" source="_Node_6fU9TZHoBNo1ReWevHui-1" target="_Node_Xwc5M5W9mbHiFLMYYr2m-1"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_eZAYxPcu1g1DAPp9BFUx-3" source="_Node_6ChLgZEYggzBLCGlS6IX-5" target="_Node_eZAYxPcu1g1DAPp9BFUx-1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Activity" xmi:id="_Activity_ff80808199e2113a0199e75528710084" name="在制品接收SystemProcess" node="_Node_sJoOfQA9kgW83BJhyrlo-1 _Node_rMMElCmL8MDNiz7kByrX-1 _Node_rMMElCmL8MDNiz7kByrX-7 _Node_rMMElCmL8MDNiz7kByrX-5 _Node_rMMElCmL8MDNiz7kByrX-3 _Node_aPHhkZwHPJJDBD85jJg0-1     " group="ff80808199f003e60199f0327d130048">
+        <node xmi:type="uml:InitialNode" xmi:id="_Node_sJoOfQA9kgW83BJhyrlo-1" name="InitialNode"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_rMMElCmL8MDNiz7kByrX-1" name="驳回"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_rMMElCmL8MDNiz7kByrX-7" name="查询"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_rMMElCmL8MDNiz7kByrX-5" name="重置"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="_Node_rMMElCmL8MDNiz7kByrX-3" name="确认接收"/>
+        <node xmi:type="uml:ActivityFinalNode" xmi:id="_Node_aPHhkZwHPJJDBD85jJg0-1" name="FinalNode"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_sJoOfQA9kgW83BJhyrlo-3" source="_Node_rMMElCmL8MDNiz7kByrX-1" target="_Node_rMMElCmL8MDNiz7kByrX-3"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_sJoOfQA9kgW83BJhyrlo-2" source="_Node_sJoOfQA9kgW83BJhyrlo-1" target="_Node_rMMElCmL8MDNiz7kByrX-1"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_sJoOfQA9kgW83BJhyrlo-5" source="_Node_rMMElCmL8MDNiz7kByrX-5" target="_Node_rMMElCmL8MDNiz7kByrX-7"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_sJoOfQA9kgW83BJhyrlo-4" source="_Node_rMMElCmL8MDNiz7kByrX-3" target="_Node_rMMElCmL8MDNiz7kByrX-5"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_aPHhkZwHPJJDBD85jJg0-2" source="_Node_rMMElCmL8MDNiz7kByrX-7" target="_Node_aPHhkZwHPJJDBD85jJg0-1"/>
+    </packagedElement>
+    <!-- 数据流分析Package -->
+    <!-- 流程分析图-->
+    <packagedElement xmi:type="uml:Activity" xmi:id="_ProcFlow_Activity_ff80808199e2113a0199e74974200075" name="飞机总装制造运营" node="SwimmingLaneElement_AO执行过程信息监控_0 SwimmingLaneElement_AO执行过程调度_0 SwimmingLaneElement_在制品接收_0 SwimmingLaneElement_在制品冻结_1" group="" >
+        <node xmi:type="uml:OpaqueAction" xmi:id="SwimmingLaneElement_AO执行过程信息监控_0" name=" AO执行过程信息监控 " incoming="_Node_Start" outgoing="SwimmingLaneElement_AO执行过程调度_0"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="SwimmingLaneElement_AO执行过程调度_0" name=" AO执行过程调度 " incoming="SwimmingLaneElement_AO执行过程信息监控_0" outgoing="SwimmingLaneElement_在制品接收_0"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="SwimmingLaneElement_在制品接收_0" name=" 在制品接收 " incoming="SwimmingLaneElement_AO执行过程调度_0" outgoing="SwimmingLaneElement_在制品冻结_1"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="SwimmingLaneElement_在制品冻结_1" name=" 在制品冻结 " incoming="SwimmingLaneElement_在制品接收_0" outgoing="_Node_End"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_Start_To_SwimmingLaneElement_AO执行过程调度_0" source="_Node_Start" target="SwimmingLaneElement_AO执行过程调度_0"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_SwimmingLaneElement_AO执行过程信息监控_0_To_SwimmingLaneElement_AO执行过程调度_0" source="SwimmingLaneElement_AO执行过程信息监控_0" target="SwimmingLaneElement_AO执行过程调度_0"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_SwimmingLaneElement_AO执行过程调度_0_To_SwimmingLaneElement_在制品接收_0" source="SwimmingLaneElement_AO执行过程调度_0" target="SwimmingLaneElement_在制品接收_0"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_SwimmingLaneElement_AO执行过程调度_0_To_SwimmingLaneElement_在制品接收_0" source="SwimmingLaneElement_AO执行过程调度_0" target="SwimmingLaneElement_在制品接收_0"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_SwimmingLaneElement_在制品接收_0_To_SwimmingLaneElement_在制品冻结_1" source="SwimmingLaneElement_在制品接收_0" target="SwimmingLaneElement_在制品冻结_1"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_SwimmingLaneElement_在制品接收_0_To_End" source="SwimmingLaneElement_在制品接收_0" target="_Node_End"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="_Edge_SwimmingLaneElement_在制品接收_0_To_SwimmingLaneElement_在制品冻结_1" source="SwimmingLaneElement_在制品接收_0" target="SwimmingLaneElement_在制品冻结_1"/>
+    </packagedElement>
+    <!-- 数据流图定义 -->
+    <packagedElement xmi:type="uml:Activity" xmi:id="_DataFlowPackage_ff80808199e2113a0199ebdaf3670141" name="飞机总装制造运营">
+        <!-- 处理过程节点 -->
+        <node xmi:type="uml:OpaqueAction" xmi:id="tQIQJ_ElmOSyg8Bs4uM_4" name="AO执行过程信息监控"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="tQIQJ_ElmOSyg8Bs4uM_7" name="AO执行过程调度"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="tQIQJ_ElmOSyg8Bs4uM_12" name="在制品冻结"/>
+        <node xmi:type="uml:OpaqueAction" xmi:id="tQIQJ_ElmOSyg8Bs4uM_21" name="在制品接收"/>
+        <!-- 数据存储节点 -->
+        <!-- 数据源节点 -->
+        <!-- 数据流节点 -->
+        <edge xmi:type="uml:ObjectFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM_8" source="tQIQJ_ElmOSyg8Bs4uM_4" target="tQIQJ_ElmOSyg8Bs4uM_7"/>
+        <edge xmi:type="uml:ObjectFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM_13" source="tQIQJ_ElmOSyg8Bs4uM_7" target="tQIQJ_ElmOSyg8Bs4uM_12"/>
+        <edge xmi:type="uml:ObjectFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM_22" source="tQIQJ_ElmOSyg8Bs4uM_12" target="tQIQJ_ElmOSyg8Bs4uM_21"/>
+        <!-- 控制流节点 -->
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-2" source="tQIQJ_ElmOSyg8Bs4uM-3" target="tQIQJ_ElmOSyg8Bs4uM-4"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-5" source="tQIQJ_ElmOSyg8Bs4uM-6" target="tQIQJ_ElmOSyg8Bs4uM-4"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-8" source="tQIQJ_ElmOSyg8Bs4uM-4" target="tQIQJ_ElmOSyg8Bs4uM-7"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-11" source="tQIQJ_ElmOSyg8Bs4uM-10" target="tQIQJ_ElmOSyg8Bs4uM-7"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-13" source="tQIQJ_ElmOSyg8Bs4uM-7" target="tQIQJ_ElmOSyg8Bs4uM-12"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-16" source="tQIQJ_ElmOSyg8Bs4uM-15" target="tQIQJ_ElmOSyg8Bs4uM-12"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-17" source="tQIQJ_ElmOSyg8Bs4uM-18" target="tQIQJ_ElmOSyg8Bs4uM-12"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-19" source="tQIQJ_ElmOSyg8Bs4uM-21" target=""/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-22" source="tQIQJ_ElmOSyg8Bs4uM-12" target="tQIQJ_ElmOSyg8Bs4uM-21"/>
+        <edge xmi:type="uml:ControlFlow" xmi:id="tQIQJ_ElmOSyg8Bs4uM-25" source="tQIQJ_ElmOSyg8Bs4uM-24" target="tQIQJ_ElmOSyg8Bs4uM-21"/>
+    </packagedElement>
+    <!-- 系统模块Package -->
+    <!-- 系统功能模块Package -->
+    <packagedElement xmi:type="uml:Package" xmi:id="_SystemModuleDiagram_Class" name="系统模块图">
+        <packagedElement xmi:type="uml:Class" xmi:id="_Module_AO执行过程信息监控_ModuleId" name="AO执行过程信息监控"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_Module_AO执行过程调度_ModuleId" name="AO执行过程调度"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_Module_在制品冻结_ModuleId" name="在制品冻结"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_Module_在制品接收_ModuleId" name="在制品接收"/>
+        <!-- 模块间层级关系的Association -->
+        <packagedElement xmi:type="uml:Association" xmi:id="_Association_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId" memberEnd="_OwnedEnd_AO执行过程调度_ModuleId_AO执行过程信息监控_ModuleId _OwnedEnd_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_OwnedEnd_AO执行过程调度_ModuleId_AO执行过程信息监控_ModuleId" name="AO执行过程调度" type="_Module_AO执行过程调度_ModuleId" association="_Association_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_OwnedEnd_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId" name="AO执行过程信息监控" type="_Module_AO执行过程信息监控_ModuleId" association="_Association_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_Association_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId" memberEnd="_OwnedEnd_在制品冻结_ModuleId_AO执行过程信息监控_ModuleId _OwnedEnd_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_OwnedEnd_在制品冻结_ModuleId_AO执行过程信息监控_ModuleId" name="在制品冻结" type="_Module_在制品冻结_ModuleId" association="_Association_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_OwnedEnd_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId" name="AO执行过程信息监控" type="_Module_AO执行过程信息监控_ModuleId" association="_Association_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:Association" xmi:id="_Association_AO执行过程信息监控_ModuleId_在制品接收_ModuleId" memberEnd="_OwnedEnd_在制品接收_ModuleId_AO执行过程信息监控_ModuleId _OwnedEnd_AO执行过程信息监控_ModuleId_在制品接收_ModuleId">
+            <ownedEnd xmi:type="uml:Property" xmi:id="_OwnedEnd_在制品接收_ModuleId_AO执行过程信息监控_ModuleId" name="在制品接收" type="_Module_在制品接收_ModuleId" association="_Association_AO执行过程信息监控_ModuleId_在制品接收_ModuleId"/>
+            <ownedEnd xmi:type="uml:Property" xmi:id="_OwnedEnd_AO执行过程信息监控_ModuleId_在制品接收_ModuleId" name="AO执行过程信息监控" type="_Module_AO执行过程信息监控_ModuleId" association="_Association_AO执行过程信息监控_ModuleId_在制品接收_ModuleId"/>
+        </packagedElement>
+        <!-- 模块与用例映射 -->
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_AO执行过程信息监控_ModuleId_yEhjWA2ZyEfg6FfWo0pk-1" name="ModuleUseCaseMappingfor重置"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_AO执行过程信息监控_ModuleId_yEhjWA2ZyEfg6FfWo0pk-3" name="ModuleUseCaseMappingfor查询"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_AO执行过程信息监控_ModuleId_yEhjWA2ZyEfg6FfWo0pk-5" name="ModuleUseCaseMappingforAO执行统计信息行点击事件"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_AO执行过程调度_ModuleId_vA6p00jCZo8acx0ySI51-1" name="ModuleUseCaseMappingforAO计划列表信息点击事件页面逻辑"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_AO执行过程调度_ModuleId_vA6p00jCZo8acx0ySI51-3" name="ModuleUseCaseMappingfor查询"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_AO执行过程调度_ModuleId_vA6p00jCZo8acx0ySI51-5" name="ModuleUseCaseMappingforAO执行过程调度"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品冻结_ModuleId_Xwc5M5W9mbHiFLMYYr2m-1" name="ModuleUseCaseMappingfor驳回"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品冻结_ModuleId_6ChLgZEYggzBLCGlS6IX-1" name="ModuleUseCaseMappingfor确认接收"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品冻结_ModuleId_6ChLgZEYggzBLCGlS6IX-3" name="ModuleUseCaseMappingfor重置"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品冻结_ModuleId_6ChLgZEYggzBLCGlS6IX-5" name="ModuleUseCaseMappingfor查询"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-1" name="ModuleUseCaseMappingfor驳回"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-3" name="ModuleUseCaseMappingfor确认接收"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-5" name="ModuleUseCaseMappingfor重置"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-7" name="ModuleUseCaseMappingfor查询"/>
+        <!-- 模块与业务边界映射 -->
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleBoundaryMapping_AO执行过程信息监控_ModuleId" name="ModuleBoundaryMappingforAO执行过程信息监控"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleBoundaryMapping_AO执行过程调度_ModuleId" name="ModuleBoundaryMappingforAO执行过程调度"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleBoundaryMapping_在制品冻结_ModuleId" name="ModuleBoundaryMappingfor在制品冻结"/>
+        <packagedElement xmi:type="uml:Class" xmi:id="_ModuleBoundaryMapping_在制品接收_ModuleId" name="ModuleBoundaryMappingfor在制品接收"/>
+    </packagedElement>
+    <!-- 实体Package -->
+    <!-- 概念实体定义Package：包含实体及关联数据项 -->
+    <packagedElement xmi:type="uml:Package" xmi:id="_ConceptEntity" name="ConceptEntity">
+        <!-- 概念实体：AO工序计划 -->
+        <packagedElement xmi:type="uml:Class" xmi:id="_Entity_371" name="AO工序计划">
+            <!-- 实体数据项（UML Property） -->
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3533" name="AO工序表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3533" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3534" name="AO派工表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3534" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3535" name="系统开工时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3535" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3536" name="系统完工时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3536" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3537" name="实际开工时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3537" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3538" name="实际完工时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3538" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3539" name="开工工人编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3539" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3540" name="完工工人编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3540" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3541" name="是否工序转移（Y：是，N：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3541" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3542" name="持证信息描述" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3542" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3543" name="工序编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3543" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3544" name="工序名称" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3544" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3545" name="工序内容描述" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3545" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3546" name="是否设检（1：是，0：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3546" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3547" name="设检类型（0：授权检验，1：专检）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3547" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3548" name="是否特种检验（1：是，0：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3548" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3549" name="是否军检（1：是，0：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3549" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3550" name="是否持证上岗（Y：是，N：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3550" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3551" name="制造分厂编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3551" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3552" name="制造工段编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3552" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3553" name="工序状态
+（
+0：未开工
+ 1：已开工
+ 2：完工
+ 3：拖欠
+ 4：故障
+ 5：冻结待现场更改
+ 6：提交检验
+ 7：检验完成
+ 8：返工
+ 9：工序暂停
+ 10：故障归零
+ 11：保留
+ 12：保留归零
+ 13：提交特种检验
+ 14：特种检验完成
+ ）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3553" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3554" name="检验状态
+（
+0：待检
+1：合格
+2：故障
+3:检验驳回）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3554" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3555" name="检验人员工号编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3555" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3556" name="检验时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3556" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3557" name="AO实例号编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3557" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3558" name="AO实例工艺文件号编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3558" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3559" name="工序转移状态代码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3559" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3560" name="工序交接状态
+（
+0：交出待接收
+1：交出已接收
+2：交出已拒收
+）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3560" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3561" name="装配AO基础信息表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3561" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3562" name="AO计划表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3562" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3563" name="生产日计划主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3563" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3564" name="装配现场可视化：开工检查相关；0=工人申请；2=工艺确认；4=检验确认）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3564" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3565" name="(AO现场更改：现场更改前将op_state备份以便更改完成后按需恢复为更改前状态)" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3565" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3566" name="故障状态（1-正常；2-故障；3-故障归零）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3566" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3567" name="（检验标志：0-授权检验，1-专检）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3567" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3568" name="最后更新IP" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3568" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3569" name="最后修改人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3569" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3570" name="最后修改时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3570" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3571" name="是否关键工序" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3571" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3572" name="当前工序是否3人及以上协作工序（1：是，0：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3572" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3573" name="是否3人及以上协作人员" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3573" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_371_DataItem_3574" name="是否制造符合性检查  Y-是   N-不涉及" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_371_Comment_3574" body=""/>
+            </ownedAttribute>
+        </packagedElement>
+        <!-- 该实体无关联关系 -->
+        <!-- 概念实体：AO调度任务 -->
+        <packagedElement xmi:type="uml:Class" xmi:id="_Entity_372" name="AO调度任务">
+            <!-- 实体数据项（UML Property） -->
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3575" name="主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3575" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3576" name="AO计划表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3576" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3577" name="任务内容" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3577" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3578" name="存在问题" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3578" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3579" name="涉及AO" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3579" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3580" name="任务执行情况" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3580" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3581" name="任务执行人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3581" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3582" name="任务执行时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3582" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3583" name="任务编制人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3583" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3584" name="任务编制时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3584" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3585" name="备注" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3585" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3586" name="创建人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3586" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3587" name="创建时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3587" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3588" name="最后修改人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3588" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3589" name="最后修改时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3589" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3590" name="最后更新IP" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3590" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_372_DataItem_3591" name="AO表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_372_Comment_3591" body=""/>
+            </ownedAttribute>
+        </packagedElement>
+        <!-- 该实体无关联关系 -->
+        <!-- 概念实体：装配在制品 -->
+        <packagedElement xmi:type="uml:Class" xmi:id="_Entity_373" name="装配在制品">
+            <!-- 实体数据项（UML Property） -->
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3592" name="装配在制品信息表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3592" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3593" name="父装配在制品信息表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3593" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3594" name="合格数量" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3594" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3595" name="当前所在制造单位编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3595" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3596" name="是否可开合格证标志（Y：是，N：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3596" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3597" name="实际配套机型编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3597" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3598" name="实际配套批次编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3598" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3599" name="实际配套架次数值" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3599" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3600" name="实际配套质量编号编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3600" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3601" name="是否已冻结状态标志（Y：是，N：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3601" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3602" name="冻结时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3602" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3603" name="冻结人工号编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3603" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3604" name="投产日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3604" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3605" name="投产数量" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3605" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3606" name="投产单位编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3606" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3607" name="投产工段编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3607" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3608" name="报废数量" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3608" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3609" name="&quot;在制品状态（0：未开工，1：已开工，2：已完工，3：未投产，4：已使用）&quot;" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3609" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3610" name="质量编号编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3610" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3611" name="主数据物料编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3611" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3612" name="在制品编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3612" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3613" name="在制品名称" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3613" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3614" name="合格证编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3614" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3615" name="&quot;在制品移交状态（N：未移交，Z：移交中，B：已驳回，Y：已移交）&quot;" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3615" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3616" name="是否生成合格证标志（Y：是，N：否）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3616" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3617" name="使用单位编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3617" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3618" name="使用工段编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3618" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3619" name="机型编码" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3619" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3620" name="批次编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3620" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3621" name="架次数值" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3621" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3622" name="装配在制品基础信息表主键" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3622" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3623" name="移交人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3623" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3624" name="移交时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3624" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3625" name="接收单位" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3625" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3626" name="接收人工号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3626" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3627" name="接收时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3627" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3628" name="物流区域" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3628" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3629" name="创建人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3629" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3630" name="创建时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3630" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3631" name="最后修改人" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3631" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3632" name="最后修改时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3632" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3633" name="最后更新IP" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3633" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3634" name="物流状态" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3634" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3635" name="移交物料区域" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3635" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3636" name="SERP计划开工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3636" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3637" name="SERP计划完工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3637" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3638" name="SERP最早计划开工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3638" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3639" name="SERP最早计划完工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3639" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3640" name="SERP季度评估开工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3640" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3641" name="SERP季度评估完工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3641" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3642" name="SERP月度评估开工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3642" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3643" name="SERP月度评估完工日期" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3643" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3644" name="SERP最迟完工时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3644" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3645" name="SERP赶工计划时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3645" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3646" name="限用标识" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3646" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3647" name="限用机型" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3647" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3648" name="限用架次" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3648" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3649" name="数据有效性/0：无效，1：有效" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3649" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3650" name="生成合格证时间" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3650" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3651" name="在制品类型 D-段位 M-MCI" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3651" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3652" name="任务编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3652" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3653" name="父在制品编号" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3653" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3654" name="父在制品名称" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3654" body=""/>
+            </ownedAttribute>
+            <ownedAttribute xmi:type="uml:Property" xmi:id="_Entity_373_DataItem_3655" name="条码号（实物二维码打印）" type="Text">
+                <ownedComment xmi:type="uml:Comment" xmi:id="_Entity_373_Comment_3655" body=""/>
+            </ownedAttribute>
+        </packagedElement>
+        <!-- 该实体无关联关系 -->
+    </packagedElement>
+    <!-- 系统交互图Package -->
+    <packagedElement xmi:type="uml:Package" xmi:id="_SystemInteractionPackage" name="SystemInteraction">
+        <packagedElement xmi:type="uml:Interaction" xmi:id="_SystemInteraction_fc187c77f48b4b8fbfd1" name="重置交互图">
+            <lifeline xmi:type="uml:Lifeline" xmi:id="_Lifeline_User_2df7b33c03fc41c3995b" name="调度员" coveredBy=""/>
+            <lifeline xmi:type="uml:Lifeline" xmi:id="_Lifeline_UIPage_e7e3f69d8f2548499e6d" name="重置页面" coveredBy=""/>
+            <lifeline xmi:type="uml:Lifeline" xmi:id="_Lifeline_MiddleService_3eccebc0348241638b22" name="重置-中台服务" coveredBy=""/>
+            <lifeline xmi:type="uml:Lifeline" xmi:id="_Lifeline_BackendService_7804ec4166f34c8e9288" name="重置-后台服务" coveredBy=""/>
+            <lifeline xmi:type="uml:Lifeline" xmi:id="_Lifeline_Entity_e01b0817047a4982bd5f" name="-实体" coveredBy=""/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_4b534ceef6ae4aefa679" name="步骤1发送" covered="_Lifeline_User_2df7b33c03fc41c3995b" message="_Message_62bbf8423aa54b32a0fd"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_0478528239ed416fae9d" name="步骤1接收" covered="_Lifeline_UIPage_e7e3f69d8f2548499e6d" message="_Message_62bbf8423aa54b32a0fd"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_62bbf8423aa54b32a0fd" name="1.重置。" sendEvent="_SendEvent_4b534ceef6ae4aefa679" receiveEvent="_ReceiveEvent_0478528239ed416fae9d"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_bfc55d07d03c4747a4d3" name="调用页面逻辑发送" covered="_Lifeline_UIPage_e7e3f69d8f2548499e6d" message="_Message_552396a0a8d24ea7b985"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_4be824fdcee443c793ee" name="调用页面逻辑接收" covered="_Lifeline_MiddleService_3eccebc0348241638b22" message="_Message_552396a0a8d24ea7b985"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_552396a0a8d24ea7b985" name="调用重置页面逻辑" sendEvent="_SendEvent_bfc55d07d03c4747a4d3" receiveEvent="_ReceiveEvent_4be824fdcee443c793ee"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_58e768bd42bd4d7caca6" name="调用业务逻辑发送" covered="_Lifeline_MiddleService_3eccebc0348241638b22" message="_Message_c335b2b7f7b349a4a45f"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_d1f2fd7aa5084711bd0e" name="调用业务逻辑接收" covered="_Lifeline_BackendService_7804ec4166f34c8e9288" message="_Message_c335b2b7f7b349a4a45f"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_c335b2b7f7b349a4a45f" name="调用重置业务逻辑" sendEvent="_SendEvent_58e768bd42bd4d7caca6" receiveEvent="_ReceiveEvent_d1f2fd7aa5084711bd0e"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_b63e7caf2d9b47e39c43" name="调用实体发送" covered="_Lifeline_BackendService_7804ec4166f34c8e9288" message="_Message_9534dc66e31046d09180"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_d38f45fa2d8c4c27b510" name="调用实体接收" covered="_Lifeline_Entity_e01b0817047a4982bd5f" message="_Message_9534dc66e31046d09180"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_9534dc66e31046d09180" name="调用" sendEvent="_SendEvent_b63e7caf2d9b47e39c43" receiveEvent="_ReceiveEvent_d38f45fa2d8c4c27b510"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_9eec5cc14d0b4125bc72" name="返回实体数据发送" covered="_Lifeline_Entity_e01b0817047a4982bd5f" message="_Message_f712537bb40b4ecd9b31"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_5f231682ad8a429ebe3c" name="返回实体数据接收" covered="_Lifeline_BackendService_7804ec4166f34c8e9288" message="_Message_f712537bb40b4ecd9b31"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_f712537bb40b4ecd9b31" name="返回数据" sendEvent="_SendEvent_9eec5cc14d0b4125bc72" receiveEvent="_ReceiveEvent_5f231682ad8a429ebe3c"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_ec2e73dbb104477d860a" name="返回业务数据发送" covered="_Lifeline_BackendService_7804ec4166f34c8e9288" message="_Message_45f6e588b5954ff0894b"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_4810743ba9e14b1a95a8" name="返回业务数据接收" covered="_Lifeline_MiddleService_3eccebc0348241638b22" message="_Message_45f6e588b5954ff0894b"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_45f6e588b5954ff0894b" name="返回数据" sendEvent="_SendEvent_ec2e73dbb104477d860a" receiveEvent="_ReceiveEvent_4810743ba9e14b1a95a8"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_9789444e12924863a0bd" name="返回页面数据发送" covered="_Lifeline_MiddleService_3eccebc0348241638b22" message="_Message_b194dd1a32a840b6a6f5"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_bf6a8c39470647d28175" name="返回页面数据接收" covered="_Lifeline_UIPage_e7e3f69d8f2548499e6d" message="_Message_b194dd1a32a840b6a6f5"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_b194dd1a32a840b6a6f5" name="返回数据" sendEvent="_SendEvent_9789444e12924863a0bd" receiveEvent="_ReceiveEvent_bf6a8c39470647d28175"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_SendEvent_3bfce5842a94436a9b3f" name="显示数据发送" covered="_Lifeline_UIPage_e7e3f69d8f2548499e6d" message="_Message_14858c24bff54cb48820"/>
+            <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="_ReceiveEvent_0b9eaed7a21b4f2398f7" name="显示数据接收" covered="_Lifeline_UIPage_e7e3f69d8f2548499e6d" message="_Message_14858c24bff54cb48820"/>
+            <message xmi:type="uml:Message" xmi:id="_Message_14858c24bff54cb48820" name="显示信息" sendEvent="_SendEvent_3bfce5842a94436a9b3f" receiveEvent="_ReceiveEvent_0b9eaed7a21b4f2398f7"/>
+        </packagedElement>
+    </packagedElement>
+</uml:Model>
+    <!-- 系统用户Profile -->
+    <SystemUserNode:SystemUser xmi:id="_SystemUser_254" name="检验员" base_Actor="_Role_254"/>
+    <SystemUserNode:SystemUser xmi:id="_SystemUser_255" name="调度员" base_Actor="_Role_255"/>
+    <!-- 系统用例参与者的Profile -->
+    <SystemUseCaseNode:SystemUseCaseActor xmi:id="_SystemUseCaseActor_ff80808199e2113a0199e74974220076" base_Actor="ff80808199e2113a0199e74974220076Actor" name="调度员" associatedSystemUser="_SystemUser_255"/>
+    <SystemUseCaseNode:SystemUseCaseActor xmi:id="_SystemUseCaseActor_ff80808199e2113a0199e74974610078" base_Actor="ff80808199e2113a0199e74974610078Actor" name="检验员" associatedSystemUser="_SystemUser_254"/>
+    <SystemUseCaseNode:SystemUseCaseActor xmi:id="_SystemUseCaseActor_ff80808199e2113a0199e7497494007a" base_Actor="ff80808199e2113a0199e7497494007aActor" name="调度员" associatedSystemUser="_SystemUser_255"/>
+    <SystemUseCaseNode:SystemUseCaseActor xmi:id="_SystemUseCaseActor_ff80808199e2113a0199e749749c007c" base_Actor="ff80808199e2113a0199e749749c007cActor" name="调度员" associatedSystemUser="_SystemUser_255"/>
+    <!-- 系统用例图的Profile -->
+    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id="_SystemUser_916b69b5-b790-4a19-a6e8-2bb51179e765" useCases="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-1 _SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-3 _SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-5" actors="_SystemUseCaseActor_ff80808199e2113a0199e7497494007a" name="AO执行过程信息监控" associations="_1923c6d4135248db9e4b5a67fcd0b09eAQProfile _b201baff9b8a498796fe8b934f0dcea8AQProfile _ac8e2d143e6c48409405c39816c61129AQProfile" refinedUnit="ff80808199e2113a0199e74974220076" base_Package="ff80808199e2113a0199e752bf08007e"/>
+    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id="_SystemUser_2f687f76-4c98-4087-9ff7-653165094085" useCases="_SystemUseCase_vA6p00jCZo8acx0ySI51-1 _SystemUseCase_vA6p00jCZo8acx0ySI51-3 _SystemUseCase_vA6p00jCZo8acx0ySI51-5" actors="_SystemUseCaseActor_ff80808199e2113a0199e749749c007c" name="AO执行过程调度" associations="_02f3186c038243a29cdb43e17d6fae97AQProfile _8976052d9bde492697fa0a188d8d058aAQProfile _a98101692ed74c80bd19f6c160e06f64AQProfile" refinedUnit="ff80808199e2113a0199e74974220076" base_Package="ff80808199e2113a0199e754ca070082"/>
+    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id="_SystemUser_e531a3b4-8269-4ef9-a918-050f1f0c2319" useCases="_SystemUseCase_Xwc5M5W9mbHiFLMYYr2m-1 _SystemUseCase_6ChLgZEYggzBLCGlS6IX-1 _SystemUseCase_6ChLgZEYggzBLCGlS6IX-3 _SystemUseCase_6ChLgZEYggzBLCGlS6IX-5" actors="_SystemUseCaseActor_ff80808199e2113a0199e74974610078" name="在制品冻结" associations="_37849ec0bd314f0297c3d462b465a052AQProfile _e0ef70ec51494d7db50c717011261b3fAQProfile _cc091b087c82459096e3de11c8cfb734AQProfile _7130f1e98306467080c0f31216b89b9eAQProfile" refinedUnit="ff80808199e2113a0199e74974220076" base_Package="ff80808199e2113a0199e754f5fe0083"/>
+    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id="_SystemUser_ad4b2b29-96c3-4e6c-850b-9e2f9439a07f" useCases="_SystemUseCase_rMMElCmL8MDNiz7kByrX-1 _SystemUseCase_rMMElCmL8MDNiz7kByrX-3 _SystemUseCase_rMMElCmL8MDNiz7kByrX-5 _SystemUseCase_rMMElCmL8MDNiz7kByrX-7" actors="_SystemUseCaseActor_ff80808199e2113a0199e74974220076" name="在制品接收" associations="_622b9f0dbd7a4cb798e95b1e1e708c82AQProfile _22c543b3b91e4443a3ae19ec467d9232AQProfile _e82a71e3687a483a8ddf6deb4911f969AQProfile _85ded3da3b4647369af74753a28e1f68AQProfile" refinedUnit="ff80808199e2113a0199e74974220076" base_Package="ff80808199e2113a0199e75528710084"/>
+    <!-- 系统用例的Profile -->
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-1" name="重置" base_UseCase="yEhjWA2ZyEfg6FfWo0pk-1"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-3" name="查询" base_UseCase="yEhjWA2ZyEfg6FfWo0pk-3"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-5" name="AO执行统计信息行点击事件" base_UseCase="yEhjWA2ZyEfg6FfWo0pk-5"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_vA6p00jCZo8acx0ySI51-1" name="AO计划列表信息点击事件页面逻辑" base_UseCase="vA6p00jCZo8acx0ySI51-1"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_vA6p00jCZo8acx0ySI51-3" name="查询" base_UseCase="vA6p00jCZo8acx0ySI51-3"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_vA6p00jCZo8acx0ySI51-5" name="AO执行过程调度" base_UseCase="vA6p00jCZo8acx0ySI51-5"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_Xwc5M5W9mbHiFLMYYr2m-1" name="驳回" base_UseCase="Xwc5M5W9mbHiFLMYYr2m-1"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-1" name="确认接收" base_UseCase="6ChLgZEYggzBLCGlS6IX-1"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-3" name="重置" base_UseCase="6ChLgZEYggzBLCGlS6IX-3"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-5" name="查询" base_UseCase="6ChLgZEYggzBLCGlS6IX-5"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_rMMElCmL8MDNiz7kByrX-1" name="驳回" base_UseCase="rMMElCmL8MDNiz7kByrX-1"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_rMMElCmL8MDNiz7kByrX-3" name="确认接收" base_UseCase="rMMElCmL8MDNiz7kByrX-3"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_rMMElCmL8MDNiz7kByrX-5" name="重置" base_UseCase="rMMElCmL8MDNiz7kByrX-5"/>
+    <SystemUseCaseNode:SystemUseCase xmi:id="_SystemUseCase_rMMElCmL8MDNiz7kByrX-7" name="查询" base_UseCase="rMMElCmL8MDNiz7kByrX-7"/>
+    <!-- association关系的Profile -->
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_1923c6d4135248db9e4b5a67fcd0b09eAQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e7497494007a" usecase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-1" base_Association="_1923c6d4135248db9e4b5a67fcd0b09eAQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_b201baff9b8a498796fe8b934f0dcea8AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e7497494007a" usecase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-3" base_Association="_b201baff9b8a498796fe8b934f0dcea8AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_ac8e2d143e6c48409405c39816c61129AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e7497494007a" usecase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-5" base_Association="_ac8e2d143e6c48409405c39816c61129AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_02f3186c038243a29cdb43e17d6fae97AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e749749c007c" usecase="_SystemUseCase_vA6p00jCZo8acx0ySI51-1" base_Association="_02f3186c038243a29cdb43e17d6fae97AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_8976052d9bde492697fa0a188d8d058aAQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e749749c007c" usecase="_SystemUseCase_vA6p00jCZo8acx0ySI51-3" base_Association="_8976052d9bde492697fa0a188d8d058aAQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_a98101692ed74c80bd19f6c160e06f64AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e749749c007c" usecase="_SystemUseCase_vA6p00jCZo8acx0ySI51-5" base_Association="_a98101692ed74c80bd19f6c160e06f64AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_37849ec0bd314f0297c3d462b465a052AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974610078" usecase="_SystemUseCase_Xwc5M5W9mbHiFLMYYr2m-1" base_Association="_37849ec0bd314f0297c3d462b465a052AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_e0ef70ec51494d7db50c717011261b3fAQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974610078" usecase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-1" base_Association="_e0ef70ec51494d7db50c717011261b3fAQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_cc091b087c82459096e3de11c8cfb734AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974610078" usecase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-3" base_Association="_cc091b087c82459096e3de11c8cfb734AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_7130f1e98306467080c0f31216b89b9eAQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974610078" usecase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-5" base_Association="_7130f1e98306467080c0f31216b89b9eAQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_622b9f0dbd7a4cb798e95b1e1e708c82AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974220076" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-1" base_Association="_622b9f0dbd7a4cb798e95b1e1e708c82AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_22c543b3b91e4443a3ae19ec467d9232AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974220076" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-3" base_Association="_22c543b3b91e4443a3ae19ec467d9232AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_e82a71e3687a483a8ddf6deb4911f969AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974220076" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-5" base_Association="_e82a71e3687a483a8ddf6deb4911f969AQ"/>
+    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id="_85ded3da3b4647369af74753a28e1f68AQProfile" actor="_SystemUseCaseActor_ff80808199e2113a0199e74974220076" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-7" base_Association="_85ded3da3b4647369af74753a28e1f68AQ"/>
+    <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->
+    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id="48919e29-3e2b-48c7-bce2-16bc38bf55d4" systemUseCase="null" businessUseCase="ff80808199e2113a0199e75ba7280090" base_Class="ff80808199e2113a0199e75ba7280090JH"/>
+    <!-- 流程分析图的Profile -->
+    <ProcessNode:ProcessAnalyze xmi:id="_ProcessAnalyze_ff80808199e2113a0199e752bf08007e" nodeList="_ProcessNode_TUjlgHxeFLTF0edDf-K3-1 _ProcessNode_yEhjWA2ZyEfg6FfWo0pk-1 _ProcessNode_yEhjWA2ZyEfg6FfWo0pk-5 _ProcessNode_yEhjWA2ZyEfg6FfWo0pk-3 _ProcessNode_TUjlgHxeFLTF0edDf-K3-2    " relatedBusinessScenario="" base_Activity="_Activity_ff80808199e2113a0199e752bf08007e"/>
+    <!-- 流程分析节点的Profile -->
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_TUjlgHxeFLTF0edDf-K3-1" relatedSystemUseCase="" base_ActivityNode="_Node_TUjlgHxeFLTF0edDf-K3-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_yEhjWA2ZyEfg6FfWo0pk-1" relatedSystemUseCase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-1" base_ActivityNode="_Node_yEhjWA2ZyEfg6FfWo0pk-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_yEhjWA2ZyEfg6FfWo0pk-5" relatedSystemUseCase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-5" base_ActivityNode="_Node_yEhjWA2ZyEfg6FfWo0pk-5"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_yEhjWA2ZyEfg6FfWo0pk-3" relatedSystemUseCase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-3" base_ActivityNode="_Node_yEhjWA2ZyEfg6FfWo0pk-3"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_TUjlgHxeFLTF0edDf-K3-2" relatedSystemUseCase="" base_ActivityNode="_Node_TUjlgHxeFLTF0edDf-K3-2"/>
+    <!-- 流程分析图的Profile -->
+    <ProcessNode:ProcessAnalyze xmi:id="_ProcessAnalyze_ff80808199e2113a0199e754ca070082" nodeList="_ProcessNode_yHhqzOWK6JnAM7pT7qMQ-3 _ProcessNode_vA6p00jCZo8acx0ySI51-1 _ProcessNode_vA6p00jCZo8acx0ySI51-3 _ProcessNode_vA6p00jCZo8acx0ySI51-5 _ProcessNode_yHhqzOWK6JnAM7pT7qMQ-4    " relatedBusinessScenario="" base_Activity="_Activity_ff80808199e2113a0199e754ca070082"/>
+    <!-- 流程分析节点的Profile -->
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_yHhqzOWK6JnAM7pT7qMQ-3" relatedSystemUseCase="" base_ActivityNode="_Node_yHhqzOWK6JnAM7pT7qMQ-3"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_vA6p00jCZo8acx0ySI51-1" relatedSystemUseCase="_SystemUseCase_vA6p00jCZo8acx0ySI51-1" base_ActivityNode="_Node_vA6p00jCZo8acx0ySI51-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_vA6p00jCZo8acx0ySI51-3" relatedSystemUseCase="_SystemUseCase_vA6p00jCZo8acx0ySI51-3" base_ActivityNode="_Node_vA6p00jCZo8acx0ySI51-3"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_vA6p00jCZo8acx0ySI51-5" relatedSystemUseCase="_SystemUseCase_vA6p00jCZo8acx0ySI51-5" base_ActivityNode="_Node_vA6p00jCZo8acx0ySI51-5"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_yHhqzOWK6JnAM7pT7qMQ-4" relatedSystemUseCase="" base_ActivityNode="_Node_yHhqzOWK6JnAM7pT7qMQ-4"/>
+    <!-- 流程分析图的Profile -->
+    <ProcessNode:ProcessAnalyze xmi:id="_ProcessAnalyze_ff80808199e2113a0199e754f5fe0083" nodeList="_ProcessNode_6fU9TZHoBNo1ReWevHui-1 _ProcessNode_Xwc5M5W9mbHiFLMYYr2m-1 _ProcessNode_6ChLgZEYggzBLCGlS6IX-5 _ProcessNode_6ChLgZEYggzBLCGlS6IX-3 _ProcessNode_6ChLgZEYggzBLCGlS6IX-1 _ProcessNode_eZAYxPcu1g1DAPp9BFUx-1     " relatedBusinessScenario="" base_Activity="_Activity_ff80808199e2113a0199e754f5fe0083"/>
+    <!-- 流程分析节点的Profile -->
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_6fU9TZHoBNo1ReWevHui-1" relatedSystemUseCase="" base_ActivityNode="_Node_6fU9TZHoBNo1ReWevHui-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_Xwc5M5W9mbHiFLMYYr2m-1" relatedSystemUseCase="_SystemUseCase_Xwc5M5W9mbHiFLMYYr2m-1" base_ActivityNode="_Node_Xwc5M5W9mbHiFLMYYr2m-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_6ChLgZEYggzBLCGlS6IX-5" relatedSystemUseCase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-5" base_ActivityNode="_Node_6ChLgZEYggzBLCGlS6IX-5"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_6ChLgZEYggzBLCGlS6IX-3" relatedSystemUseCase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-3" base_ActivityNode="_Node_6ChLgZEYggzBLCGlS6IX-3"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_6ChLgZEYggzBLCGlS6IX-1" relatedSystemUseCase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-1" base_ActivityNode="_Node_6ChLgZEYggzBLCGlS6IX-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_eZAYxPcu1g1DAPp9BFUx-1" relatedSystemUseCase="" base_ActivityNode="_Node_eZAYxPcu1g1DAPp9BFUx-1"/>
+    <!-- 流程分析图的Profile -->
+    <ProcessNode:ProcessAnalyze xmi:id="_ProcessAnalyze_ff80808199e2113a0199e75528710084" nodeList="_ProcessNode_sJoOfQA9kgW83BJhyrlo-1 _ProcessNode_rMMElCmL8MDNiz7kByrX-1 _ProcessNode_rMMElCmL8MDNiz7kByrX-7 _ProcessNode_rMMElCmL8MDNiz7kByrX-5 _ProcessNode_rMMElCmL8MDNiz7kByrX-3 _ProcessNode_aPHhkZwHPJJDBD85jJg0-1     " relatedBusinessScenario="" base_Activity="_Activity_ff80808199e2113a0199e75528710084"/>
+    <!-- 流程分析节点的Profile -->
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_sJoOfQA9kgW83BJhyrlo-1" relatedSystemUseCase="" base_ActivityNode="_Node_sJoOfQA9kgW83BJhyrlo-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_rMMElCmL8MDNiz7kByrX-1" relatedSystemUseCase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-1" base_ActivityNode="_Node_rMMElCmL8MDNiz7kByrX-1"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_rMMElCmL8MDNiz7kByrX-7" relatedSystemUseCase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-7" base_ActivityNode="_Node_rMMElCmL8MDNiz7kByrX-7"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_rMMElCmL8MDNiz7kByrX-5" relatedSystemUseCase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-5" base_ActivityNode="_Node_rMMElCmL8MDNiz7kByrX-5"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_rMMElCmL8MDNiz7kByrX-3" relatedSystemUseCase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-3" base_ActivityNode="_Node_rMMElCmL8MDNiz7kByrX-3"/>
+    <ProcessNode:ProcessNode xmi:id="_ProcessNode_aPHhkZwHPJJDBD85jJg0-1" relatedSystemUseCase="" base_ActivityNode="_Node_aPHhkZwHPJJDBD85jJg0-1"/>
+    <!-- 数据流分析的Profile -->
+    <!-- 数据流Profile定义 -->
+    <!-- 数据源 Profile -->
+    <!-- 数据存储 Profile -->
+    <!-- 处理过程 Profile -->
+    <DataflowOneNode:Procedure xmi:id="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_4" incomings="" outgoings="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_8" base_OpaqueAction="tQIQJ_ElmOSyg8Bs4uM_4"/>
+    <DataflowOneNode:Procedure xmi:id="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_7" incomings="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_2" outgoings="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_13" base_OpaqueAction="tQIQJ_ElmOSyg8Bs4uM_7"/>
+    <DataflowOneNode:Procedure xmi:id="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_12" incomings="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_8" outgoings="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_22" base_OpaqueAction="tQIQJ_ElmOSyg8Bs4uM_12"/>
+    <DataflowOneNode:Procedure xmi:id="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_21" incomings="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_13" outgoings="" base_OpaqueAction="tQIQJ_ElmOSyg8Bs4uM_21"/>
+    <!-- 数据流 Profile -->
+    <DataflowOneFlow:LevelOneDataflow xmi:id="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_8" src="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_4" dst="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_7" data="tQIQJ_ElmOSyg8Bs4uM_7" base_ObjectFlow="tQIQJ_ElmOSyg8Bs4uM_8"/>
+    <DataflowOneFlow:LevelOneDataflow xmi:id="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_13" src="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_7" dst="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_12" data="tQIQJ_ElmOSyg8Bs4uM_12" base_ObjectFlow="tQIQJ_ElmOSyg8Bs4uM_13"/>
+    <DataflowOneFlow:LevelOneDataflow xmi:id="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_22" src="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_12" dst="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_21" data="tQIQJ_ElmOSyg8Bs4uM_21" base_ObjectFlow="tQIQJ_ElmOSyg8Bs4uM_22"/>
+    <!-- 控制流 Profile -->
+    <DataflowOneNode:DataflowOneDiagram xmi:id="Pro__DataFlowPackage_ff80808199e2113a0199ebdaf3670141" nodes="Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_4 Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_7 Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_12 Pro__DataNode_7tQIQJ_ElmOSyg8Bs4uM_21" flows="Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_8 Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_13 Pro__DataFlow_7tQIQJ_ElmOSyg8Bs4uM_22" refinedDfd0Node="" base_Activity="_DataFlowPackage_ff80808199e2113a0199ebdaf3670141"/>
+    <!-- 系统模块的Profile -->
+    <!-- 系统模块Profile定义 -->
+    <SystemModule:SystemModuleDiagram xmi:id="_SystemModuleDiagram_935aa15119f94c54a7b690ef456029d4" base_Package="_SystemAnalyzePackageID" name="_SystemModule_AO执行过程信息监控_ModuleId _SystemModule_AO执行过程调度_ModuleId _SystemModule_在制品冻结_ModuleId _SystemModule_在制品接收_ModuleId" modules="_SystemModule_AO执行过程信息监控_ModuleId _SystemModule_AO执行过程调度_ModuleId _SystemModule_在制品冻结_ModuleId _SystemModule_在制品接收_ModuleId" hierarchy="_hasSubModule_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId _hasSubModule_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId _hasSubModule_AO执行过程信息监控_ModuleId_在制品接收_ModuleId" businessScenario=""/>
+
+    <SystemModule:SystemModule xmi:id="_SystemModule_AO执行过程信息监控_ModuleId" base_Class="_Module_AO执行过程信息监控_ModuleId" name="AO执行过程信息监控" executer="" isfunction="true"/>
+    <SystemModule:SystemModule xmi:id="_SystemModule_AO执行过程调度_ModuleId" base_Class="_Module_AO执行过程调度_ModuleId" name="AO执行过程调度" executer="" isfunction="true"/>
+    <SystemModule:SystemModule xmi:id="_SystemModule_在制品冻结_ModuleId" base_Class="_Module_在制品冻结_ModuleId" name="在制品冻结" executer="" isfunction="true"/>
+    <SystemModule:SystemModule xmi:id="_SystemModule_在制品接收_ModuleId" base_Class="_Module_在制品接收_ModuleId" name="在制品接收" executer="" isfunction="true"/>
+    <SystemModuleRelationships:hasSubModule xmi:id="_hasSubModule_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId" superModule="_SystemModule_AO执行过程信息监控_ModuleId" subModule="_SystemModule_AO执行过程调度_ModuleId" base_Association="_Association_AO执行过程信息监控_ModuleId_AO执行过程调度_ModuleId"/>
+    <SystemModuleRelationships:hasSubModule xmi:id="_hasSubModule_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId" superModule="_SystemModule_AO执行过程信息监控_ModuleId" subModule="_SystemModule_在制品冻结_ModuleId" base_Association="_Association_AO执行过程信息监控_ModuleId_在制品冻结_ModuleId"/>
+    <SystemModuleRelationships:hasSubModule xmi:id="_hasSubModule_AO执行过程信息监控_ModuleId_在制品接收_ModuleId" superModule="_SystemModule_AO执行过程信息监控_ModuleId" subModule="_SystemModule_在制品接收_ModuleId" base_Association="_Association_AO执行过程信息监控_ModuleId_在制品接收_ModuleId"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_54bbbe61e98f4d6dafb0c3a26938e032" usecase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-1" module="_SystemModule_AO执行过程信息监控_ModuleId" base_Class="_ModuleUseCaseMapping_AO执行过程信息监控_ModuleId_yEhjWA2ZyEfg6FfWo0pk-1"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_95496bfcccaf465b9747d341967f0c54" usecase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-3" module="_SystemModule_AO执行过程信息监控_ModuleId" base_Class="_ModuleUseCaseMapping_AO执行过程信息监控_ModuleId_yEhjWA2ZyEfg6FfWo0pk-3"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_c76d3bde29e74a5f8ec54588646ddd01" usecase="_SystemUseCase_yEhjWA2ZyEfg6FfWo0pk-5" module="_SystemModule_AO执行过程信息监控_ModuleId" base_Class="_ModuleUseCaseMapping_AO执行过程信息监控_ModuleId_yEhjWA2ZyEfg6FfWo0pk-5"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_e47266c1354f42dbab8efd162b044b9b" usecase="_SystemUseCase_vA6p00jCZo8acx0ySI51-1" module="_SystemModule_AO执行过程调度_ModuleId" base_Class="_ModuleUseCaseMapping_AO执行过程调度_ModuleId_vA6p00jCZo8acx0ySI51-1"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_eb00166c2c584b8f901ac759d5f04f14" usecase="_SystemUseCase_vA6p00jCZo8acx0ySI51-3" module="_SystemModule_AO执行过程调度_ModuleId" base_Class="_ModuleUseCaseMapping_AO执行过程调度_ModuleId_vA6p00jCZo8acx0ySI51-3"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_19b1d0821ec04b329f28dcad62c3c0cc" usecase="_SystemUseCase_vA6p00jCZo8acx0ySI51-5" module="_SystemModule_AO执行过程调度_ModuleId" base_Class="_ModuleUseCaseMapping_AO执行过程调度_ModuleId_vA6p00jCZo8acx0ySI51-5"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_6f7230f39f434ad5bd7b139a541dae7c" usecase="_SystemUseCase_Xwc5M5W9mbHiFLMYYr2m-1" module="_SystemModule_在制品冻结_ModuleId" base_Class="_ModuleUseCaseMapping_在制品冻结_ModuleId_Xwc5M5W9mbHiFLMYYr2m-1"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_b7647bb89e87480ab3f3efefa71d5e20" usecase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-1" module="_SystemModule_在制品冻结_ModuleId" base_Class="_ModuleUseCaseMapping_在制品冻结_ModuleId_6ChLgZEYggzBLCGlS6IX-1"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_37e19b48191f4a2e92163e7982c8c191" usecase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-3" module="_SystemModule_在制品冻结_ModuleId" base_Class="_ModuleUseCaseMapping_在制品冻结_ModuleId_6ChLgZEYggzBLCGlS6IX-3"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_5844a3478d98430ea076c67039e31242" usecase="_SystemUseCase_6ChLgZEYggzBLCGlS6IX-5" module="_SystemModule_在制品冻结_ModuleId" base_Class="_ModuleUseCaseMapping_在制品冻结_ModuleId_6ChLgZEYggzBLCGlS6IX-5"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_b2893894cb674f2b8c2020f8bdb7316b" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-1" module="_SystemModule_在制品接收_ModuleId" base_Class="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-1"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_13ef88b9f6cf40b7b6a43e5403160b5f" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-3" module="_SystemModule_在制品接收_ModuleId" base_Class="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-3"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_84632fc8f9854796b8bbbe51f8a0bd1d" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-5" module="_SystemModule_在制品接收_ModuleId" base_Class="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-5"/>
+    <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id="_ModuleUseCaseMapping_f09a4997c20e472cbf1497d847cab07f" usecase="_SystemUseCase_rMMElCmL8MDNiz7kByrX-7" module="_SystemModule_在制品接收_ModuleId" base_Class="_ModuleUseCaseMapping_在制品接收_ModuleId_rMMElCmL8MDNiz7kByrX-7"/>
+    <!-- 实体相关Profile总定义：包含实体、实体属性、实体关系 -->
+    <!-- 1. 实体Profile：描述实体的整体信息 -->
+    <Entity:Entity xmi:id="_EntityProfile_371" properties="_EntityDataItemProfile_371_3533 _EntityDataItemProfile_371_3534 _EntityDataItemProfile_371_3535 _EntityDataItemProfile_371_3536 _EntityDataItemProfile_371_3537 _EntityDataItemProfile_371_3538 _EntityDataItemProfile_371_3539 _EntityDataItemProfile_371_3540 _EntityDataItemProfile_371_3541 _EntityDataItemProfile_371_3542 _EntityDataItemProfile_371_3543 _EntityDataItemProfile_371_3544 _EntityDataItemProfile_371_3545 _EntityDataItemProfile_371_3546 _EntityDataItemProfile_371_3547 _EntityDataItemProfile_371_3548 _EntityDataItemProfile_371_3549 _EntityDataItemProfile_371_3550 _EntityDataItemProfile_371_3551 _EntityDataItemProfile_371_3552 _EntityDataItemProfile_371_3553 _EntityDataItemProfile_371_3554 _EntityDataItemProfile_371_3555 _EntityDataItemProfile_371_3556 _EntityDataItemProfile_371_3557 _EntityDataItemProfile_371_3558 _EntityDataItemProfile_371_3559 _EntityDataItemProfile_371_3560 _EntityDataItemProfile_371_3561 _EntityDataItemProfile_371_3562 _EntityDataItemProfile_371_3563 _EntityDataItemProfile_371_3564 _EntityDataItemProfile_371_3565 _EntityDataItemProfile_371_3566 _EntityDataItemProfile_371_3567 _EntityDataItemProfile_371_3568 _EntityDataItemProfile_371_3569 _EntityDataItemProfile_371_3570 _EntityDataItemProfile_371_3571 _EntityDataItemProfile_371_3572 _EntityDataItemProfile_371_3573 _EntityDataItemProfile_371_3574" name="AO工序计划" base_Class="_Entity_371"/>
+    <Entity:Entity xmi:id="_EntityProfile_372" properties="_EntityDataItemProfile_372_3575 _EntityDataItemProfile_372_3576 _EntityDataItemProfile_372_3577 _EntityDataItemProfile_372_3578 _EntityDataItemProfile_372_3579 _EntityDataItemProfile_372_3580 _EntityDataItemProfile_372_3581 _EntityDataItemProfile_372_3582 _EntityDataItemProfile_372_3583 _EntityDataItemProfile_372_3584 _EntityDataItemProfile_372_3585 _EntityDataItemProfile_372_3586 _EntityDataItemProfile_372_3587 _EntityDataItemProfile_372_3588 _EntityDataItemProfile_372_3589 _EntityDataItemProfile_372_3590 _EntityDataItemProfile_372_3591" name="AO调度任务" base_Class="_Entity_372"/>
+    <Entity:Entity xmi:id="_EntityProfile_373" properties="_EntityDataItemProfile_373_3592 _EntityDataItemProfile_373_3593 _EntityDataItemProfile_373_3594 _EntityDataItemProfile_373_3595 _EntityDataItemProfile_373_3596 _EntityDataItemProfile_373_3597 _EntityDataItemProfile_373_3598 _EntityDataItemProfile_373_3599 _EntityDataItemProfile_373_3600 _EntityDataItemProfile_373_3601 _EntityDataItemProfile_373_3602 _EntityDataItemProfile_373_3603 _EntityDataItemProfile_373_3604 _EntityDataItemProfile_373_3605 _EntityDataItemProfile_373_3606 _EntityDataItemProfile_373_3607 _EntityDataItemProfile_373_3608 _EntityDataItemProfile_373_3609 _EntityDataItemProfile_373_3610 _EntityDataItemProfile_373_3611 _EntityDataItemProfile_373_3612 _EntityDataItemProfile_373_3613 _EntityDataItemProfile_373_3614 _EntityDataItemProfile_373_3615 _EntityDataItemProfile_373_3616 _EntityDataItemProfile_373_3617 _EntityDataItemProfile_373_3618 _EntityDataItemProfile_373_3619 _EntityDataItemProfile_373_3620 _EntityDataItemProfile_373_3621 _EntityDataItemProfile_373_3622 _EntityDataItemProfile_373_3623 _EntityDataItemProfile_373_3624 _EntityDataItemProfile_373_3625 _EntityDataItemProfile_373_3626 _EntityDataItemProfile_373_3627 _EntityDataItemProfile_373_3628 _EntityDataItemProfile_373_3629 _EntityDataItemProfile_373_3630 _EntityDataItemProfile_373_3631 _EntityDataItemProfile_373_3632 _EntityDataItemProfile_373_3633 _EntityDataItemProfile_373_3634 _EntityDataItemProfile_373_3635 _EntityDataItemProfile_373_3636 _EntityDataItemProfile_373_3637 _EntityDataItemProfile_373_3638 _EntityDataItemProfile_373_3639 _EntityDataItemProfile_373_3640 _EntityDataItemProfile_373_3641 _EntityDataItemProfile_373_3642 _EntityDataItemProfile_373_3643 _EntityDataItemProfile_373_3644 _EntityDataItemProfile_373_3645 _EntityDataItemProfile_373_3646 _EntityDataItemProfile_373_3647 _EntityDataItemProfile_373_3648 _EntityDataItemProfile_373_3649 _EntityDataItemProfile_373_3650 _EntityDataItemProfile_373_3651 _EntityDataItemProfile_373_3652 _EntityDataItemProfile_373_3653 _EntityDataItemProfile_373_3654 _EntityDataItemProfile_373_3655" name="装配在制品" base_Class="_Entity_373"/>
+
+    <!-- 2. 实体属性Profile：描述实体下每个数据项的详细信息 -->
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3533" base_Property="_Entity_371_DataItem_3533" name="AO工序表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3534" base_Property="_Entity_371_DataItem_3534" name="AO派工表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3535" base_Property="_Entity_371_DataItem_3535" name="系统开工时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3536" base_Property="_Entity_371_DataItem_3536" name="系统完工时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3537" base_Property="_Entity_371_DataItem_3537" name="实际开工时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3538" base_Property="_Entity_371_DataItem_3538" name="实际完工时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3539" base_Property="_Entity_371_DataItem_3539" name="开工工人编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3540" base_Property="_Entity_371_DataItem_3540" name="完工工人编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3541" base_Property="_Entity_371_DataItem_3541" name="是否工序转移（Y：是，N：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3542" base_Property="_Entity_371_DataItem_3542" name="持证信息描述" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3543" base_Property="_Entity_371_DataItem_3543" name="工序编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3544" base_Property="_Entity_371_DataItem_3544" name="工序名称" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3545" base_Property="_Entity_371_DataItem_3545" name="工序内容描述" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3546" base_Property="_Entity_371_DataItem_3546" name="是否设检（1：是，0：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3547" base_Property="_Entity_371_DataItem_3547" name="设检类型（0：授权检验，1：专检）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3548" base_Property="_Entity_371_DataItem_3548" name="是否特种检验（1：是，0：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3549" base_Property="_Entity_371_DataItem_3549" name="是否军检（1：是，0：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3550" base_Property="_Entity_371_DataItem_3550" name="是否持证上岗（Y：是，N：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3551" base_Property="_Entity_371_DataItem_3551" name="制造分厂编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3552" base_Property="_Entity_371_DataItem_3552" name="制造工段编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3553" base_Property="_Entity_371_DataItem_3553" name="工序状态
+（
+0：未开工
+ 1：已开工
+ 2：完工
+ 3：拖欠
+ 4：故障
+ 5：冻结待现场更改
+ 6：提交检验
+ 7：检验完成
+ 8：返工
+ 9：工序暂停
+ 10：故障归零
+ 11：保留
+ 12：保留归零
+ 13：提交特种检验
+ 14：特种检验完成
+ ）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3554" base_Property="_Entity_371_DataItem_3554" name="检验状态
+（
+0：待检
+1：合格
+2：故障
+3:检验驳回）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3555" base_Property="_Entity_371_DataItem_3555" name="检验人员工号编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3556" base_Property="_Entity_371_DataItem_3556" name="检验时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3557" base_Property="_Entity_371_DataItem_3557" name="AO实例号编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3558" base_Property="_Entity_371_DataItem_3558" name="AO实例工艺文件号编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3559" base_Property="_Entity_371_DataItem_3559" name="工序转移状态代码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3560" base_Property="_Entity_371_DataItem_3560" name="工序交接状态
+（
+0：交出待接收
+1：交出已接收
+2：交出已拒收
+）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3561" base_Property="_Entity_371_DataItem_3561" name="装配AO基础信息表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3562" base_Property="_Entity_371_DataItem_3562" name="AO计划表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3563" base_Property="_Entity_371_DataItem_3563" name="生产日计划主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3564" base_Property="_Entity_371_DataItem_3564" name="装配现场可视化：开工检查相关；0=工人申请；2=工艺确认；4=检验确认）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3565" base_Property="_Entity_371_DataItem_3565" name="(AO现场更改：现场更改前将op_state备份以便更改完成后按需恢复为更改前状态)" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3566" base_Property="_Entity_371_DataItem_3566" name="故障状态（1-正常；2-故障；3-故障归零）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3567" base_Property="_Entity_371_DataItem_3567" name="（检验标志：0-授权检验，1-专检）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3568" base_Property="_Entity_371_DataItem_3568" name="最后更新IP" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3569" base_Property="_Entity_371_DataItem_3569" name="最后修改人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3570" base_Property="_Entity_371_DataItem_3570" name="最后修改时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3571" base_Property="_Entity_371_DataItem_3571" name="是否关键工序" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3572" base_Property="_Entity_371_DataItem_3572" name="当前工序是否3人及以上协作工序（1：是，0：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3573" base_Property="_Entity_371_DataItem_3573" name="是否3人及以上协作人员" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_371_3574" base_Property="_Entity_371_DataItem_3574" name="是否制造符合性检查  Y-是   N-不涉及" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3575" base_Property="_Entity_372_DataItem_3575" name="主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3576" base_Property="_Entity_372_DataItem_3576" name="AO计划表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3577" base_Property="_Entity_372_DataItem_3577" name="任务内容" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3578" base_Property="_Entity_372_DataItem_3578" name="存在问题" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3579" base_Property="_Entity_372_DataItem_3579" name="涉及AO" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3580" base_Property="_Entity_372_DataItem_3580" name="任务执行情况" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3581" base_Property="_Entity_372_DataItem_3581" name="任务执行人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3582" base_Property="_Entity_372_DataItem_3582" name="任务执行时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3583" base_Property="_Entity_372_DataItem_3583" name="任务编制人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3584" base_Property="_Entity_372_DataItem_3584" name="任务编制时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3585" base_Property="_Entity_372_DataItem_3585" name="备注" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3586" base_Property="_Entity_372_DataItem_3586" name="创建人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3587" base_Property="_Entity_372_DataItem_3587" name="创建时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3588" base_Property="_Entity_372_DataItem_3588" name="最后修改人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3589" base_Property="_Entity_372_DataItem_3589" name="最后修改时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3590" base_Property="_Entity_372_DataItem_3590" name="最后更新IP" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_372_3591" base_Property="_Entity_372_DataItem_3591" name="AO表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3592" base_Property="_Entity_373_DataItem_3592" name="装配在制品信息表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3593" base_Property="_Entity_373_DataItem_3593" name="父装配在制品信息表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3594" base_Property="_Entity_373_DataItem_3594" name="合格数量" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3595" base_Property="_Entity_373_DataItem_3595" name="当前所在制造单位编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3596" base_Property="_Entity_373_DataItem_3596" name="是否可开合格证标志（Y：是，N：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3597" base_Property="_Entity_373_DataItem_3597" name="实际配套机型编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3598" base_Property="_Entity_373_DataItem_3598" name="实际配套批次编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3599" base_Property="_Entity_373_DataItem_3599" name="实际配套架次数值" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3600" base_Property="_Entity_373_DataItem_3600" name="实际配套质量编号编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3601" base_Property="_Entity_373_DataItem_3601" name="是否已冻结状态标志（Y：是，N：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3602" base_Property="_Entity_373_DataItem_3602" name="冻结时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3603" base_Property="_Entity_373_DataItem_3603" name="冻结人工号编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3604" base_Property="_Entity_373_DataItem_3604" name="投产日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3605" base_Property="_Entity_373_DataItem_3605" name="投产数量" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3606" base_Property="_Entity_373_DataItem_3606" name="投产单位编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3607" base_Property="_Entity_373_DataItem_3607" name="投产工段编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3608" base_Property="_Entity_373_DataItem_3608" name="报废数量" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3609" base_Property="_Entity_373_DataItem_3609" name="&quot;在制品状态（0：未开工，1：已开工，2：已完工，3：未投产，4：已使用）&quot;" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3610" base_Property="_Entity_373_DataItem_3610" name="质量编号编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3611" base_Property="_Entity_373_DataItem_3611" name="主数据物料编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3612" base_Property="_Entity_373_DataItem_3612" name="在制品编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3613" base_Property="_Entity_373_DataItem_3613" name="在制品名称" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3614" base_Property="_Entity_373_DataItem_3614" name="合格证编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3615" base_Property="_Entity_373_DataItem_3615" name="&quot;在制品移交状态（N：未移交，Z：移交中，B：已驳回，Y：已移交）&quot;" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3616" base_Property="_Entity_373_DataItem_3616" name="是否生成合格证标志（Y：是，N：否）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3617" base_Property="_Entity_373_DataItem_3617" name="使用单位编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3618" base_Property="_Entity_373_DataItem_3618" name="使用工段编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3619" base_Property="_Entity_373_DataItem_3619" name="机型编码" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3620" base_Property="_Entity_373_DataItem_3620" name="批次编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3621" base_Property="_Entity_373_DataItem_3621" name="架次数值" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3622" base_Property="_Entity_373_DataItem_3622" name="装配在制品基础信息表主键" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3623" base_Property="_Entity_373_DataItem_3623" name="移交人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3624" base_Property="_Entity_373_DataItem_3624" name="移交时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3625" base_Property="_Entity_373_DataItem_3625" name="接收单位" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3626" base_Property="_Entity_373_DataItem_3626" name="接收人工号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3627" base_Property="_Entity_373_DataItem_3627" name="接收时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3628" base_Property="_Entity_373_DataItem_3628" name="物流区域" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3629" base_Property="_Entity_373_DataItem_3629" name="创建人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3630" base_Property="_Entity_373_DataItem_3630" name="创建时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3631" base_Property="_Entity_373_DataItem_3631" name="最后修改人" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3632" base_Property="_Entity_373_DataItem_3632" name="最后修改时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3633" base_Property="_Entity_373_DataItem_3633" name="最后更新IP" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3634" base_Property="_Entity_373_DataItem_3634" name="物流状态" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3635" base_Property="_Entity_373_DataItem_3635" name="移交物料区域" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3636" base_Property="_Entity_373_DataItem_3636" name="SERP计划开工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3637" base_Property="_Entity_373_DataItem_3637" name="SERP计划完工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3638" base_Property="_Entity_373_DataItem_3638" name="SERP最早计划开工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3639" base_Property="_Entity_373_DataItem_3639" name="SERP最早计划完工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3640" base_Property="_Entity_373_DataItem_3640" name="SERP季度评估开工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3641" base_Property="_Entity_373_DataItem_3641" name="SERP季度评估完工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3642" base_Property="_Entity_373_DataItem_3642" name="SERP月度评估开工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3643" base_Property="_Entity_373_DataItem_3643" name="SERP月度评估完工日期" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3644" base_Property="_Entity_373_DataItem_3644" name="SERP最迟完工时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3645" base_Property="_Entity_373_DataItem_3645" name="SERP赶工计划时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3646" base_Property="_Entity_373_DataItem_3646" name="限用标识" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3647" base_Property="_Entity_373_DataItem_3647" name="限用机型" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3648" base_Property="_Entity_373_DataItem_3648" name="限用架次" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3649" base_Property="_Entity_373_DataItem_3649" name="数据有效性/0：无效，1：有效" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3650" base_Property="_Entity_373_DataItem_3650" name="生成合格证时间" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3651" base_Property="_Entity_373_DataItem_3651" name="在制品类型 D-段位 M-MCI" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3652" base_Property="_Entity_373_DataItem_3652" name="任务编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3653" base_Property="_Entity_373_DataItem_3653" name="父在制品编号" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3654" base_Property="_Entity_373_DataItem_3654" name="父在制品名称" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+    <Entity:EntityProperty xmi:id="_EntityDataItemProfile_373_3655" base_Property="_Entity_373_DataItem_3655" name="条码号（实物二维码打印）" isAllowedEmpty="false" type="Text" textLength="" businessRule="" isPrimary="" dataExample=""/>
+
+    <!-- 3. 实体关系Profile：按1:1/1:N/N:M动态匹配UML标签 -->
+    <!-- 无可用的实体关系数据，不生成实体关系Profile -->
+    <!-- 系统交互Profile定义 -->
+    <SystemInteractObject:User xmi:id="_Profile_User_8fccb2da4baf4fbb99d6" name="调度员" base_Lifeline="_Lifeline_User_a1e2fce279704debae19" associatedSystemUser="_SystemUserProfileId__SystemUser_255"/>
+    <SystemInteractObject:UIPage xmi:id="_Profile_UIPage_fc87c8c1933a41b98be0" name="重置页面" base_Lifeline="_Lifeline_UIPage_2b4e94481d8f4aec94c5" associatedPage="_UIPage_1189697" associatedComponent="_UIComponent_1189697"/>
+    <SystemInteractObject:EntityObject xmi:id="_Profile_Entity_2d71de8dd53a4293a6ab" name="" base_Lifeline="_Lifeline_Entity_3e26d460c37b410995ab" keywords="" associatedEntity="_Entity_unknown"/>
+    <SystemInteractObject:MiddlePlatformService xmi:id="_Lifeline_MiddleService_3eccebc0348241638b22" name="重置-中台服务" base_Lifeline="_Lifeline_MiddleService_a1c74887ff494e99a784" displayName="重置中台服务"/>
+    <SystemInteractObject:BackendService xmi:id="_Profile_BackendService_52b0917131db4bf8940f" name="重置-后台服务" base_Lifeline="_Lifeline_BackendService_7804ec4166f34c8e9288" displayName="重置后台服务"/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_309e8f0bf4a64a6086e6" source="_Profile_User_8fccb2da4baf4fbb99d6" target="_Profile_UIPage_fc87c8c1933a41b98be0" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="1" messageType="userInteract" preMessage="" postMessage=""/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_d138ad740db946c0b3e9" source="_Profile_UIPage_fc87c8c1933a41b98be0" target="_Lifeline_MiddleService_3eccebc0348241638b22" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="2" messageType="page2middleRequest" preMessage="_Profile_Message_309e8f0bf4a64a6086e6" postMessage=""/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_96c9fde7ec8249828c98" source="_Lifeline_MiddleService_3eccebc0348241638b22" target="_Profile_BackendService_52b0917131db4bf8940f" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="3" messageType="middle2backendRequest" preMessage="_Profile_Message_d138ad740db946c0b3e9" postMessage=""/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_57853d9ead3a46f68c92" source="_Profile_BackendService_52b0917131db4bf8940f" target="_Profile_Entity_2d71de8dd53a4293a6ab" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="4" messageType="backend2entityRequest" preMessage="_Profile_Message_96c9fde7ec8249828c98" postMessage=""/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_41dec7ced8f84b7f9878" source="_Profile_Entity_2d71de8dd53a4293a6ab" target="_Profile_BackendService_52b0917131db4bf8940f" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="5" messageType="entity2backendReply" preMessage="_Profile_Message_57853d9ead3a46f68c92" postMessage=""/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_ec38aca836b848a394ea" source="_Profile_BackendService_52b0917131db4bf8940f" target="_Lifeline_MiddleService_3eccebc0348241638b22" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="6" messageType="backend2middleReply" preMessage="_Profile_Message_41dec7ced8f84b7f9878" postMessage=""/>
+    <SystemInteractTransition:SystemInteractionMessage xmi:id="_Profile_Message_1fed298b89e04b6c904a" source="_Lifeline_MiddleService_3eccebc0348241638b22" target="_Profile_UIPage_fc87c8c1933a41b98be0" base_Message="_Message_62bbf8423aa54b32a0fd" sequence="7" messageType="middle2pageReply" preMessage="_Profile_Message_ec38aca836b848a394ea" postMessage=""/>
+</xmi:XMI>

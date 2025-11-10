@@ -55,6 +55,8 @@ public class XmlServiceImpl implements XmlModelService {
 
     @Autowired
     private GeneratePackage generatePackage;
+    @Autowired
+    private GenerateSystem generateSystem;
 
     @Resource
     private SceneRepository sceneRepository;
@@ -353,6 +355,11 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 实体Package -->\n");
         String s3 = generateConceptEntityPackage.generateConceptEntityPackage(sceneId);
         xmlBuilder.append(s3);
+        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+            String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId());
+            xmlBuilder.append(s);
+        }
+
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
@@ -680,6 +687,11 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append(s2);
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
         xmlBuilder.append(s4);
+        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+            String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId);
+            xmlBuilder.append(s5);
+        }
+
         xmlBuilder.append("</xmi:XMI>");
 
         return xmlBuilder.toString();
