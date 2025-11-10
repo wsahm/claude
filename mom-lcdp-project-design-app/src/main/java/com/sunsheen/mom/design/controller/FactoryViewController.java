@@ -44,4 +44,10 @@ public class FactoryViewController {
     public Restful rename(@RequestParam("id") String id, @RequestParam("name") String name) {
         return factoryViewService.rename(id, name);
     }
+
+    @Operation(summary = "通过 operationControlViewId 获取工厂视图内容")
+    @GetMapping("/get/view/{operationControlViewId}")
+    public Restful<TjViewVo> getView(@PathVariable("operationControlViewId") String operationControlViewId) {
+        return factoryViewService.findByFactoryId(operationControlViewId);
+    }
 }

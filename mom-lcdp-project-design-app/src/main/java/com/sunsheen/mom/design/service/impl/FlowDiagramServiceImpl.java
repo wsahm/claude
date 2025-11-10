@@ -51,9 +51,10 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
             // 角色->用例图Set
             Set<Actor> actorSet = new HashSet<>();
             for (UseCaseDiagram useCaseDiagram : useCaseDiagramList){
-                List<Actor> actors = drawioParser.getActors(useCaseDiagramRepository.findById(useCaseDiagram.getId()).get().getDiagramContent());
+                List<Actor> actors = drawioParser.getActors(useCaseDiagram.getDiagramContent());
                 if(actors != null) actorSet.addAll(actors);
             }
+
             for (Actor actor : actorSet){
                 useCaseDiagramList.forEach(ucd->{
                     List<Actor> actors = drawioParser.getActors(ucd.getDiagramContent());
