@@ -1,7 +1,9 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
 import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
+import com.sunsheen.mom.design.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,9 @@ public class GenerateSystem {
 
     @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+
+    @Autowired
+    private RoleService roleService;
 
     // 生成ID的辅助方法
     private String generateId() {
@@ -76,7 +81,19 @@ public class GenerateSystem {
     }
 
     // 生成系统交互Profile定义
-    public String generateSystemInteractionProfileDefinition(String confirmUseCaseId) {
+    public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId) {
+        systemUsers.clear();
+        List<Role> roleS = roleService.getRolesByProjectId(projectId);
+        if (!roleS.isEmpty()){
+            for (Role role1 : roleS) {
+                SystemUser user = new SystemUser(role1.getId(), role1.getName());
+                systemUsers.add(user);
+                //systemUserMap.put(role1.getId(), user);
+            }
+        }
+        
+        
+        
         // 1. 获取系统用例确认信息
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
@@ -95,7 +112,7 @@ public class GenerateSystem {
         String userProfileId = "_Profile_User_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\"/>\n");
+        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
         //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         if(role != null){
             for (SystemUser user : systemUsers) {
@@ -122,7 +139,7 @@ public class GenerateSystem {
         String entityProfileId = "_Profile_Entity_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:EntityObject xmi:id=\"").append(entityProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(tbObjectName).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
+        xmlBuilder.append("base_Lifeline=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
         xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
 
@@ -131,7 +148,7 @@ public class GenerateSystem {
         //String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleLifelineId).append("\" ");
         String s1 = cleanHtmlTags(systemUsecaseName);
-        xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleServiceLifelineId).append("\" ");
+        xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(s1).append("中台服务\"/>\n");
 
         // 6. 生成后台服务Profile
@@ -204,7 +221,7 @@ public class GenerateSystem {
     private String getAssociatedEntityId(String entityName) {
         // 添加空值检查和默认值处理
         if (entityName == null || entityName.trim().isEmpty()) {
-            return "_Entity_unknown";
+            return "";
         }
         // 实际实现中应从数据库或缓存中查询
         return "_Entity_" + entityName.trim().hashCode();
