@@ -105,6 +105,13 @@
 			<artifactId>poi-ooxml</artifactId>
 			<version>5.2.3</version>
 		</dependency>
+
+<!--        工厂视图sdk-->
+        <dependency>
+            <groupId>com.sunsheen.mom</groupId>
+            <artifactId>mom-lcdp-project-tj-client</artifactId>
+            <version>0.2.0</version>
+        </dependency>
 	</dependencies>
 	<build>
 		<plugins>
