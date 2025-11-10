@@ -1,7 +1,9 @@
 package com.sunsheen.mom.design.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.design.pojo.entity.FactoryView;
 import com.sunsheen.mom.design.pojo.vo.TjViewVo;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface FactoryViewService {
     /**
@@ -19,6 +21,7 @@ public interface FactoryViewService {
      */
     Restful create(String parentId, String name);
 
+
     /**
      * 删除工厂视图
      * @param id
@@ -33,4 +36,9 @@ public interface FactoryViewService {
      * @return
      */
     Restful rename(String id, String name);
+
+    /**
+     * 通过工厂id查询工厂视图
+     */
+    Restful<TjViewVo> findByFactoryId(String factoryId);
 }

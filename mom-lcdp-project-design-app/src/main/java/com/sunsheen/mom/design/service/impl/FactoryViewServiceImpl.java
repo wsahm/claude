@@ -1,10 +1,8 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
-import com.sunsheen.mom.design.pojo.entity.Factory;
 import com.sunsheen.mom.design.pojo.entity.FactoryView;
 import com.sunsheen.mom.design.pojo.vo.TjViewVo;
-import com.sunsheen.mom.design.repository.FactoryRepository;
 import com.sunsheen.mom.design.repository.FactoryViewRepository;
 import com.sunsheen.mom.design.service.FactoryViewService;
 import com.sunsheen.mom.tj.client.pojo.dto.CreateScenarioResultDto;
@@ -72,6 +70,15 @@ public class FactoryViewServiceImpl implements FactoryViewService {
         view.setViewId(scenarioResult.getData().getScenarioId());
         view.setPageId(scenarioResult.getData().getPageId());
         view.setFactoryId(parentId);
+
+        // 检查是否有重复 FactoryId
+        FactoryView byFactoryId = viewRepository.findByFactoryId(parentId);
+        if(byFactoryId!=null){
+            view.setId(byFactoryId.getId());
+            viewRepository.save(view);
+            return Restful.ok("工厂视图文件新建[" + name + "]成功");
+        }
+
         viewRepository.save(view);
         return Restful.ok("工厂视图文件新建[" + name + "]成功");
     }
@@ -103,5 +110,22 @@ public class FactoryViewServiceImpl implements FactoryViewService {
         // 宁夏应急修改场景名称
         tjAppService.renameScenario(view.getViewId(), name);
         return Restful.ok("工厂视图文件修改[" + view.getName() + "]成功");
+    }
+
+    @Override
+    public Restful<TjViewVo> findByFactoryId(String factoryId) {
+        FactoryView view= viewRepository.findByFactoryId(factoryId);
+
+        // 调用宁夏应急获取场景信息和页面信息接口
+        Restful<?> viewRestful = tjAppService.getScenarioById(view.getViewId());
+        if (!viewRestful.isSuccess()) {
+            return Restful.error(viewRestful.getMsg());
+        }
+        Restful<List<PageDto>> pageRestful = tjAppService.queryPage(view.getPageId());
+        if (!pageRestful.isSuccess()) {
+            return Restful.error(pageRestful.getMsg());
+        }
+        TjViewVo vo = TjViewVo.builder().scenario(viewRestful.getData()).page(pageRestful.getData()).build();
+        return Restful.okWithData(vo);
     }
 }

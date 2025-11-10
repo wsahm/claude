@@ -8,8 +8,10 @@ import com.sunsheen.mom.design.pojo.dto.parse.*;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.FactoryViewService;
 import com.sunsheen.mom.design.service.OperationControlUnitService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Component
 public class EnterpriseDataParser {
     @Resource
@@ -66,6 +69,8 @@ public class EnterpriseDataParser {
     private OperationControlIndicatorRespository operationControlIndicatorRespository;
     @Autowired
     private LogUtil logUtil;
+    @Autowired
+    private FactoryViewService factoryViewService;
 
     @Transactional(rollbackFor = Exception.class)
     public void parseData(String jsonContent, String projectId, String taskId) throws JsonProcessingException {
@@ -201,6 +206,14 @@ public class EnterpriseDataParser {
                 operationControlView.setProjectId(projectId);
                 operationControlView.setContent(objectMapper.writeValueAsString(operationControlViewDto));
                 OperationControlView save = operationControlViewRepository.save(operationControlView);
+
+                // 为 OperationControlView 创建一个相关的工厂视图
+                try{
+                    factoryViewService.create(save.getId().toString(),save.getName());
+                }catch (Exception e){
+                    log.error("创建相关的工厂视图失败",e);
+                }
+
                 // 解析视图单元并保存
                 List<OperationControlViewUnit> operationControlViewUnits = operationControlUnitService.getNameAndCode(save.getContent());
                 if (operationControlViewUnits!=null){

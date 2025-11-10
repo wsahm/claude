@@ -147,7 +147,7 @@ public class NavigationServiceImpl implements NavigationService {
                     List<Node> factoryViewNodeChildren = new ArrayList<>();
                     //  添加视图下固定菜单
                     for (ProductionControlEnums productionControlEnums : ProductionControlEnums.values()) {
-                        Node nodeL1 = new Node(productionControlEnums.getCode()+"."+generateRandomUpperCaseString(6), productionControlEnums.getName(), null, null, null);
+                        Node nodeL1 = new Node(productionControlEnums.getCode()+"."+operationControlView.getId(), productionControlEnums.getName(), null, operationControlView.getId().toString(), null);
                         // 如果是视图分析
                         if (productionControlEnums.getCode().startsWith("VA")) {
                             List<Node> L2 = new ArrayList<>();
@@ -177,16 +177,8 @@ public class NavigationServiceImpl implements NavigationService {
                         if (productionControlEnums.getCode().startsWith("VD")) {
                             List<Node> L2 = new ArrayList<>();
                             for (PageDesignEnums pageDesignEnums : PageDesignEnums.values()) {
-                                Node nodeL2 = new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null);
-//                                // 增加视图下的节点 为确认系统用例
-//                                List<Node> VDChildren = new ArrayList<>();
-//                                List<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterprises = systemConfirmUseCaseEnterpriseRepository.findByOperationControlViewId(operationControlView.getId());
-//                                if (systemConfirmUseCaseEnterprises!=null&&!systemConfirmUseCaseEnterprises.isEmpty()){
-//                                    systemConfirmUseCaseEnterprises.forEach(scue->{
-//                                        VDChildren.add(new Node(PageDesignEnums.VIEW.getCode()+"NODE."+scue.getId(),scue.getName(),null,scue.getId(),null));
-//                                    });
-//                                }
-//                                nodeL2.setChildren(VDChildren);
+                                Node nodeL2 = new Node(pageDesignEnums.getCode()+operationControlView.getId(), pageDesignEnums.getName(), null, null, null);
+
                                 L2.add(nodeL2);
 
                             }
