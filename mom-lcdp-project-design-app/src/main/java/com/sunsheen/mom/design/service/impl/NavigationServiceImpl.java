@@ -147,9 +147,9 @@ public class NavigationServiceImpl implements NavigationService {
                     List<Node> factoryViewNodeChildren = new ArrayList<>();
                     //  添加视图下固定菜单
                     for (ProductionControlEnums productionControlEnums : ProductionControlEnums.values()) {
-                        Node nodeL1 = new Node(productionControlEnums.getCode(), productionControlEnums.getName(), null, null, null);
+                        Node nodeL1 = new Node(productionControlEnums.getCode()+"."+generateRandomUpperCaseString(6), productionControlEnums.getName(), null, null, null);
                         // 如果是视图分析
-                        if (productionControlEnums.getCode().equals("VA")) {
+                        if (productionControlEnums.getCode().startsWith("VA")) {
                             List<Node> L2 = new ArrayList<>();
                             // 添加固定菜单
                             for (ProductionControlL2Enums productionControlL2Enums : ProductionControlL2Enums.values()) {
@@ -174,7 +174,7 @@ public class NavigationServiceImpl implements NavigationService {
                         }
 
                         // 如果是视图设计
-                        if (productionControlEnums.getCode().equals("VD")) {
+                        if (productionControlEnums.getCode().startsWith("VD")) {
                             List<Node> L2 = new ArrayList<>();
                             for (PageDesignEnums pageDesignEnums : PageDesignEnums.values()) {
                                 Node nodeL2 = new Node(pageDesignEnums.getCode(), pageDesignEnums.getName(), null, null, null);
@@ -707,5 +707,16 @@ public class NavigationServiceImpl implements NavigationService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public String generateRandomUpperCaseString(int length) {
+        Random random = new Random();
+        StringBuilder sb = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            // 'A' 的 ASCII 是 65，'Z' 是 90
+            char randomChar = (char) (random.nextInt(26) + 'A');
+            sb.append(randomChar);
+        }
+        return sb.toString();
     }
 }

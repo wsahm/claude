@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Tag(name = "运营管控管理")
+@Tag(name = "企业运营管控管理")
 @RestController
 @RequestMapping("/operation-control")
 @CrossOrigin(allowedHeaders = "*", origins = "*", methods = {})
@@ -26,6 +26,12 @@ public class OperationControlController {
     public Restful getIndicatorsInfo(@PathVariable("projectId") String projectId){
         List<OperationControlIndicator> indicatorsInfo = operationControlService.getIndicatorsInfo(projectId);
         return Restful.builder().data(indicatorsInfo).build();
+    }
+
+    @Operation(summary = "获取视图界面功能列表")
+    @GetMapping("/view/features/get/{operationControlViewId}")
+    public Restful getViewInterfaceFeatureList(@PathVariable("operationControlViewId") String operationControlViewId){
+        return  operationControlService.getViewInterfaceFeatureList(operationControlViewId);
     }
 
 }
