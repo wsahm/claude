@@ -2,6 +2,8 @@ package com.sunsheen.mom.design.controller;
 
 import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.entity.ERDiagram;
+import com.sunsheen.mom.design.pojo.entity.ERDiagramEnterprise;
+import com.sunsheen.mom.design.repository.ERDiagramEnterpriseRespository;
 import com.sunsheen.mom.design.repository.ERDiagramRepository;
 import com.sunsheen.mom.design.service.ERDiagramService;
 import jakarta.annotation.Resource;
@@ -25,6 +27,9 @@ public class ERDiagramController {
 
     @Autowired
     private ERDiagramRepository erDiagramRepository;
+
+    @Autowired
+    private ERDiagramEnterpriseRespository erDiagramEnterpriseRespository;
 
     /**
      * 实体分析 - 保存数据
@@ -158,6 +163,61 @@ public class ERDiagramController {
                 retDataMap.put("type", "json");
             } else {
                 data = erDiagramService.generateInitErDiagram(sceneId);
+                retDataMap.put("type", "sql");
+            }
+            retDataMap.put("data", data);
+            response.put("success", true);
+            response.put("message", "查询成功");
+            response.put("data", retDataMap);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("success", false);
+            response.put("message", "查询失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+
+    // 保存企业运营管控-管控视图的实体分析
+    @PostMapping("/ViewSceneErDiagram")
+    @Log(value = "保存管控视图的数据库设计ER数据")
+    public ResponseEntity<Map<String, Object>> saveViewSceneErDiagram(
+            @RequestParam(name = "factory_id") Long factory_id,
+            @RequestParam(name = "factory_name") String factory_name,
+            @RequestParam(name = "json_data") String json_data,
+            @RequestParam(name = "picture_base64") String picture_base64,
+            @RequestParam(name = "scene_id") String sceneId) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        try {
+            Optional<ERDiagramEnterprise> erDiagramOptional = erDiagramEnterpriseRespository.findByAreaSceneId(sceneId);
+            ERDiagramEnterprise erDiagram = erDiagramOptional.orElseGet(ERDiagramEnterprise::new);
+            erDiagram.setName(factory_name);
+            erDiagram.setContent(json_data);
+            erDiagram.setPicture_base64(picture_base64);
+            erDiagram.setAreaSceneId(sceneId);
+            erDiagramEnterpriseRespository.save(erDiagram);
+            response.put("success", true);
+            response.put("message", "保存成功");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "保存失败：" + e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
+    }
+    // 获取企业运营管控-管控视图的ER图
+    @GetMapping("/ViewSceneErDiagram")
+    public ResponseEntity<Map<String, Object>> getViewSceneErDiagram(@RequestParam(value = "sceneId", required = false) String sceneId){
+        Map<String, Object> response = new LinkedHashMap<>();
+        Map<String, Object> retDataMap = new LinkedHashMap<>();
+        try {
+            String data = "";
+            Optional<ERDiagramEnterprise> erDiagramOptional = erDiagramEnterpriseRespository.findByAreaSceneId(sceneId);
+            if (erDiagramOptional.isPresent()) {
+                data = erDiagramOptional.get().getContent();
+                retDataMap.put("type", "json");
+            } else {
+                data = erDiagramService.generateInitViewAreaErDiagram(sceneId);
                 retDataMap.put("type", "sql");
             }
             retDataMap.put("data", data);

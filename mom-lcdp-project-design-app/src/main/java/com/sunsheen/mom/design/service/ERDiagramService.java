@@ -18,4 +18,6 @@ public interface ERDiagramService {
     String generateSql(Long factoryId);
 
     String generateInitErDiagram(String sceneId);
+
+    String generateInitViewAreaErDiagram(String viewSceneId);
 }

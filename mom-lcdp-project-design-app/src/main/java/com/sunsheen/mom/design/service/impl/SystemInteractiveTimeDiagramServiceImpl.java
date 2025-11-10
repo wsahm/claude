@@ -27,6 +27,10 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     @Autowired
     private DataFlowDiagramRepository dataFlowDiagramRepository;
+    @Autowired
+    private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
+    @Autowired
+    private SystemConfirmUseCaseEnterpriseObjectRepository systemConfirmUseCaseEnterpriseObjectRepository;
 
     @Override
     public Restful getModuleRelateObjects(String sceneId, String moduleName) {
@@ -71,13 +75,29 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmUseCaseId);
         SystemInteractiveTimeDiagram returnSitd = new SystemInteractiveTimeDiagram();
         if (systemInteractiveTimeDiagram == null) {
-            resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
+            SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
+            if (confirmSystemUseCase == null) {
+                resultData = "sequenceDiagram" + System.lineSeparator();
+            }
+            else {
+                resultData = generateInitilizedMermaidCode(confirmSystemUseCase.getName(),
+                        confirmSystemUseCase.getRole(),
+                        confirmSystemUseCase.getMain(), objects);
+            }
             returnSitd.setType("MermaidCode");
         }
         else {
             List<Element> mxCellElements = drawioParser.getMxCellElements(systemInteractiveTimeDiagram.getContent());
             if (mxCellElements.size() == 2 || mxCellElements.isEmpty() || systemInteractiveTimeDiagram.getContent().isEmpty()) {
-                resultData = generateInitilizedMermaidCode(confirmUseCaseId, objects);
+                SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
+                if (confirmSystemUseCase == null) {
+                    resultData = "sequenceDiagram" + System.lineSeparator();
+                }
+                else {
+                    resultData = generateInitilizedMermaidCode(confirmSystemUseCase.getName(),
+                            confirmSystemUseCase.getRole(),
+                            confirmSystemUseCase.getMain(), objects);
+                }
                 returnSitd.setType("MermaidCode");
             }
             else {
@@ -90,28 +110,19 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
         return Restful.builder().data(returnSitd).build();
     }
 
-    private String generateInitilizedMermaidCode(String confirmUseCaseId, List<String> objects) {
-        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
-        if (confirmSystemUseCase == null) {
-            return "sequenceDiagram" + System.lineSeparator();
-        }
+    private String generateInitilizedMermaidCode(String systemUsecaseName, String role, String mainProcess, List<String> objects) {
         // 获取对象 角色-ui页面-中台服务（页面逻辑）-后台服务（服务装配）-实体
-        String systemUsecaseName = confirmSystemUseCase.getName();
         // 获取角色
-        String role = confirmSystemUseCase.getRole();
         if (role == null) {
             role = "null";
         }
         // 获取交互操作
-        String funcSteps = confirmSystemUseCase.getMain();
-        // 数据表单实体
-        String tbObjectName = confirmSystemUseCase.getObject();
         // 获取角色操作
         List<String> opSteps = new ArrayList<>();
-        if (funcSteps != null) {
+        if (mainProcess != null) {
             String regex = "(?<=\\d+\\.).*?(?=。)";//正则表达式提取 1.xx。 2.0xxx。
             Pattern pattern = Pattern.compile(regex);
-            Matcher matcher = pattern.matcher(funcSteps);
+            Matcher matcher = pattern.matcher(mainProcess);
             while (matcher.find()) {
                 String step = matcher.group();
                 Pattern execParttern = Pattern.compile("执行[^，。]*");
@@ -259,5 +270,72 @@ public class SystemInteractiveTimeDiagramServiceImpl implements SystemInteractiv
             sitDiagramIdList.add(sitDiagram.getId());
         }
         return sitDiagramIdList;
+    }
+
+    @Override
+    public Restful getEnterpriseUseCaseInfo(String useCaseItemId) {
+        Optional<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterpriseOptional = systemConfirmUseCaseEnterpriseRepository.findById(useCaseItemId);
+        if (systemConfirmUseCaseEnterpriseOptional.isPresent()) {
+            return Restful.ok("查询成功！", systemConfirmUseCaseEnterpriseOptional.get());
+        }
+        return Restful.error("查询失败！");
+    }
+    @Override
+    public Restful getEnterpriseRelateObjects(String useCaseItemId) {
+        List<Object> resultList = new ArrayList<>();
+        Optional<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterpriseOptional = systemConfirmUseCaseEnterpriseRepository.findById(useCaseItemId);
+        if (systemConfirmUseCaseEnterpriseOptional.isPresent()) {
+            SystemConfirmUseCaseEnterprise systemConfirmUseCaseEnterprise = systemConfirmUseCaseEnterpriseOptional.get();
+            List<SystemConfirmUseCaseEnterpriseObject> objects = systemConfirmUseCaseEnterpriseObjectRepository.findBySystemUseCaseConfirmEnterpriseId(systemConfirmUseCaseEnterprise.getId());
+            if (objects != null) {
+                for (SystemConfirmUseCaseEnterpriseObject object : objects) {
+                    resultList.add(object.getObject());
+                }
+            }
+            return Restful.ok("查询成功！", resultList);
+        }
+        return Restful.error("查询失败");
+    }
+
+    @Override
+    public Restful getEnterpriseInteractiveTimeDiagram(String confirmSystemUseCaseId, List<String> objects) {
+        String resultData = "";
+        SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(confirmSystemUseCaseId);
+        SystemInteractiveTimeDiagram returnSitd = new SystemInteractiveTimeDiagram();
+        if (systemInteractiveTimeDiagram == null) {
+            Optional<SystemConfirmUseCaseEnterprise> confirmSystemUseCaseOptinal = systemConfirmUseCaseEnterpriseRepository.findById(confirmSystemUseCaseId);
+            if (confirmSystemUseCaseOptinal.isPresent()) {
+                SystemConfirmUseCaseEnterprise systemConfirmUseCaseEnterprise = confirmSystemUseCaseOptinal.get();
+                resultData = generateInitilizedMermaidCode(systemConfirmUseCaseEnterprise.getName(),
+                        systemConfirmUseCaseEnterprise.getActors(),
+                        systemConfirmUseCaseEnterprise.getDescription(), objects);
+            }
+            else {
+                resultData = "sequenceDiagram" + System.lineSeparator();
+            }
+            returnSitd.setType("MermaidCode");
+        }
+        else {
+            List<Element> mxCellElements = drawioParser.getMxCellElements(systemInteractiveTimeDiagram.getContent());
+            if (mxCellElements.size() == 2 || mxCellElements.isEmpty() || systemInteractiveTimeDiagram.getContent().isEmpty()) {
+                Optional<SystemConfirmUseCaseEnterprise> confirmSystemUseCaseOptinal = systemConfirmUseCaseEnterpriseRepository.findById(confirmSystemUseCaseId);
+                if (confirmSystemUseCaseOptinal.isPresent()) {
+                    SystemConfirmUseCaseEnterprise systemConfirmUseCaseEnterprise = confirmSystemUseCaseOptinal.get();
+                    resultData = generateInitilizedMermaidCode(systemConfirmUseCaseEnterprise.getName(),
+                            systemConfirmUseCaseEnterprise.getActors(),
+                            systemConfirmUseCaseEnterprise.getDescription(), objects);
+                }
+                else {
+                    resultData = "sequenceDiagram" + System.lineSeparator();
+                }
+                returnSitd.setType("MermaidCode");
+            }
+            else {
+                resultData = systemInteractiveTimeDiagram.getContent();
+                returnSitd.setType("DrawioXml");
+            }
+        }
+        returnSitd.setContent(resultData);
+        return Restful.builder().data(returnSitd).build();
     }
 }

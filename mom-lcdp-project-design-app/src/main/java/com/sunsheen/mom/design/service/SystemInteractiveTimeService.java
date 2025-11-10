@@ -22,6 +22,9 @@ public interface SystemInteractiveTimeService {
 
     Restful getSystemInteractiveInfomation(String useCaseItemId);
 
-    public List<String> getAllSITDiagramIds();
+    List<String> getAllSITDiagramIds();
 
+    Restful getEnterpriseUseCaseInfo(String useCaseItemId);
+    Restful getEnterpriseInteractiveTimeDiagram(String confirmSystemUseCaseId, List<String> objects);
+    Restful getEnterpriseRelateObjects(String useCaseItemId);
 }

@@ -32,7 +32,11 @@ public class ERDiagramServiceImpl implements ERDiagramService {
     @Autowired
     private MajorRepository majorRepository;
     @Autowired
-    private UseCaseDiagramRepository useCaseDiagramRepository;
+    private OperationControlViewRepository operationControlViewRepository;
+    @Autowired
+    private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
+    @Autowired
+    private SystemInteractiveTimeDiagramRepository systemInteractiveTimeDiagramRepository;
 
     public ERDiagram saveOrUpdateERDiagram(ERDiagram erDiagram) {
         // 1. 按name查询是否存在记录
@@ -258,6 +262,86 @@ public class ERDiagramServiceImpl implements ERDiagramService {
             case "附件" -> "BLOB";
             default -> "VARCHAR";
         };
+    }
+
+    @Override
+    public String generateInitViewAreaErDiagram(String viewSceneId) {
+        // 使用StringBuilder高效构建SQL字符串
+        StringBuilder sqlBuilder = new StringBuilder();
+        // 获取交互图中的所有数据实体
+        List<String> dataStoreList = new ArrayList<>();
+        // 获取所有时序交互图
+        List<SystemConfirmUseCaseEnterprise> systemConfirmUseCaseEnterpriseList = systemConfirmUseCaseEnterpriseRepository.findByOperationControlViewId(Integer.parseInt(viewSceneId));
+        for (SystemConfirmUseCaseEnterprise systemConfirmUseCaseEnterprise : systemConfirmUseCaseEnterpriseList) {
+            SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemConfirmUseCaseEnterprise.getId());
+            if (systemInteractiveTimeDiagram != null) {
+                List<String> objects = drawioParser.getObjectsOfSitDiagram(systemInteractiveTimeDiagram.getContent());
+                for (String object : objects) {
+                    if (!dataStoreList.contains(object)) {
+                        dataStoreList.add(object);
+                    }
+                }
+            }
+        }
+        // 获取相应的业务实体及其数据项信息
+        Optional<OperationControlView> operationControlViewOptional = operationControlViewRepository.findById(viewSceneId);
+        if (operationControlViewOptional.isPresent()) {
+            OperationControlView operationControlView = operationControlViewOptional.get();
+            String projectId = operationControlView.getProjectId();
+            // 1. 根据工厂ID查询所有业务对象（表结构定义）
+            List<BusinessObject> businessObjects = businessObjectRepository.findByProjectId(projectId);
+            for (String dataStoreEntity : dataStoreList) { // 遍历数据流图设计的实体
+                BusinessObject businessObject = null;
+                for(BusinessObject bo : businessObjects) { // 在工程的所有业务对象中查找
+                    if (bo.getName().equals(dataStoreEntity)) {
+                        businessObject = bo;
+                        break;
+                    }
+                }
+                // 表名处理：转换为小写下划线格式（可根据实际需求调整）
+                if (businessObject != null) {
+                    // 获取当前业务对象的所有数据项（字段定义）
+                    List<BusinessObjectDataItem> dataItems = businessObjectDataItemRepository.findByBusinessObjectId(businessObject.getId());
+                    // 开始构建CREATE TABLE语句
+                    sqlBuilder.append("CREATE TABLE `").append(dataStoreEntity).append("` (\n");
+                    // 遍历字段生成列定义
+                    for (int i = 0; i < dataItems.size(); i++) {
+                        BusinessObjectDataItem item = dataItems.get(i);
+                        // 字段名处理：转换为小写下划线格式
+                        String columnName = item.getName().toLowerCase().replaceAll("\\s+", "_");
+                        columnName = columnName.replaceAll("'", "");
+                        // 数据类型映射（需根据实际数据库类型扩展）
+                        String dataType = mapDataType(item.getType());
+                        // 构建字段定义
+                        sqlBuilder.append("    ")
+                                .append(columnName)
+                                .append(" ")
+                                .append(dataType);
+                        // 添加非空约束（可根据需求调整）
+                        // if ("NOT_NULL".equalsIgnoreCase(item.getIsRequired())) {
+                        //     sqlBuilder.append(" NOT NULL");
+                        // }
+                        // 添加主键标识（假设第一个字段为主键）
+                        if (i == 0) {
+                            sqlBuilder.append(" PRIMARY KEY");
+                        }
+                        // 处理最后一个字段不加逗号
+                        if (i < dataItems.size() - 1) {
+                            sqlBuilder.append(",\n");
+                        } else {
+                            sqlBuilder.append("\n");
+                        }
+                    }
+                    // 完成表结构定义
+                    sqlBuilder.append(");");
+                }
+                else {
+                    sqlBuilder.append("CREATE TABLE `").append(dataStoreEntity).append("` (\n");
+                    sqlBuilder.append(");");
+                }
+            }
+        }
+        return sqlBuilder.toString();
     }
 
 }

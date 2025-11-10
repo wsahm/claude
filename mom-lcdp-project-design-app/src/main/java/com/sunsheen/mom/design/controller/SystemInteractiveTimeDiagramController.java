@@ -74,4 +74,20 @@ public class SystemInteractiveTimeDiagramController {
         return SITDiagramService.getSystemInteractiveInfomation(itemId);
     }
 
+    @Operation(summary = "企业运营管控-获取用例信息")
+    @GetMapping("/EnterpriseUseCaseInfo/{itemId}")
+    public Restful getEntUseCaseInfo(@PathVariable("itemId")String itemId){
+        return SITDiagramService.getEnterpriseUseCaseInfo(itemId);
+    }
+    @Operation(summary = "企业运营管控-获取用例涉及实体")
+    @GetMapping("/EnterpriseRelateObjects/{itemId}")
+    public Restful getEntRelateObjects(@PathVariable("itemId")String itemId){
+        return SITDiagramService.getEnterpriseRelateObjects(itemId);
+    }
+    @Operation(summary = "企业运营管控-获取交互时序分析图")
+    @GetMapping("/EnterpriseInteractiveTimeDiagram/")
+    @ResponseBody
+    public Restful getEntSitDiagram(@RequestParam("systemUseCaseId")String useCaseDiagramId, @RequestParam("objects")List<String> objects){
+        return SITDiagramService.getEnterpriseInteractiveTimeDiagram(useCaseDiagramId, objects);
+    }
 }
