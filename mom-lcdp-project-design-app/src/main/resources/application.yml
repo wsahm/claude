@@ -61,3 +61,13 @@ momrc:
 momdev:
   url: http://portal.it.sunsheen.cn/
 
+# 工厂视图配置
+mom:
+  tj:
+    url: http://172.18.194.55:8088
+    username: zdc
+    #    加密后的密码
+    password: 100200
+    #    创建的场景在那个专题下
+    special: mom
+
