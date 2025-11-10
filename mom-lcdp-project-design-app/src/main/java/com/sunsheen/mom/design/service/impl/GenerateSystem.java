@@ -139,7 +139,7 @@ public class GenerateSystem {
         String entityProfileId = "_Profile_Entity_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:EntityObject xmi:id=\"").append(entityProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(tbObjectName).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
+        xmlBuilder.append("base_Lifeline=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
         xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
 
@@ -148,7 +148,7 @@ public class GenerateSystem {
         //String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleLifelineId).append("\" ");
         String s1 = cleanHtmlTags(systemUsecaseName);
-        xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleServiceLifelineId).append("\" ");
+        xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(s1).append("中台服务\"/>\n");
 
         // 6. 生成后台服务Profile
@@ -221,7 +221,7 @@ public class GenerateSystem {
     private String getAssociatedEntityId(String entityName) {
         // 添加空值检查和默认值处理
         if (entityName == null || entityName.trim().isEmpty()) {
-            return "_Entity_unknown";
+            return "";
         }
         // 实际实现中应从数据库或缓存中查询
         return "_Entity_" + entityName.trim().hashCode();
