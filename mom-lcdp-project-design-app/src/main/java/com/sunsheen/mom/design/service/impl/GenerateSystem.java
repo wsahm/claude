@@ -170,7 +170,7 @@ public class GenerateSystem {
                 entityProfileId, opSteps, systemUsecaseName, tbObjectName));
 
         // 8. 生成组合片段Profile
-        //generateCombinedFragmentProfiles(xmlBuilder);
+        generateCombinedFragmentProfiles(xmlBuilder);
 
         // 9. 生成系统交互图Profile定义 (SystemInteractionDiagram)
         String diagramId = "_SystemInteractionDiagram_" + generateId();
@@ -185,6 +185,39 @@ public class GenerateSystem {
 
         return xmlBuilder.toString();
     }
+
+    // 生成组合片段Profile
+    private List<String> generateCombinedFragmentProfiles(StringBuilder xmlBuilder) {
+        List<String> combinedFragmentProfileIds = new ArrayList<>();
+
+        // 生成组合片段Profile (示例实现)
+        String combinedFragmentProfileId = "_SystemInteractionCombinedFragment_" + generateId();
+        String combinedFragmentId = "_CombinedFragment_" + generateId(); // 对应的UML CombinedFragment ID
+        List<String> operandIds = new ArrayList<>();
+
+        // 生成操作数(operand)的示例ID
+        String operandId1 = "_SystemInteractionOperand_" + generateId();
+        String operandId2 = "_SystemInteractionOperand_" + generateId();
+        operandIds.add(operandId1);
+        operandIds.add(operandId2);
+
+        // 生成SystemInteractionOperand Profile示例
+        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
+                .append(operandId1).append("\" name=\"主要流程\"/>\n");
+        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
+                .append(operandId2).append("\" name=\"异常处理\"/>\n");
+
+        // 生成组合片段Profile
+        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionCombinedFragment xmi:id=\"")
+                .append(combinedFragmentProfileId).append("\" base_CombinedFragment=\"")
+                .append(combinedFragmentId).append("\" systemInteractOperand=\"")
+                .append(String.join(" ", operandIds)).append("\"/>\n");
+
+        combinedFragmentProfileIds.add(combinedFragmentProfileId);
+
+        return combinedFragmentProfileIds;
+    }
+
 
 
     /**
