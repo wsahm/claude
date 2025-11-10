@@ -88,12 +88,9 @@ public class GenerateSystem {
             for (Role role1 : roleS) {
                 SystemUser user = new SystemUser(role1.getId(), role1.getName());
                 systemUsers.add(user);
-                //systemUserMap.put(role1.getId(), user);
             }
         }
-        
-        
-        
+
         // 1. 获取系统用例确认信息
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
@@ -107,13 +104,16 @@ public class GenerateSystem {
         String tbObjectName = confirmSystemUseCase.getObject();
         List<String> opSteps = extractOperationSteps(confirmSystemUseCase.getMain(), role);
 
+        // 收集Profile IDs
+        List<String> systemInteractionObjects = new ArrayList<>();
+        List<String> interactionMessages = new ArrayList<>();
+
         // 2. 生成用户对象Profile
         String userLifelineId = "_Lifeline_User_" + generateId();
         String userProfileId = "_Profile_User_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(role).append("\" ");
         xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
-        //xmlBuilder.append("associatedSystemUser=\"").append(getSystemUserIdByRole(role)).append("\"/>\n");
         if(role != null){
             for (SystemUser user : systemUsers) {
                 if (role.equals(user.getRoleName())){
@@ -123,6 +123,7 @@ public class GenerateSystem {
         }else {
             xmlBuilder.append("associatedSystemUser=\"").append("").append("\"/>\n");
         }
+        systemInteractionObjects.add(userProfileId);
 
         // 3. 生成UI页面Profile
         String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
@@ -133,43 +134,91 @@ public class GenerateSystem {
         xmlBuilder.append("base_Lifeline=\"").append(uiPageLifelineId).append("\" ");
         xmlBuilder.append("associatedPage=\"").append(getAssociatedPageId(systemUsecaseName)).append("\" ");
         xmlBuilder.append("associatedComponent=\"").append(getAssociatedComponentId(systemUsecaseName)).append("\"/>\n");
+        systemInteractionObjects.add(uiPageProfileId);
 
         // 4. 生成实体对象Profile
         String entityLifelineId = "_Lifeline_Entity_" + generateId();
         String entityProfileId = "_Profile_Entity_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:EntityObject xmi:id=\"").append(entityProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(tbObjectName).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(middleLifelineId).append("\" ");
+        xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" "); // 修复：使用正确的entity lifeline ID
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
         xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
+        systemInteractionObjects.add(entityProfileId);
 
         // 5. 生成中台服务Profile
-        String middleServiceLifelineId = "_Lifeline_MiddleService_" + generateId();
-        //String middleServiceProfileId = "_Profile_MiddleService_" + generateId();
-        xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleLifelineId).append("\" ");
+        //String middleServiceLifelineId = "_Lifeline_MiddleService_" + generateId(); // 删除未使用的变量
+        String middleServiceProfileId = "_Profile_MiddleService_" + generateId(); // 新增middle service profile ID
+        xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleServiceProfileId).append("\" ");
         String s1 = cleanHtmlTags(systemUsecaseName);
         xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(s1).append("中台服务\"/>\n");
+        systemInteractionObjects.add(middleServiceProfileId);
 
         // 6. 生成后台服务Profile
-        String backendServiceLifelineId = "_Lifeline_BackendService_" + generateId();
+        //String backendServiceLifelineId = "_Lifeline_BackendService_" + generateId(); // 删除未使用的变量
         String backendServiceProfileId = "_Profile_BackendService_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:BackendService xmi:id=\"").append(backendServiceProfileId).append("\" ");
         String s2 = cleanHtmlTags(systemUsecaseName);
         xmlBuilder.append("name=\"").append(s2).append("-后台服务\" base_Lifeline=\"").append(backendLifelineId).append("\" ");
         xmlBuilder.append("displayName=\"").append(s2).append("后台服务\"/>\n");
+        systemInteractionObjects.add(backendServiceProfileId);
 
         // 7. 生成系统交互消息Profile（基于实际业务步骤）
-        generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
-                middleLifelineId, backendServiceProfileId,
-                entityProfileId, opSteps, systemUsecaseName, tbObjectName);
+        interactionMessages.addAll(generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
+                middleServiceProfileId, backendServiceProfileId,
+                entityProfileId, opSteps, systemUsecaseName, tbObjectName));
 
         // 8. 生成组合片段Profile
-        //generateCombinedFragmentProfiles(xmlBuilder);
+        generateCombinedFragmentProfiles(xmlBuilder);
+
+        // 9. 生成系统交互图Profile定义 (SystemInteractionDiagram)
+        String diagramId = "_SystemInteractionDiagram_" + generateId();
+        String interactionId = "_SystemInteraction_" + generateId(); // 需要与generateSystemInteractionPackage方法中保持一致
+        xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram xmi:id=\"").append(diagramId).append("\" ");
+        xmlBuilder.append("name=\"").append(cleanHtmlTags(systemUsecaseName)).append("交互图\" ");
+        xmlBuilder.append("systemInteractionObjects=\"").append(String.join(" ", systemInteractionObjects)).append("\" ");
+        xmlBuilder.append("interactionMessages=\"").append(String.join(" ", interactionMessages)).append("\" ");
+        xmlBuilder.append("base_Interaction=\"").append(interactionId).append("\" ");
+        // TODO: 需要添加 relatedModule 和 belongedScenario 属性
+        xmlBuilder.append("relatedModule=\"\" belongedScenario=\"\"/>\n");
 
         return xmlBuilder.toString();
-
     }
+
+    // 生成组合片段Profile
+    private List<String> generateCombinedFragmentProfiles(StringBuilder xmlBuilder) {
+        List<String> combinedFragmentProfileIds = new ArrayList<>();
+
+        // 生成组合片段Profile (示例实现)
+        String combinedFragmentProfileId = "_SystemInteractionCombinedFragment_" + generateId();
+        String combinedFragmentId = "_CombinedFragment_" + generateId(); // 对应的UML CombinedFragment ID
+        List<String> operandIds = new ArrayList<>();
+
+        // 生成操作数(operand)的示例ID
+        String operandId1 = "_SystemInteractionOperand_" + generateId();
+        String operandId2 = "_SystemInteractionOperand_" + generateId();
+        operandIds.add(operandId1);
+        operandIds.add(operandId2);
+
+        // 生成SystemInteractionOperand Profile示例
+        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
+                .append(operandId1).append("\" name=\"主要流程\"/>\n");
+        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
+                .append(operandId2).append("\" name=\"异常处理\"/>\n");
+
+        // 生成组合片段Profile
+        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionCombinedFragment xmi:id=\"")
+                .append(combinedFragmentProfileId).append("\" base_CombinedFragment=\"")
+                .append(combinedFragmentId).append("\" systemInteractOperand=\"")
+                .append(String.join(" ", operandIds)).append("\"/>\n");
+
+        combinedFragmentProfileIds.add(combinedFragmentProfileId);
+
+        return combinedFragmentProfileIds;
+    }
+
+
 
     /**
      * 提取操作步骤
@@ -227,20 +276,22 @@ public class GenerateSystem {
         return "_Entity_" + entityName.trim().hashCode();
     }
 
+
     /**
      * 生成系统交互消息Profile，基于实际消息流程
      */
-    private void generateInteractionMessageProfiles(StringBuilder xmlBuilder, String userProfileId,
-                                                    String uiPageProfileId, String middleServiceProfileId,
-                                                    String backendServiceProfileId, String entityProfileId,
-                                                    List<String> opSteps, String systemUsecaseName, String tbObjectName) {
+    private List<String> generateInteractionMessageProfiles(StringBuilder xmlBuilder, String userProfileId,
+                                                            String uiPageProfileId, String middleServiceProfileId,
+                                                            String backendServiceProfileId, String entityProfileId,
+                                                            List<String> opSteps, String systemUsecaseName, String tbObjectName) {
+        List<String> messageProfileIds = new ArrayList<>();
         int sequence = 1;
         String preMessageId = "";
 
         // 1. 生成用户到UI页面的消息Profile（基于操作步骤）
         for (String opStep : opSteps) {
             String messageProfileId = "_Profile_Message_" + generateId();
-            //String messageId = "_Message_" + generateId(); // 应关联实际消息ID
+            messageProfileIds.add(messageProfileId);
 
             xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(messageProfileId).append("\" ");
             xmlBuilder.append("source=\"").append(userProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
@@ -253,7 +304,7 @@ public class GenerateSystem {
 
         // 2. UI页面到中台服务的消息Profile
         String ui2middleMsgProfileId = "_Profile_Message_" + generateId();
-        //String ui2middleMsgId = "_Message_" + generateId();
+        messageProfileIds.add(ui2middleMsgProfileId);
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(ui2middleMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(uiPageProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
@@ -264,6 +315,7 @@ public class GenerateSystem {
 
         // 3. 中台服务到后台服务的消息Profile
         String middle2backendMsgProfileId = "_Profile_Message_" + generateId();
+        messageProfileIds.add(middle2backendMsgProfileId);
         String middle2backendMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(middle2backendMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
@@ -275,6 +327,7 @@ public class GenerateSystem {
 
         // 4. 后台服务到实体的消息Profile
         String backend2entityMsgProfileId = "_Profile_Message_" + generateId();
+        messageProfileIds.add(backend2entityMsgProfileId);
         String backend2entityMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(backend2entityMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(entityProfileId).append("\" ");
@@ -286,6 +339,7 @@ public class GenerateSystem {
 
         // 5. 实体到后台服务的返回消息Profile
         String entity2backendMsgProfileId = "_Profile_Message_" + generateId();
+        messageProfileIds.add(entity2backendMsgProfileId);
         String entity2backendMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(entity2backendMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(entityProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
@@ -297,6 +351,7 @@ public class GenerateSystem {
 
         // 6. 后台服务到中台服务的返回消息Profile
         String backend2middleMsgProfileId = "_Profile_Message_" + generateId();
+        messageProfileIds.add(backend2middleMsgProfileId);
         String backend2middleMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(backend2middleMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
@@ -308,12 +363,16 @@ public class GenerateSystem {
 
         // 7. 中台服务到UI页面的返回消息Profile
         String middle2uiMsgProfileId = "_Profile_Message_" + generateId();
+        messageProfileIds.add(middle2uiMsgProfileId);
         String middle2uiMsgId = "_Message_" + generateId();
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(middle2uiMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
         xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"middle2pageReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
+
+        return messageProfileIds;
     }
+
 
     // 辅助方法：提取实体关键字
     private String extractKeywords(String entityName) {
