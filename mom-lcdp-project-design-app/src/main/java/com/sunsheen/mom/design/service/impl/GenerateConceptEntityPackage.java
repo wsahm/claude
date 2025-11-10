@@ -572,6 +572,132 @@ public class GenerateConceptEntityPackage {
     }
 
     /**
+     * 生成完整的实体相关Profile定义
+     * 包含：实体Profile、实体属性Profile、实体关系Profile（按1:1/1:N/N:M动态匹配UML标签）
+     *
+     * @return 实体相关Profile的XML字符串
+     */
+    public String generateEntityProfileDefinition() {
+        StringBuilder xmlBuilder = new StringBuilder();
+        // 统一添加XML注释，明确Profile用途
+        xmlBuilder.append("  <!-- 实体相关Profile总定义：包含实体、实体属性、实体关系 -->\n");
+
+        // ======================== 1. 生成实体Profile定义 ========================
+        xmlBuilder.append("  <!-- 1. 实体Profile：描述实体的整体信息 -->\n");
+        if (entities.isEmpty()) {
+            xmlBuilder.append("  <!-- 无可用的实体数据，不生成实体Profile -->\n");
+        } else {
+            for (Entity entity : entities) {
+                // 获取实体关联的数据项Profile ID列表（用于properties属性）
+                List<String> dataItemProfileIds = entity.getProfileDataItemIds();
+                // 用String.join避免末尾多余空格，兼容XML属性格式
+                String strDataItemProfiles = String.join(" ", dataItemProfileIds);
+
+                // 拼接实体Profile标签：所有属性均做转义，避免XML非法字符
+                xmlBuilder.append("  <Entity:Entity xmi:id=\"")
+                        .append(escapeXml(entity.getProfileId())) // 实体Profile唯一ID（预生成）
+                        .append("\" properties=\"")
+                        .append(escapeXml(strDataItemProfiles)) // 关联的实体属性Profile ID列表
+                        .append("\" name=\"")
+                        .append(escapeXml(entity.getName())) // 实体名称（转义特殊字符）
+                        .append("\" base_Class=\"")
+                        .append(escapeXml(entity.getUmlEntityId())) // 关联UML Class的xmi:id
+                        .append("\"/>\n");
+            }
+        }
+
+        // ======================== 2. 生成实体属性Profile定义 ========================
+        xmlBuilder.append("\n  <!-- 2. 实体属性Profile：描述实体下每个数据项的详细信息 -->\n");
+        if (entities.isEmpty()) {
+            xmlBuilder.append("  <!-- 无可用的实体数据，不生成实体属性Profile -->\n");
+        } else {
+            for (Entity entity : entities) {
+                List<String> dataItemProfileIds = entity.getProfileDataItemIds();
+                List<EntityDataItem> dataItems = entity.getDataItems();
+
+                // 遍历数据项：确保Profile ID列表与数据项列表长度一致（避免数组越界）
+                int maxLoop = Math.min(dataItems.size(), dataItemProfileIds.size());
+                for (int i = 0; i < maxLoop; i++) {
+                    EntityDataItem dataItem = dataItems.get(i);
+                    String dataItemProfileId = dataItemProfileIds.get(i);
+
+                    // 拼接实体属性Profile标签：处理所有可能的null值，避免空字符串
+                    xmlBuilder.append("  <Entity:EntityProperty xmi:id=\"")
+                            .append(escapeXml(dataItemProfileId)) // 数据项Profile唯一ID
+                            .append("\" base_Property=\"")
+                            .append(escapeXml(dataItem.getUmlId())) // 关联UML Property的xmi:id
+                            .append("\" name=\"")
+                            .append(escapeXml(dataItem.getName())) // 数据项名称
+                            .append("\" isAllowedEmpty=\"false\"") // 固定配置：不允许为空（可按需调整）
+                            .append(" type=\"")
+                            .append(escapeXml(dataItem.getType() != null ? dataItem.getType() : "Text")) // 数据项类型（默认Text）
+                            .append("\" textLength=\"")
+                            .append(escapeXml(dataItem.getTextLength() != null ? dataItem.getTextLength() : "")) // 文本长度（无则空）
+                            .append("\" businessRule=\"")
+                            .append(escapeXml(dataItem.getBody() != null ? dataItem.getBody() : "无业务规则")) // 业务规则
+                            .append("\" isPrimary=\"\"") // 预留：主键标识（可按需填充true/false）
+                            .append(" dataExample=\"\"/>\n"); // 预留：数据示例（可按需填充）
+                }
+            }
+        }
+
+        // ======================== 3. 生成实体关系Profile定义（核心动态逻辑） ========================
+        xmlBuilder.append("\n  <!-- 3. 实体关系Profile：按1:1/1:N/N:M动态匹配UML标签 -->\n");
+        if (entityRelations.isEmpty()) {
+            xmlBuilder.append("  <!-- 无可用的实体关系数据，不生成实体关系Profile -->\n");
+        } else {
+            for (EntityRelation relation : entityRelations) {
+                // 3.1 提取关系核心信息（避免重复调用getter）
+                String relationBaseId = relation.getId(); // UML基础Association的xmi:id
+                Entity srcEntity = relation.getEntity1(); // 源实体（对应src属性）
+                Entity dstEntity = relation.getEntity2(); // 目标实体（对应dst属性）
+                String srcRelSymbol = relation.getEntity1Relation(); // 源实体关系符号（1/*）
+                String dstRelSymbol = relation.getEntity2Relation(); // 目标实体关系符号（1/*）
+
+                // 使用实体的Profile ID（即<Entity:Entity>的xmi:id）作为src和dst属性值
+                String srcProfileId = srcEntity.getProfileId(); // 源实体<Entity:Entity>的xmi:id
+                String dstProfileId = dstEntity.getProfileId(); // 目标实体<Entity:Entity>的xmi:id
+
+                // 3.2 动态判断关系类型，匹配对应的UML Profile标签
+                String relationProfileTag; // 最终生成的Profile标签名
+                if ("1".equals(srcRelSymbol) && "1".equals(dstRelSymbol)) {
+                    // 一对一关系：匹配One2OneAssociation
+                    relationProfileTag = "One2OneAssociation";
+                } else if (("1".equals(srcRelSymbol) && "*".equals(dstRelSymbol))
+                        || ("*".equals(srcRelSymbol) && "1".equals(dstRelSymbol))) {
+                    // 一对多关系：匹配One2MultiAssociation（包含1:N和N:1）
+                    relationProfileTag = "One2MultiAssociation";
+                } else if ("*".equals(srcRelSymbol) && "*".equals(dstRelSymbol)) {
+                    // 多对多关系：匹配Multi2MultiAssociation
+                    relationProfileTag = "Multi2MultiAssociation";
+                } else {
+                    // 未识别的关系类型：默认按一对一处理，打印警告便于排查
+                    relationProfileTag = "One2OneAssociation";
+                    System.out.printf("警告：未识别的实体关系类型（源：%s，目标：%s），关系ID：%s，默认按One2OneAssociation处理%n",
+                            srcRelSymbol, dstRelSymbol, relationBaseId);
+                }
+
+                // 3.3 生成关系Profile的唯一ID（格式：基础ID_标签名_profile，确保全局不重复）
+                String relationProfileXmiId = relationBaseId + "_" + relationProfileTag.toLowerCase() + "_profile";
+                // 生成关系名称（格式：源实体_关系类型_目标实体，增强可读性）
+                String relationName = srcEntity.getName() + "_" + srcRelSymbol + ":" + dstRelSymbol + "_" + dstEntity.getName();
+
+                // 3.4 拼接关系Profile标签（使用修正后的src和dst属性值）
+                xmlBuilder.append("  <EntityRelationships:")
+                        .append(relationProfileTag) // 动态插入匹配的标签名
+                        .append(" xmi:id=\"").append(escapeXml(relationProfileXmiId)).append("\"")
+                        .append(" base_Association=\"").append(escapeXml(relationBaseId)).append("\"") // 关联基础UML Association
+                        .append(" src=\"").append(escapeXml(srcProfileId)).append("\"") // 源实体<Entity:Entity>的xmi:id
+                        .append(" dst=\"").append(escapeXml(dstProfileId)).append("\"") // 目标实体<Entity:Entity>的xmi:id
+                        .append(" name=\"").append(escapeXml(relationName)).append("\"") // 关系名称（可选，便于识别）
+                        .append("/>\n");
+            }
+        }
+
+        return xmlBuilder.toString();
+    }
+
+    /**
      * XML特殊字符转义（避免生成非法XML）
      * 处理：& < > " ' 五种特殊字符
      */

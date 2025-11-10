@@ -678,6 +678,8 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 系统模块的Profile -->\n");
         String s2 = generatePackage.generateSystemModuleProfileDefinition();
         xmlBuilder.append(s2);
+        String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
+        xmlBuilder.append(s4);
         xmlBuilder.append("</xmi:XMI>");
 
         return xmlBuilder.toString();
