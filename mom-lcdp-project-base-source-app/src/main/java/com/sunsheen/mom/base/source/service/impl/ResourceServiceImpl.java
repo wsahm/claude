@@ -6,13 +6,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
-import com.sunsheen.mom.base.source.pojo.entity.ResourceKeyword;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
-import com.sunsheen.mom.base.source.utils.RecommendUtils;
+import com.sunsheen.mom.common.utils.RecommendUtils;
 import com.sunsheen.mom.common.exception.DasException;
 import org.apache.commons.text.similarity.FuzzyScore;
 import org.springframework.context.ApplicationContext;

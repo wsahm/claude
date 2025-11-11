@@ -1,4 +1,4 @@
-package com.sunsheen.mom.base.source.utils;
+package com.sunsheen.mom.common.utils;
 
 import org.apache.commons.text.similarity.FuzzyScore;
 import org.apache.commons.text.similarity.JaroWinklerSimilarity;
