@@ -131,6 +131,7 @@ public class RecommendProjectServiceImpl implements RecommendProjectService {
             TreeViewDto dto = new TreeViewDto();
             dto.setName(recommendProject.getNameAs());
             dto.setCode(recommendProject.getName());
+            dto.addAttachment("score", recommendProject.getScore());
             dto.setChildren(new ArrayList<>());
             OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
             // 找全部的场景单元

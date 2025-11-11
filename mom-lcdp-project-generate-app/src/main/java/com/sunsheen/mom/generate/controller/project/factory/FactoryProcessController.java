@@ -64,7 +64,7 @@ public class FactoryProcessController {
 	}
 
 	@ValidatorLock
-	@Log(msg = "保存系统工厂业务流程", type = OperateLogTypeEnums.UPDATE)
+	@Log(msg = "工厂业务流程重命名", type = OperateLogTypeEnums.UPDATE)
 	@Operation(summary = "工厂业务流程重命名")
 	@PostMapping("/rename")
 	public Restful rename(@RequestBody RenameDto renameDto) {
