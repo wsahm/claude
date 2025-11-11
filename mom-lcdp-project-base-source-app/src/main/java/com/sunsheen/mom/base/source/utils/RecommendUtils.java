@@ -24,4 +24,14 @@ public class RecommendUtils {
 
         return (editSimilarity * 0.4) + (fuzzyMatchScore * 0.3) + (jaroWinkler * 0.3);
     }
+
+    /**
+     * 计算相似度并将分数归一化
+     */
+    public static double normalizeSimilarity(String input, String keyword, FuzzyScore fuzzyScore) {
+        double maxPossibleScore = RecommendUtils.calculateSimilarity(input, input, fuzzyScore);
+        double rawScore = RecommendUtils.calculateSimilarity(input, keyword, fuzzyScore);
+        double score = rawScore / maxPossibleScore;
+        return Math.round(score * 100.0) / 100.0;
+    }
 }
