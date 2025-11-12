@@ -56,7 +56,6 @@ public class GenerateDocController {
         return result;
     }
 
-
     /**
      * 生成文件，返回给前端文件
      * @param projectId 项目id
@@ -73,7 +72,6 @@ public class GenerateDocController {
             XWPFDocument document = generateDocService.generateProjectDesignDocForDownload(projectId);
 
             // 查询项目信息
-
 
             // 设置响应头
             String fileName = URLEncoder.encode("项目设计文档.docx", StandardCharsets.UTF_8);

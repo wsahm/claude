@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.DesignDataDto;
+import com.sunsheen.mom.common.utils.RecommendUtils;
 import com.sunsheen.mom.design.api.MomDevelopmentApi;
 import com.sunsheen.mom.design.util.DevelopmentPlatformDataBuilder;
 import com.sunsheen.mom.design.pojo.dto.*;
@@ -14,6 +15,7 @@ import com.sunsheen.mom.design.repository.PageDesignViewRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.service.PageDesignService;
 import jakarta.annotation.Resource;
+import org.apache.commons.text.similarity.FuzzyScore;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -53,9 +55,8 @@ public class PageDesignServiceImpl implements PageDesignService {
 
     @Override
     public Restful getRecommandList(String projectId, String name, String type) {
-        projectId = "2054341586";
         Recommend recommend = recommendRepository.findByProjectId(projectId);
-        if (recommend == null) return Restful.builder().msg("请从需求平台获取推荐文件，上传至任务成果物").build();
+        if (recommend == null) recommend = recommendRepository.findByProjectId(String.valueOf(2054341586));
         String content = recommend.getContent();
         // 将字符串转换为 MultipartFile
         MultipartFile file = new CustomMultipartFile(
@@ -72,13 +73,11 @@ public class PageDesignServiceImpl implements PageDesignService {
         if (type != null && !type.isEmpty()) {
             for (MomDevTreeNode node : data) {
                 String projectName = node.getCode();
-                result.addAll(extractNodesByType(node, type.toUpperCase(),projectName));
+                result.addAll(extractNodesByType(node, type.toUpperCase(),projectName,name));
             }
         }
-//        // 根据name过滤结果
-//        if (name != null && !name.trim().isEmpty()) {
-//            result = filterNodesByName(result, name);
-//        }
+
+        result = result.stream().sorted(Comparator.comparing(MomDevTreeNode::getScore).reversed()).toList();
 
         return Restful.builder().data(result).build();
     }
@@ -89,7 +88,7 @@ public class PageDesignServiceImpl implements PageDesignService {
      * @param type 节点类型 PG/PL/SA
      * @return 匹配的节点列表
      */
-    private List<MomDevTreeNode> extractNodesByType(MomDevTreeNode node, String type,String prjectName) {
+    private List<MomDevTreeNode> extractNodesByType(MomDevTreeNode node, String type,String prjectName,String inputName) {
         List<MomDevTreeNode> result = new ArrayList<>();
 
         if (node == null) return result;
@@ -97,13 +96,17 @@ public class PageDesignServiceImpl implements PageDesignService {
         // 检查当前节点是否匹配类型
         if (isNodeTypeMatch(node, type)) {
             node.setProjectName(prjectName);
-            result.add(node);
+            double score = RecommendUtils.calculateSimilarity(inputName, node.getName(), new FuzzyScore(Locale.getDefault()));
+            if (score > 0){
+                node.setScore(score);
+                result.add(node);
+            }
         }
 
         // 递归检查子节点
         if (node.getChildren() != null) {
             for (MomDevTreeNode child : node.getChildren()) {
-                result.addAll(extractNodesByType(child, type,prjectName));
+                result.addAll(extractNodesByType(child, type,prjectName,inputName));
             }
         }
 

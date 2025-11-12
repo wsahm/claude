@@ -31,4 +31,9 @@ public class MomDevTreeNode {
      */
     private String projectName;
 
+    /**
+     * 推荐分数
+     */
+    private Double score;
+
 }

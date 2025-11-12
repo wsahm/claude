@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.*;
 
@@ -12,11 +11,18 @@ public class ProgressDiagramConvertUtil {
 
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    // 定义泳道顺序（与1.json一致）
+    // 定义泳道顺序
     private static final List<String> LANES = Arrays.asList("计划", "生产", "质量", "物流", "资源");
 
-    public static void convert(File input0Json, File output1Json) throws IOException {
-        ObjectNode root0 = (ObjectNode) mapper.readTree(input0Json);
+    /**
+     * 将输入的 JSON 字符串转换为目标格式的 JSON 字符串
+     *
+     * @param inputJson 输入的 JSON 字符串
+     * @return 转换后的 JSON 字符串
+     * @throws IOException 如果 JSON 解析或生成失败
+     */
+    public static String convert(String inputJson) throws IOException {
+        ObjectNode root0 = (ObjectNode) mapper.readTree(inputJson);
         ArrayNode nodes0 = (ArrayNode) root0.get("nodes");
 
         // 构建输出结构
@@ -25,7 +31,7 @@ public class ProgressDiagramConvertUtil {
         ArrayNode cells = mapper.createArrayNode();
         output.set("flow", mapper.createObjectNode().set("cells", cells));
 
-        // 创建泳道（lane）
+        // 创建泳道lane
         Map<String, String> laneIdMap = new HashMap<>();
         for (int i = 0; i < LANES.size(); i++) {
             String laneName = LANES.get(i);
@@ -47,7 +53,7 @@ public class ProgressDiagramConvertUtil {
         cells.add(startNode);
         String prevNodeId = startNode.get("id").asText();
 
-        // 默认放入“质量”泳道（y=320 + 偏移）
+        // 默认放入"质量"泳道（y=320 + 偏移）
         int baseY = 369; // 更贴近示例中的 y=369
         int startX = 236;
 
@@ -70,8 +76,8 @@ public class ProgressDiagramConvertUtil {
         cells.add(endNode);
         cells.add(createEdge(prevNodeId, endNode.get("id").asText()));
 
-        // 写入文件
-        mapper.writerWithDefaultPrettyPrinter().writeValue(output1Json, output);
+        // 返回 JSON 字符串
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(output);
     }
 
     private static void extractActionNodes(ArrayNode nodes, List<ObjectNode> result) {
@@ -224,7 +230,16 @@ public class ProgressDiagramConvertUtil {
 
     // 示例用法
     public static void main(String[] args) throws IOException {
-        convert(new File("0.json"), new File("converted_1.json"));
-        System.out.println("Conversion completed.");
+        // 示例输入 JSON 字符串
+        String inputJson = "{\"nodes\":[{\"type\":\"ActionModel\",\"name\":\"任务1\"},{\"type\":\"ActionModel\",\"name\":\"任务2\"}]}";
+
+        try {
+            String outputJson = convert(inputJson);
+            System.out.println("Conversion completed.");
+            System.out.println("Output JSON:");
+            System.out.println(outputJson);
+        } catch (IOException e) {
+            System.err.println("Conversion failed: " + e.getMessage());
+        }
     }
 }
