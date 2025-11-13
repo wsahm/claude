@@ -58,8 +58,14 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     private BusinessProcessPictureRepository businessProcessPictureRepository;
     @Resource
     private BusinessProcessDiagramRepository businessProcessDiagramRepository;
-    @Autowired
+    @Resource
     private SceneRepository sceneRepository;
+    @Resource
+    private SystemInteractiveTimeDiagramRepository systemInteractiveTimeDiagramRepository;
+    @Resource
+    private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+    @Autowired
+    private ProjectRepository projectRepository;
 
 
     /**
@@ -163,6 +169,9 @@ public class GenerateDocServiceImpl implements GenerateDocService {
      * 生成文档内容
      */
     private void generateDocumentContent(XWPFDocument document, Map<String, Object> dataModel) throws Exception {
+        // 标题
+        createFrontPageTitle(document, (String) dataModel.get("MainTitle")+"设计文档说明书");
+
         // 1. 引言章节
         createHeading1(document, "1. 引言");
         createHeading2(document, "1.1. 项目背景");
@@ -350,6 +359,11 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                     List<FunctionModule> modulePictureBase64List = module.getModulePictureBase64List();
                     if (modulePictureBase64List != null) {
                         for (FunctionModule pictureBase64 : modulePictureBase64List) {
+                            // 插入描述
+                            if (pictureBase64.getModuleDesc()!=null){
+                                createNormalParagraph(document, pictureBase64.getModuleDesc());
+                            }
+
                             // 处理Base64数据（移除可能的data URL前缀）
                             String pureBase64 = extractPureBase64(pictureBase64.getMainPictureBase64());
                             // 解码Base64为字节数组
@@ -495,6 +509,24 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     }
 
     /**
+     * 创建首页大标题
+     */
+    private void createFrontPageTitle(XWPFDocument document, String title) {
+        // 创建标题段落
+        XWPFParagraph titleParagraph = document.createParagraph();
+        titleParagraph.setAlignment(ParagraphAlignment.CENTER);
+        titleParagraph.setSpacingAfter(800); // 设置段后间距
+
+        // 创建标题文本
+        XWPFRun titleRun = titleParagraph.createRun();
+        titleRun.setText(title);
+        titleRun.setBold(true);
+        titleRun.setFontSize(28);
+        titleRun.setFontFamily("黑体");
+        titleRun.setColor("000000");
+    }
+
+    /**
      * 创建一级标题（大纲级别 0）
      */
     private void createHeading1(XWPFDocument document, String title) {
@@ -607,6 +639,9 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         Map<String, Object> dataModel = new HashMap<>(16);
 
         try {
+            // 添加大标题数据
+            dataModel.put("MainTitle",projectRepository.findByMomrcProjectId(projectId).getProjectName());
+
             // 查询2.4章节图片,支持多图
             List<BusinessProcessPicture> businessProcessPictureList = businessProcessPictureRepository.findByProjectId(projectId);
             if (businessProcessPictureList!=null) dataModel.put("image24", businessProcessPictureList);
@@ -814,6 +849,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                         // 有多个子节点-对应多张图片，查询用子节点id去查询
                         List<FunctionModule> modulePictureBase64List4 = new ArrayList<>(); // 子图集合
                         String type = "timeInteractive";
+
                         // 查询子图
                         queryModulePictureBase64List(node4, type, modulePictureBase64List4); // 查询子图集合
 
@@ -850,7 +886,15 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             if (data != null) {
                 FunctionModule functionModule = new FunctionModule(null,node.getName(),null);
                 functionModule.setMainPictureBase64((String) data);
-                if (type.equals("timeInteractive")) functionModule.setModulePictureName("时序交互图 "+node.getName());
+                if (type.equals("timeInteractive")) {
+                    functionModule.setModulePictureName("时序交互图 "+node.getName());
+
+                    // 设置描述
+                    SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findById(node.getId()).get();
+                    if (systemUseCaseConfirm!=null && systemUseCaseConfirm.getMain()!=null){
+                        functionModule.setModuleDesc(systemUseCaseConfirm.getMain());
+                    }
+                }
                 modulePictureBase64List.add(functionModule);
             }
         }
