@@ -23,7 +23,8 @@ public class BusinessProcessPictureController {
     @PostMapping("/save")
     @Log(value = "保存业务流程图片")
     public Object save(@RequestParam(name = "project_id") String project_id,
-                       @RequestParam(name = "picture_base64") String picture_base64) {
+                       @RequestParam(name = "picture_base64") String picture_base64,
+                       @RequestParam(name = "business_process_diagram_id") String businessProcessDiagramId) {
 
         Restful<Object> restful = new Restful<>();
 
@@ -32,8 +33,15 @@ public class BusinessProcessPictureController {
             BusinessProcessPicture businessProcessPicture = new BusinessProcessPicture();
             businessProcessPicture.setProjectId(project_id);
             businessProcessPicture.setPictureBase64(picture_base64);
-            businessProcessPictureRepository.save(businessProcessPicture);
+            businessProcessPicture.setBusinessProcessDiagramId(businessProcessDiagramId);
 
+            // 判断是否已存过
+            BusinessProcessPicture businessProcessPictureOld = businessProcessPictureRepository.findByBusinessProcessDiagramId(businessProcessDiagramId);
+            if (businessProcessPictureOld!=null){
+                businessProcessPicture.setId(businessProcessPictureOld.getId());
+            }
+
+            businessProcessPictureRepository.save(businessProcessPicture);
             restful.setMsg("保存成功！");
             restful.setCode(1);
 

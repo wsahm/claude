@@ -2,13 +2,8 @@ package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.Node;
-import com.sunsheen.mom.design.pojo.entity.PageDesignPicture;
-import com.sunsheen.mom.design.pojo.entity.WordImage;
-import com.sunsheen.mom.design.pojo.entity.WordSectionContent;
-import com.sunsheen.mom.design.repository.PageDesignPictureRepository;
-import com.sunsheen.mom.design.repository.WordChapterRepository;
-import com.sunsheen.mom.design.repository.WordImageRepository;
-import com.sunsheen.mom.design.repository.WordSectionContentRepository;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.*;
 import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
@@ -42,33 +37,29 @@ import java.util.*;
 @Service
 @Slf4j
 public class GenerateDocServiceImpl implements GenerateDocService {
-
     @Resource
     private WordImageRepository wordImageRepository;
-
     @Resource
     private WordChapterRepository wordChapterRepository;
-
     @Resource
     private WordSectionContentRepository sectionContentRepository;
-
-    //@Autowired
     @Resource
     private ERDiagramService erDiagramService;
-
-    @Autowired
+    @Resource
     private PageDesignPictureService pageDesignPictureService;
-
-
     private static final String TEMP_FILE_PATH = System.getProperty("java.io.tmpdir") + "/doc-generate/";
-    @Autowired
+    @Resource
     private PageDesignPictureRepository pageDesignPictureRepository;
-
-    @Autowired
+    @Resource
     NavigationService navigationService;
-
-    @Autowired
+    @Resource
     AnalysisDesignPictureService analysisDesignPictureService;
+    @Resource
+    private BusinessProcessPictureRepository businessProcessPictureRepository;
+    @Resource
+    private BusinessProcessDiagramRepository businessProcessDiagramRepository;
+    @Autowired
+    private SceneRepository sceneRepository;
 
 
     /**
@@ -80,9 +71,11 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         private String moduleCode;      // 模块代码，如"5.1"
         private String moduleName;      // 模块名称
         private String moduleDesc;      // 模块描述
+        private String modulePictureName; // 模块图片名称
+        private Boolean HasChildren = true;
 
         private String mainPictureBase64; // 总图-图片Base64编码
-        private List<String> modulePictureBase64List; // 子模块-图片Base64编码-集合
+        private List<FunctionModule> modulePictureBase64List; // 子模块-图片Base64编码-集合
 
         public FunctionModule(String moduleCode, String moduleName, String moduleDesc) {
             this.moduleCode = moduleCode;
@@ -197,8 +190,18 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
         // 处理2.4章节图片
         if (dataModel.containsKey("image24")) {
-            WordImage image24 = (WordImage) dataModel.get("image24");
-            addImageToDocument(document, image24.getImageBlob(), "图 业务域分解流程图");
+            @SuppressWarnings("unchecked")
+            List<BusinessProcessPicture> images24 = (List<BusinessProcessPicture>) dataModel.get("image24");
+            images24.forEach(image->{
+                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findById(image.getBusinessProcessDiagramId()).get();
+                createNormalParagraph(document, "业务流程-"+businessProcessDiagram.getName()+"：");
+
+                // 处理Base64数据（移除可能的data URL前缀）
+                String pureBase64 = extractPureBase64(image.getPictureBase64());
+                // 解码Base64为字节数组
+                byte[] imageData = Base64.getDecoder().decode(pureBase64);
+                addImageToDocument(document, imageData, "图 "+businessProcessDiagram.getName());
+            });
         }
 
         createHeading2(document, "2.5. 业务场景梳理");
@@ -232,10 +235,10 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                     // 生成二级模块标题（如：5.1. 工序检验任务执行模块）
                     createHeading2(document, module.getModuleCode() + ". " + module.getModuleName());
                 } else if (count == 2) {
-                    // 生成三级标题模块
+                    // 生成三级标题模块 如 5.1.5. 时序交互分析
                     createHeading3(document, module.getModuleCode() + ". " + module.getModuleName());
                 } else if (count == 3) {
-                    // 生成四级标题模块
+                    // 生成四级标题模块 如 5.4.1.1. 工序检验审批
                     createHeading4(document, module.getModuleCode() + ". " + module.getModuleName());
 
                     // 生成图片
@@ -246,19 +249,23 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                         // 解码Base64为字节数组
                         byte[] imageData = Base64.getDecoder().decode(pureBase64);
                         // 添加图片到文档
-                        addImageToDocument(document, imageData, "");
+                        addImageToDocument(document, imageData, module.getModulePictureName());
                     }
                     // 添加子图
-                    List<String> modulePictureBase64List = module.getModulePictureBase64List();
+                    List<FunctionModule> modulePictureBase64List = module.getModulePictureBase64List();
                     if (modulePictureBase64List != null) {
-                        for (String pictureBase64 : modulePictureBase64List) {
+                        for (FunctionModule functionModule : modulePictureBase64List) {
                             // 处理Base64数据（移除可能的data URL前缀）
-                            String pureBase64 = extractPureBase64(pictureBase64);
+                            String pureBase64 = extractPureBase64(functionModule.getMainPictureBase64());
                             // 解码Base64为字节数组
                             byte[] imageData = Base64.getDecoder().decode(pureBase64);
                             // 添加图片到文档
-                            addImageToDocument(document, imageData, "");
+                            addImageToDocument(document, imageData, functionModule.getModuleName());
                         }
+                    }
+
+                    if (mainPictureBase64 == null&&modulePictureBase64List==null){
+                        createNormalParagraph(document, "无");
                     }
                 }
 
@@ -316,35 +323,42 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                 } else if (count == 2) {
                     // 生成三级标题模块
                     createHeading3(document, module.getModuleCode() + ". " + module.getModuleName());
-                } else if (count == 3) {
-                    // 生成四级标题模块
-                    createHeading4(document, module.getModuleCode() + ". " + module.getModuleName());
-                }
+                    if (!module.getHasChildren()) createNormalParagraph(document, "无");
 
-                // 模块描述
-                createNormalParagraph(document, module.getModuleDesc());
+                    // 模块描述
+                    createNormalParagraph(document, module.getModuleDesc());
 
-                // 添加主图片
-                String mainPictureBase64 = module.getMainPictureBase64();
-                if (mainPictureBase64 != null && !mainPictureBase64.isEmpty()) {
-                    // 处理Base64数据（移除可能的data URL前缀）
-                    String pureBase64 = extractPureBase64(mainPictureBase64);
-                    // 解码Base64为字节数组
-                    byte[] imageData = Base64.getDecoder().decode(pureBase64);
-                    // 添加图片到文档
-                    addImageToDocument(document, imageData, "");
-                }
-                // 添加子图
-                List<String> modulePictureBase64List = module.getModulePictureBase64List();
-                if (modulePictureBase64List != null) {
-                    for (String pictureBase64 : modulePictureBase64List) {
+                    // 添加主图片
+                    String mainPictureBase64 = module.getMainPictureBase64();
+                    if (mainPictureBase64 != null && !mainPictureBase64.isEmpty()) {
                         // 处理Base64数据（移除可能的data URL前缀）
-                        String pureBase64 = extractPureBase64(pictureBase64);
+                        String pureBase64 = extractPureBase64(mainPictureBase64);
                         // 解码Base64为字节数组
                         byte[] imageData = Base64.getDecoder().decode(pureBase64);
                         // 添加图片到文档
-                        addImageToDocument(document, imageData, "");
+                        addImageToDocument(document, imageData, module.getModulePictureName());
                     }
+
+                } else if (count == 3) {
+                    // 生成四级标题模块
+                    createHeading4(document, module.getModuleCode() + ". " + module.getModuleName());
+                    if ((module.getMainPictureBase64()==null||module.getMainPictureBase64().isEmpty()) && (module.getModulePictureBase64List()==null || module.getModulePictureBase64List().isEmpty())) {
+                        createNormalParagraph(document, "未绘图");
+                    }
+
+                    // 添加子图
+                    List<FunctionModule> modulePictureBase64List = module.getModulePictureBase64List();
+                    if (modulePictureBase64List != null) {
+                        for (FunctionModule pictureBase64 : modulePictureBase64List) {
+                            // 处理Base64数据（移除可能的data URL前缀）
+                            String pureBase64 = extractPureBase64(pictureBase64.getMainPictureBase64());
+                            // 解码Base64为字节数组
+                            byte[] imageData = Base64.getDecoder().decode(pureBase64);
+                            // 添加图片到文档
+                            addImageToDocument(document, imageData, pictureBase64.getModulePictureName());
+                        }
+                    }
+
                 }
 
                 // 为每个模块生成固定的子章节（5.1.1 - 5.1.5）
@@ -593,23 +607,22 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         Map<String, Object> dataModel = new HashMap<>(16);
 
         try {
-            // 查询2.4章节图片（支持多图但最多取第一张）
-            List<WordImage> image24List = wordImageRepository.findByChapterCode("2.4");
-            if (image24List.isEmpty()) {
-                throw new RuntimeException("未找到2.4章节对应的图片");
-            } else if (image24List.size() > 1) {
-                log.warn("2.4章节存在多张图片，仅使用第一张");
-            }
-            dataModel.put("image24", image24List.get(0));
+            // 查询2.4章节图片,支持多图
+            List<BusinessProcessPicture> businessProcessPictureList = businessProcessPictureRepository.findByProjectId(projectId);
+            if (businessProcessPictureList!=null) dataModel.put("image24", businessProcessPictureList);
 
-            // 查询4.1.1章节图片（支持多图但最多取第一张）
-            List<WordImage> image411List = wordImageRepository.findByChapterCode("4.1.1");
-            if (image411List.isEmpty()) {
-                throw new RuntimeException("未找到4.1.1章节对应的图片");
-            } else if (image411List.size() > 1) {
-                log.warn("4.1.1章节存在多张图片，仅使用第一张");
-            }
-            dataModel.put("image411", image411List.get(0));
+//            // 查询4.1.1章节图片（支持多图但最多取第一张）
+//            List<WordImage> image411List = wordImageRepository.findByChapterCode("4.1.1");
+//            if (image411List.isEmpty()) {
+//                throw new RuntimeException("未找到4.1.1章节对应的图片");
+//            } else if (image411List.size() > 1) {
+//                log.warn("4.1.1章节存在多张图片，仅使用第一张");
+//            }
+//            dataModel.put("image411", image411List.get(0));
+
+            // 添加界面设计（动态生成4.n章节）
+            List<FunctionModule> pgTreeModules = getPgTreeModules(projectId);
+            dataModel.put("pgTreeModules", pgTreeModules);
 
             // 查询5.1章节新增内容
             List<WordSectionContent> newSections = sectionContentRepository
@@ -622,10 +635,6 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             // 添加ER图ID
             dataModel.put("erDiagramId", 1L);
 
-            // 添加界面设计（动态生成4.n章节）
-            List<FunctionModule> pgTreeModules = getPgTreeModules(projectId);
-            dataModel.put("pgTreeModules", pgTreeModules);
-
             // 添加功能模块数据（动态生成5.1-5.4章节）
             List<FunctionModule> functionModules = getFunctionModules(projectId);
             dataModel.put("functionModules", functionModules);
@@ -634,10 +643,9 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             dataModel.put("generateTime", LocalDateTime.now());
             dataModel.put("projectId", projectId);
 
-            log.debug("数据模型构建完成，包含功能模块{}个，图片2.4({})/4.1.1({}), 新增章节{}个",
+            log.debug("数据模型构建完成，包含功能模块{}个，/4.1.1({}), 新增章节{}个",
                     functionModules.size(),
-                    image24List.size(),
-                    image411List.size(),
+                    businessProcessPictureList.size(),
                     newSections.size());
             return dataModel;
         } catch (Exception e) {
@@ -680,6 +688,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                         if (stList != null && !stList.isEmpty()) {
                             String pictureBase64 = stList.getFirst().getPicture_base64();
                             functionModule4.setMainPictureBase64(pictureBase64);
+                            functionModule4.setModulePictureName(name4+""+name3);
                         }
                     } else if ("页面逻辑".equals(name4) || "业务逻辑".equals(name4)) {
                         // 多张图片-绑定的下一层id
@@ -689,11 +698,14 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                             String id5 = node5.getId();
                             List<PageDesignPicture> stList = pageDesignPictureService.queryByDirectoryId(id5);
                             if (stList != null && !stList.isEmpty()) {
-                                List<String> modulePictureBase64List = new ArrayList<>();
+                                List<FunctionModule> functionModuleList = new ArrayList<>();
                                 for (PageDesignPicture pageDesignPicture : stList) {
-                                    modulePictureBase64List.add(pageDesignPicture.getPicture_base64());
+                                    FunctionModule functionModule = new FunctionModule(null,name4 + " "+ node5.getName(),null);
+                                    functionModule.setMainPictureBase64(pageDesignPicture.getPicture_base64());
+                                    functionModuleList.add(functionModule);
                                 }
-                                functionModule4.setModulePictureBase64List(modulePictureBase64List);
+                                functionModule4.setModulePictureBase64List(functionModuleList);
+                                functionModule4.setModulePictureName(name3+name4);
                             }
                         }
                     }
@@ -726,38 +738,73 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                 String name3 = node3.getName();
                 FunctionModule functionModule = new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1), name3, "");
 
+                List<FunctionModule> functionModule4List = new ArrayList<>();
+
                 // 查询图片
-                String mainPictureBase64 = ""; // 总图-图片Base64编码
-                List<String> modulePictureBase64List = new ArrayList<>(); // 子图集合
-                if ("用例分析".equals(name3)) {
-                    //     有多个子节点-对应多张图片，查询用子节点id去查询
-                    String type = "usecase"; // 图片类型
-                    queryModulePictureBase64List(node3, type, modulePictureBase64List); // 查询子图集合
-                } else if ("流程分析".equals(name3)) {
-                    //     总图-查询使用场景id查询，有多个子节点-对应多张图片，查询用子节点id去查询
-                    String type = "flow";
-                    // 查询总图
-                    mainPictureBase64 = queryMainPictureBase64(scene_id, type, mainPictureBase64);
-                    // 查询子图
-                    queryModulePictureBase64List(node3, type, modulePictureBase64List); // 查询子图集合
-                } else if ("功能分析".equals(name3)) {
+                String mainPictureBase64 = "";
+                functionModule.setMainPictureBase64(mainPictureBase64);// 总图-图片Base64编码
+                List<FunctionModule> modulePictureBase64List = new ArrayList<>(); // 子图集合
+                if ("功能分析".equals(name3)) {
                     // 1个总图 查询用场景ID去查询
                     String type = "function";
                     // 查询总图
                     mainPictureBase64 = queryMainPictureBase64(scene_id, type, mainPictureBase64);
-                } else if ("数据流分析".equals(name3)) {
+                    functionModule.setMainPictureBase64(mainPictureBase64);
+                    functionModule.setModulePictureBase64List(modulePictureBase64List);
+                    functionModule.setModulePictureName("功能图 "+sceneRepository.findById(scene_id).get().getName());
+                }
+                if ("数据流分析".equals(name3)) {
                     // 1个总图 查询用场景ID去查询
-                    String type = "dataFlow";
+                    String type = "dataflow";
                     // 查询总图
                     mainPictureBase64 = queryMainPictureBase64(scene_id, type, mainPictureBase64);
+                    functionModule.setMainPictureBase64(mainPictureBase64);
+                    functionModule.setModulePictureBase64List(modulePictureBase64List);
+                    functionModule.setModulePictureName("数据流图 "+sceneRepository.findById(scene_id).get().getName());
                 }
-                functionModule.setMainPictureBase64(mainPictureBase64);
-                functionModule.setModulePictureBase64List(modulePictureBase64List);
-                modules.add(functionModule);
+                if (functionModule.getMainPictureBase64().isEmpty()) functionModule.setHasChildren(false);
+
+                if ("用例分析".equals(name3)) {
+                    List<Node> node4List = node3.getChildren();
+                    if (node4List != null && !node4List.isEmpty()) functionModule.setHasChildren(true);
+                    for (int k = 0; k < node4List.size(); k++) {
+                        Node node4 = node4List.get(k);
+                        String name4 = node4.getName();
+                        FunctionModule functionModule4 = new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1) + "." + (k + 1), name4, "");
+
+                        // 有多个子节点-对应多张图片，查询用子节点id去查询
+                        String type = "usecase"; // 图片类型
+                        List<FunctionModule> modulePictureBase64List4 = new ArrayList<>();
+                        queryModulePictureBase64ListUseCase(node4, type, modulePictureBase64List4); // 查询子图集合
+
+                        functionModule4.setModulePictureBase64List(modulePictureBase64List4);
+                        functionModule4List.add(functionModule4);
+                    }
+                }
+
+
+                if ("操作流分析".equals(name3)) {
+                    List<Node> node4List = node3.getChildren();
+                    if (node4List != null && !node4List.isEmpty()) functionModule.setHasChildren(true);
+                    for (int k = 0; k < node4List.size(); k++) {
+                        Node node4 = node4List.get(k);
+                        String name4 = node4.getName();
+                        List<FunctionModule> modulePictureBase64List4 = new ArrayList<>();
+                        FunctionModule functionModule4 = new FunctionModule(TitleNumberStr + (i + 1) + "." + (j + 1) + "." + (k + 1), name4, "");
+
+                        // 有多个子节点-对应多张图片，查询用子节点id去查询
+                        String type = "flow"; // 图片类型
+                        queryModulePictureBase64ListUseCase(node4, type, modulePictureBase64List4); // 查询子图集合
+
+                        functionModule4.setModulePictureBase64List(modulePictureBase64List4);
+                        functionModule4List.add(functionModule4);
+                    }
+                }
 
                 if ("时序交互分析".equals(name3)) {
                     // 获取4级标题
                     List<Node> node4List = node3.getChildren();
+                    if (node4List != null && !node4List.isEmpty()) functionModule.setHasChildren(true);
                     for (int k = 0; k < node4List.size(); k++) {
                         Node node4 = node4List.get(k);
                         String name4 = node4.getName();
@@ -765,17 +812,19 @@ public class GenerateDocServiceImpl implements GenerateDocService {
 
                         // 查询图片
                         // 有多个子节点-对应多张图片，查询用子节点id去查询
-                        List<String> modulePictureBase64List4 = new ArrayList<>(); // 子图集合
+                        List<FunctionModule> modulePictureBase64List4 = new ArrayList<>(); // 子图集合
                         String type = "timeInteractive";
                         // 查询子图
                         queryModulePictureBase64List(node4, type, modulePictureBase64List4); // 查询子图集合
 
                         // 添加到集合里面
                         functionModule4.setModulePictureBase64List(modulePictureBase64List4);
-                        modules.add(functionModule4);
+                        functionModule4List.add(functionModule4);
                     }
                 }
 
+                modules.add(functionModule);
+                if (!functionModule4List.isEmpty()) modules.addAll(functionModule4List);
             }
         }
         return modules;
@@ -792,15 +841,35 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     }
 
     // 查询子图集合
-    private void queryModulePictureBase64List(Node node3, String type, List<String> modulePictureBase64List) {
+    private void queryModulePictureBase64List(Node node3, String type, List<FunctionModule> modulePictureBase64List) {
         List<Node> node4List = node3.getChildren();
         for (Node node : node4List) {
             String id = node.getId();
             Restful restful = analysisDesignPictureService.queryByItermId(id, type);
             Object data = restful.getData();
             if (data != null) {
-                modulePictureBase64List.add((String) data);
+                FunctionModule functionModule = new FunctionModule(null,node.getName(),null);
+                functionModule.setMainPictureBase64((String) data);
+                if (type.equals("timeInteractive")) functionModule.setModulePictureName("时序交互图 "+node.getName());
+                modulePictureBase64List.add(functionModule);
             }
+        }
+    }
+
+    // 用例图查询子图集合
+    private void queryModulePictureBase64ListUseCase(Node node4, String type, List<FunctionModule> modulePictureBase64List) {
+        String id = node4.getId();
+        Restful restful = analysisDesignPictureService.queryByItermId(id, type);
+        Object data = restful.getData();
+        if (data != null) {
+            FunctionModule functionModule = new FunctionModule(null,node4.getName(),null);
+            functionModule.setMainPictureBase64((String) data);
+            if (type.equals("usecase")){
+                functionModule.setModulePictureName("用例图 "+node4.getName());
+            }else if (type.equals("flow")){
+                functionModule.setModulePictureName("操作流程图 "+node4.getName());
+            }
+            modulePictureBase64List.add(functionModule);
         }
     }
 
@@ -897,8 +966,8 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             run.addPicture(new ByteArrayInputStream(imageData),
                     pictureType,
                     filename,
-                    Units.toEMU(500),  // 宽度
-                    Units.toEMU(350)); // 高度
+                    Units.toEMU(400),  // 宽度
+                    Units.toEMU(200)); // 高度
 
             // 添加图片标题
             XWPFParagraph captionParagraph = document.createParagraph();
