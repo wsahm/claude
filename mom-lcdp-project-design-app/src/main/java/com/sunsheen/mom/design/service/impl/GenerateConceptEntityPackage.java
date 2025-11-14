@@ -29,7 +29,7 @@ public class GenerateConceptEntityPackage {
     @Autowired
     private BusinessObjectRelationService businessObjectRelationService;
     // 实体数据结构
-    private static class Entity {
+    public static class Entity {
         private int id;
         private String name;        // 实体名
         private String umlEntityId; // UML 实体的xmi:id（预生成）
