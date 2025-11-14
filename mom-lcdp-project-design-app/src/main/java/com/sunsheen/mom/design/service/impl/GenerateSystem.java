@@ -1,8 +1,10 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.design.pojo.entity.BusinessObject;
 import com.sunsheen.mom.design.pojo.entity.Role;
 import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
 import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
+import com.sunsheen.mom.design.service.BusinessObjectService;
 import com.sunsheen.mom.design.service.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Component
 public class GenerateSystem {
@@ -21,6 +24,9 @@ public class GenerateSystem {
 
     @Autowired
     private RoleService roleService;
+
+    @Autowired
+    private BusinessObjectService businessObjectService;
 
     // 生成ID的辅助方法
     private String generateId() {
@@ -79,7 +85,7 @@ public class GenerateSystem {
 
         return xmlBuilder.toString();
     }
-
+    String entityLifelineId = "_Lifeline_Entity_" + generateId();
     // 生成系统交互Profile定义
     public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId) {
         systemUsers.clear();
@@ -137,13 +143,17 @@ public class GenerateSystem {
         systemInteractionObjects.add(uiPageProfileId);
 
         // 4. 生成实体对象Profile
-        String entityLifelineId = "_Lifeline_Entity_" + generateId();
+        List<BusinessObject> objects = businessObjectService.findByProjectId(projectId);
+        List<GenerateConceptEntityPackage.Entity> entities = objects.stream().map(entity -> new GenerateConceptEntityPackage.Entity(entity.getId(), entity.getName())).collect(Collectors.toList());
         String entityProfileId = "_Profile_Entity_" + generateId();
         xmlBuilder.append("  <SystemInteractObject:EntityObject xmi:id=\"").append(entityProfileId).append("\" ");
         xmlBuilder.append("name=\"").append(tbObjectName).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" "); // 修复：使用正确的entity lifeline ID
+        xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
-        xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
+
+        xmlBuilder.append("associatedEntity=\"").append(entities.get(0).getUmlEntityId()).append("\"/>\n");
+
+        //xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
         systemInteractionObjects.add(entityProfileId);
 
         // 5. 生成中台服务Profile
@@ -477,7 +487,7 @@ public class GenerateSystem {
         xmlBuilder.append(String.join(" ", backendInfo.coveredBy)).append("\"/>\n");
 
         // 5. 实体对象Lifeline
-        String entityLifelineId = "_Lifeline_Entity_" + generateId();
+        //String entityLifelineId = "_Lifeline_Entity_" + generateId();
         LifelineInfo entityInfo = new LifelineInfo(entityLifelineId, tbObjectName + "-实体", "entity");
         lifelines.add(entityInfo);
         xmlBuilder.append("            <lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"").append(entityLifelineId).append("\" ");
