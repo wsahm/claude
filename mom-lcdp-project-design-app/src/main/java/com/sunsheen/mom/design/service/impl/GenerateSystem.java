@@ -117,7 +117,7 @@ public class GenerateSystem {
         if(role != null){
             for (SystemUser user : systemUsers) {
                 if (role.equals(user.getRoleName())){
-                    xmlBuilder.append("associatedSystemUser=\"").append("_SystemUserProfileId_"+user.getUmlActorId()).append("\"/>\n");
+                    xmlBuilder.append("associatedSystemUser=\"").append(user.getUmlActorId()).append("\"/>\n");
                 }
             }
         }else {
