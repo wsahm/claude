@@ -7,14 +7,11 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 
 import com.sunsheen.mom.generate.constants.ProjectConstants;
+
+import java.util.Map;
 
 @ConditionalOnProperty(name = "mom.pm.url")
 @FeignClient(name = ProjectConstants.APP_NAME_PM, url = "${mom.pm.url}")
@@ -81,5 +78,19 @@ public interface PmApi {
 	@GetMapping("pm/definition/{id}/download")
 	@Headers("Accept: application/octet-stream")
 	Resource downloadDefinition(@PathVariable("id") String id);
+
+    /**
+     * 发起流程
+     * @param params
+     * @return
+     */
+    @PostMapping(value = "/pm/instance")
+    PmResponse instance(@RequestBody Map<String, Object> params);
+
+    /**
+     * 获取任务节点表单地址
+     */
+    @GetMapping("/workflow/task/{taskId}/real-url")
+    PmResponse exec(@PathVariable("taskId") String taskId);
 
 }

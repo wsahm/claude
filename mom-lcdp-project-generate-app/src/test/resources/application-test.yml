@@ -18,3 +18,7 @@ logging:
   #  config: classpath:logback-das.xml
   level:
     root: info
+
+mom:
+  pm:
+    url: http://127.0.0.1:8585/das-pm
