@@ -2,21 +2,19 @@ package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.Node;
+import com.sunsheen.mom.design.pojo.dto.role.RoleRelationDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.*;
+import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.poi.util.Units;
-import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
-import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.apache.poi.xwpf.usermodel.XWPFParagraph;
-import org.apache.poi.xwpf.usermodel.XWPFRun;
-import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTDecimalNumber;
-import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPr;
+import org.apache.poi.xwpf.usermodel.*;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,8 +62,26 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     private SystemInteractiveTimeDiagramRepository systemInteractiveTimeDiagramRepository;
     @Resource
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
-    @Autowired
+    @Resource
     private ProjectRepository projectRepository;
+    @Resource
+    private MajorRepository majorRepository;
+    @Resource
+    private FactoryRepository factoryRepository;
+    @Resource
+    private SceneUnitRepository sceneUnitRepository;
+    @Resource
+    private UseCaseDiagramRepository useCaseDiagramRepository;
+    @Resource
+    SystemInteractiveTimeDiagramRepository sitDiagramRepository;
+    @Autowired
+    private DrawioParser drawioParser;
+    @Autowired
+    private ERDiagramRepository eRDiagramRepository;
+    @Autowired
+    private SystemRoleModuleRelationRepository systemRoleModuleRelationRepository;
+    @Autowired
+    private RoleRepository roleRepository;
 
 
     /**
@@ -214,10 +230,10 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         }
 
         createHeading2(document, "2.5. 业务场景梳理");
-        createNormalParagraph(document, "识别并定义\"质量域\"下的核心业务场景。本系统一期将重点实现\"工序检验任务执行\"、\"零件工序生产\"、\"合格证开具\"、\"故障处理\"等核心场景，每个场景对应一个端到端的业务流程。");
+        createNormalParagraph(document, "识别并定义核心业务场景。本系统一期将重点实现"+dataModel.get("scenes")+"等核心场景，每个场景对应一个端到端的业务流程。");
 
         createHeading2(document, "2.6. 场景单元功能映射");
-        createNormalParagraph(document, "将每个\"业务场景\"进一步分解为原子化的\"场景单元\"，并明确其与系统功能的映射关系。例如，\"工序检验任务执行\"场景可分解为\"工序提检\"、\"任务接收\"、\"任务驳回\"、\"判定为常规检验\"等多个场景单元，每个单元对应系统中的一个或多个功能点/模块，是系统详细功能设计的主要输入。");
+        createNormalParagraph(document, "将每个\"业务场景\"进一步分解为原子化的\"场景单元\"，并明确其与系统功能的映射关系。例如，\""+dataModel.get("ModelScene")+"\"场景可分解为"+dataModel.get("ModelSceneUnits")+"等多个场景单元，每个单元对应系统中的一个或多个功能点/模块，是系统详细功能设计的主要输入。");
 
         // 3. 总体设计章节
         createHeading1(document, "3. 总体设计");
@@ -225,7 +241,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         createNormalParagraph(document, "描述系统采用的总体技术架构（如微服务、单体架构）、前后端技术选型（如Vue+Spring Boot）、部署架构（如云原生、本地部署）等。");
 
         createHeading2(document, "3.2. 功能模块划分");
-        createNormalParagraph(document, "列出系统的主要功能模块，如\"检验任务管理\"、\"故障处理流程\"、\"合格证管理\"、\"数据看板\"等，并简要说明各模块的职责。");
+        createNormalParagraph(document, "列出系统的主要功能模块，如"+dataModel.get("UseCaseDiagrams")+"等，并简要说明各模块的职责。");
 
         createHeading2(document, "3.3. 非功能性需求");
         createNormalParagraph(document, "阐述系统的性能、安全性、可用性、可扩展性等非功能性需求，如响应时间、并发用户数、数据加密要求等。");
@@ -250,8 +266,16 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                     // 生成四级标题模块 如 5.4.1.1. 工序检验审批
                     createHeading4(document, module.getModuleCode() + ". " + module.getModuleName());
 
-                    // 生成图片
                     String mainPictureBase64 = module.getMainPictureBase64();
+                    List<FunctionModule> modulePictureBase64List = module.getModulePictureBase64List();
+
+                    if (mainPictureBase64 == null&&modulePictureBase64List==null){
+                        createNormalParagraph(document, "无");
+                    }else {
+                        createNormalParagraph(document, module.getModuleDesc());
+                    }
+
+                    // 生成图片
                     if (mainPictureBase64 != null && !mainPictureBase64.isEmpty()) {
                         // 处理Base64数据（移除可能的data URL前缀）
                         String pureBase64 = extractPureBase64(mainPictureBase64);
@@ -260,8 +284,8 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                         // 添加图片到文档
                         addImageToDocument(document, imageData, module.getModulePictureName());
                     }
+
                     // 添加子图
-                    List<FunctionModule> modulePictureBase64List = module.getModulePictureBase64List();
                     if (modulePictureBase64List != null) {
                         for (FunctionModule functionModule : modulePictureBase64List) {
                             // 处理Base64数据（移除可能的data URL前缀）
@@ -272,14 +296,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                             addImageToDocument(document, imageData, functionModule.getModuleName());
                         }
                     }
-
-                    if (mainPictureBase64 == null&&modulePictureBase64List==null){
-                        createNormalParagraph(document, "无");
-                    }
                 }
-
-                // 模块描述
-                createNormalParagraph(document, module.getModuleDesc());
             }
         }
 //        createHeading2(document, "4.1. 工序检验任务执行模块");
@@ -380,13 +397,32 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             }
         }
 
-        // 6-9章节（简略实现）
+        // 6-9章节
         createHeading1(document, "6. 数据库设计");
-        createHeading2(document, "6.1. 概念模型");
-        createNormalParagraph(document, "描述系统的核心实体（如检验任务、故障单、合格证）及其关系，可使用ER图辅助说明。");
         // 从数据库中获取ER图，并添加到文档中
-        Long erDiagramId = dataModel.containsKey("erDiagramId") ? (Long) dataModel.get("erDiagramId") : 1L;
-        addERDiagramToDocument(document, erDiagramId, "图 6.1 系统ER图");
+        List<FunctionModule> erModules = (List<FunctionModule>) dataModel.get("erDiagram");
+        if (erModules!=null){
+            for (FunctionModule module : erModules){
+                String moduleCode = module.getModuleCode();
+                int count = moduleCode.split("\\.", -1).length - 1;
+                if (count == 1){
+                    createHeading2(document, module.getModuleCode() + ". " + module.getModuleName());
+
+                    List<FunctionModule> modulePictureBase64List = module.getModulePictureBase64List();
+                    if (modulePictureBase64List != null){
+                        modulePictureBase64List.forEach(scene->{
+                            createHeading3(document, scene.getModuleCode() + ". " + scene.getModuleName());
+                            createNormalParagraph(document, scene.getModuleDesc());
+                            String pureBase64 = extractPureBase64(scene.getMainPictureBase64());
+                            // 解码Base64为字节数组
+                            byte[] imageData = Base64.getDecoder().decode(pureBase64);
+
+                            addImageToDocument(document,imageData,scene.getModulePictureName());
+                        });
+                    }
+                }
+            }
+        }
 
         createHeading1(document, "7. 接口设计");
         createHeading2(document, "7.1. 内部接口");
@@ -395,6 +431,8 @@ public class GenerateDocServiceImpl implements GenerateDocService {
         createHeading1(document, "8. 安全设计");
         createHeading2(document, "8.1. 身份认证与授权");
         createNormalParagraph(document, "描述用户登录、角色权限控制、操作审计等功能的设计方案。");
+        List<RoleRelationDto> roleRelationDtos = (List<RoleRelationDto>) dataModel.get("roleRelation");
+        createRoleRelationTable(document,roleRelationDtos,"角色权限设计表");
 
         createHeading1(document, "9. 部署与运维设计");
         createHeading2(document, "9.1. 系统部署架构");
@@ -642,6 +680,40 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             // 添加大标题数据
             dataModel.put("MainTitle",projectRepository.findByMomrcProjectId(projectId).getProjectName());
 
+            // 添加场景列表信息
+            List<Integer> majorIds = majorRepository.findByProjectId(projectId).stream().map(Major::getId).toList();
+            List<String> majorIdStrings = majorIds.stream().map(String::valueOf).toList();
+            List<String> factoriesId = factoryRepository.findByMajorIdIn(majorIdStrings).stream().map(Factory::getId).toList();
+            List<Scene> byFactoryIdIn = sceneRepository.findByFactoryIdIn(factoriesId);
+            List<String> sceneList = byFactoryIdIn.stream().map(Scene::getName).toList();
+            String scenes = String.join("\"、\"", sceneList);
+            scenes = "\""+scenes+"\"";
+            dataModel.put("scenes",scenes);
+
+            // 添加示例场景-场景单元
+            Scene foundScene = null;
+            for (Scene scene : byFactoryIdIn) {
+                List<SceneUnit> sceneUnits = sceneUnitRepository.findBySceneId(scene.getId());
+                if (!sceneUnits.isEmpty()) {
+                    foundScene = scene;
+                    break;
+                }
+            }
+            if (foundScene !=null){
+                dataModel.put("ModelScene",foundScene.getName());
+                List<String> sceneUnitList = sceneUnitRepository.findBySceneId(foundScene.getId()).stream().map(SceneUnit::getName).toList();
+                String sceneUnits = String.join("\"、\"", sceneUnitList);
+                sceneUnits = "\""+sceneUnits+"\"";
+                dataModel.put("ModelSceneUnits",sceneUnits);
+            }
+
+            // 添加所有功能模块
+            List<String> sceneIds = byFactoryIdIn.stream().map(Scene::getId).toList();
+            List<String> list = useCaseDiagramRepository.findBySceneIdIn(sceneIds).stream().map(UseCaseDiagram::getName).toList();
+            String usecaseDiagramString = String.join("\"、\"", list);
+            usecaseDiagramString = "\""+usecaseDiagramString+"\"";
+            dataModel.put("UseCaseDiagrams",usecaseDiagramString);
+
             // 查询2.4章节图片,支持多图
             List<BusinessProcessPicture> businessProcessPictureList = businessProcessPictureRepository.findByProjectId(projectId);
             if (businessProcessPictureList!=null) dataModel.put("image24", businessProcessPictureList);
@@ -667,12 +739,17 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             }
             dataModel.put("newSections", newSections);
 
-            // 添加ER图ID
-            dataModel.put("erDiagramId", 1L);
-
             // 添加功能模块数据（动态生成5.1-5.4章节）
             List<FunctionModule> functionModules = getFunctionModules(projectId);
             dataModel.put("functionModules", functionModules);
+
+            // 添加ER图数据
+            List<FunctionModule> erDataList = generateERData(factoriesId, byFactoryIdIn);
+            dataModel.put("erDiagram", erDataList);
+
+            // 添加角色权限设计数据
+            List<RoleRelationDto>  roleRelationDtos = generateRoleRelation(projectId);
+            dataModel.put("roleRelation",roleRelationDtos);
 
             // 补充基础数据
             dataModel.put("generateTime", LocalDateTime.now());
@@ -687,6 +764,69 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             log.error("构建数据模型失败，项目ID:{}", projectId, e);
             throw new RuntimeException("构建数据模型失败: " + e.getMessage(), e);
         }
+    }
+
+    private List<RoleRelationDto> generateRoleRelation(String projectId) {
+        List<Integer> roleList = roleRepository.findByProjectId(projectId).stream().map(Role::getId).toList();
+        List<Long> roleListToLong = roleList.stream().map(Long::valueOf).toList();
+        List<SystemRoleModuleRelation> systemRoleModuleRelations = systemRoleModuleRelationRepository.findByRoleIdIn(roleListToLong);
+
+        List<RoleRelationDto> roleRelationDtos = new ArrayList<>();
+        systemRoleModuleRelations.forEach(systemRoleModuleRelation -> {
+            RoleRelationDto roleRelationDto = new RoleRelationDto();
+            Role role = roleRepository.findById((int) systemRoleModuleRelation.getRoleId()).orElse(null);
+            UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(systemRoleModuleRelation.getModuleId()).orElse(null);
+            SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(systemRoleModuleRelation.getFunctionId());
+            if (role != null) {
+                roleRelationDto.setName(role.getName());
+            }
+            if (useCaseDiagram != null) {
+                roleRelationDto.setModule(useCaseDiagram.getName());
+            }
+            roleRelationDto.setFunction(systemUseCaseConfirm.getName());
+            roleRelationDtos.add(roleRelationDto);
+        });
+        return roleRelationDtos;
+    }
+
+    private List<FunctionModule> generateERData(List<String> factoriesId,List<Scene> scenes) {
+        String TitleNumberStr = "6.";
+        List<FunctionModule> modules = new ArrayList<>();
+        List<String> businessAreaNames = scenes.stream().map(Scene::getBusinessAreaName).filter(Objects::nonNull).distinct().toList();
+        for (int i = 0; i < businessAreaNames.size(); i++){
+            String businessAreaName = businessAreaNames.get(i);
+            FunctionModule functionModule = new FunctionModule(TitleNumberStr + (i + 1), businessAreaName, null);
+
+            List<Scene> sceneList = sceneRepository.findByBusinessAreaNameAndFactoryIdIn(businessAreaName, factoriesId);
+            List<FunctionModule> erFunctionModules = getERFunctionModules(sceneList,i);
+            functionModule.setModulePictureBase64List(erFunctionModules);
+
+            modules.add(functionModule);
+        }
+        return modules;
+    }
+
+    private List<FunctionModule> getERFunctionModules(List<Scene> scenes,int cnt) {
+        String TitleNumberStr = "6."+(cnt+1)+".";
+        List<FunctionModule> modules = new ArrayList<>();
+        for (int i = 0; i < scenes.size(); i++)  {
+            Scene scene = scenes.get(i);
+            ERDiagram erDiagram = eRDiagramRepository.findBySceneId(scene.getId()).orElse(null);
+            if (erDiagram != null){
+                FunctionModule functionModule = new FunctionModule(TitleNumberStr+(i+1),scene.getName(),null);
+                functionModule.setModulePictureName("数据库设计图 "+scene.getName());
+                functionModule.setMainPictureBase64(erDiagram.getPicture_base64());
+
+                // 生成描述
+                List<String> erDiagramTablesName = erDiagramService.getERDiagramTablesName(erDiagram.getId());
+                String description = String.join("表\"、\"", erDiagramTablesName);
+                description = "\""+description+"表\"";
+                functionModule.setModuleDesc("描述场景的数据库设计方案（如数据实体"+description+"关联业务关系），可使用数据库设计图辅助说明");
+
+                modules.add(functionModule);
+            }
+        }
+        return modules;
     }
 
     /**
@@ -723,7 +863,8 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                         if (stList != null && !stList.isEmpty()) {
                             String pictureBase64 = stList.getFirst().getPicture_base64();
                             functionModule4.setMainPictureBase64(pictureBase64);
-                            functionModule4.setModulePictureName(name4+""+name3);
+                            functionModule4.setModulePictureName(name4+" "+name3);
+                            functionModule4.setModuleDesc("描述"+name3+"页面的视觉布局、组件构成、交互元素及其初始状态。");
                         }
                     } else if ("页面逻辑".equals(name4) || "业务逻辑".equals(name4)) {
                         // 多张图片-绑定的下一层id
@@ -741,6 +882,8 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                                 }
                                 functionModule4.setModulePictureBase64List(functionModuleList);
                                 functionModule4.setModulePictureName(name3+name4);
+                                if ("页面逻辑".equals(name4))  functionModule4.setModuleDesc("描述"+name3+"页面操作触发的前端行为，包括页面跳转、数据校验、状态变更，与后端的数据交互，确保页面操作与系统业务逻辑一致。");
+                                if ("业务逻辑".equals(name4))  functionModule4.setModuleDesc("描述"+name3+"后端数据处理流程、数据流转等，确保系统业务逻辑实现。");
                             }
                         }
                     }
@@ -890,9 +1033,10 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                     functionModule.setModulePictureName("时序交互图 "+node.getName());
 
                     // 设置描述
-                    SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findById(node.getId()).get();
-                    if (systemUseCaseConfirm!=null && systemUseCaseConfirm.getMain()!=null){
-                        functionModule.setModuleDesc(systemUseCaseConfirm.getMain());
+                    SystemInteractiveTimeDiagram systemInteractiveTimeDiagram = sitDiagramRepository.findBySystemUseCaseId(node.getId());
+                    if (systemInteractiveTimeDiagram!=null){
+                        String content = systemInteractiveTimeDiagram.getContent();
+                        functionModule.setModuleDesc(drawioParser.getInteractiveDescriptBySITD(content));
                     }
                 }
                 modulePictureBase64List.add(functionModule);
@@ -1011,7 +1155,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                     pictureType,
                     filename,
                     Units.toEMU(400),  // 宽度
-                    Units.toEMU(200)); // 高度
+                    Units.toEMU(250)); // 高度
 
             // 添加图片标题
             XWPFParagraph captionParagraph = document.createParagraph();
@@ -1075,5 +1219,124 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                 return XWPFDocument.PICTURE_TYPE_PNG;
         }
     }
+
+    /**
+     * 创建角色权限表格
+     */
+    private void createRoleRelationTable(XWPFDocument document, List<RoleRelationDto> roleRelations, String tableName) {
+        if (roleRelations == null || roleRelations.isEmpty()) {
+            createNormalParagraph(document, "未找到角色权限数据");
+            return;
+        }
+
+        // 创建表格标题
+        XWPFParagraph titleParagraph = document.createParagraph();
+        titleParagraph.setAlignment(ParagraphAlignment.CENTER);
+        XWPFRun titleRun = titleParagraph.createRun();
+        titleRun.setText(tableName);
+        titleRun.setBold(true);
+        titleRun.setFontSize(14);
+
+        // 创建表格(4列: 序号, 角色, 模块, 功能)
+        XWPFTable table = document.createTable(roleRelations.size() + 1, 4);
+
+        // 设置表格总宽度
+        CTTblWidth tblWidth = table.getCTTbl().addNewTblPr().addNewTblW();
+        tblWidth.setW(BigInteger.valueOf(9000)); // 设置表格总宽度
+        tblWidth.setType(STTblWidth.DXA);
+
+        // 修复：确保 tblGrid 存在，如果不存在则创建
+        CTTbl ctTbl = table.getCTTbl();
+        CTTblGrid tblGrid = ctTbl.getTblGrid();
+        if (tblGrid == null) {
+            tblGrid = ctTbl.addNewTblGrid();
+        }
+
+        // 设置各列宽度
+        addGridCol(tblGrid, 800);   // 序号列
+        addGridCol(tblGrid, 2000);  // 角色列
+        addGridCol(tblGrid, 2500);  // 模块列
+        addGridCol(tblGrid, 2700);  // 功能列
+
+        // 设置表头
+        XWPFTableRow headerRow = table.getRow(0);
+        headerRow.getCell(0).setText("序号");
+        headerRow.getCell(1).setText("角色");
+        headerRow.getCell(2).setText("模块");
+        headerRow.getCell(3).setText("功能");
+
+        // 设置表头样式
+        for (int i = 0; i < 4; i++) {
+            XWPFTableCell cell = headerRow.getCell(i);
+            cell.getParagraphs().get(0).setAlignment(ParagraphAlignment.CENTER);
+            XWPFRun run = cell.getParagraphs().get(0).createRun();
+            run.setBold(true);
+
+            // 设置单元格宽度
+            setCellWidth(cell, getColumnWidth(i));
+        }
+
+        // 填充数据
+        for (int i = 0; i < roleRelations.size(); i++) {
+            RoleRelationDto dto = roleRelations.get(i);
+            XWPFTableRow row = table.getRow(i + 1);
+
+            // 序号
+            row.getCell(0).setText(String.valueOf(i + 1));
+            // 角色
+            row.getCell(1).setText(dto.getName() != null ? dto.getName() : "");
+            // 模块
+            row.getCell(2).setText(dto.getModule() != null ? dto.getModule() : "");
+            // 功能
+            row.getCell(3).setText(dto.getFunction() != null ? dto.getFunction() : "");
+
+            // 设置数据行单元格宽度和居中对齐
+            for (int j = 0; j < 4; j++) {
+                XWPFTableCell cell = row.getCell(j);
+                setCellWidth(cell, getColumnWidth(j));
+                cell.getParagraphs().get(0).setAlignment(ParagraphAlignment.CENTER);
+            }
+        }
+    }
+
+    /**
+     * 添加网格列
+     */
+    private void addGridCol(CTTblGrid tblGrid, int width) {
+        CTTblGridCol gridCol = tblGrid.addNewGridCol();
+        gridCol.setW(BigInteger.valueOf(width));
+    }
+
+    /**
+     * 获取指定列的宽度
+     */
+    private int getColumnWidth(int columnIndex) {
+        switch (columnIndex) {
+            case 0: return 800;   // 序号列
+            case 1: return 2000;  // 角色列
+            case 2: return 2500;  // 模块列
+            case 3: return 2700;  // 功能列
+            default: return 2000; // 默认宽度
+        }
+    }
+
+    /**
+     * 设置单元格宽度
+     */
+    private void setCellWidth(XWPFTableCell cell, int width) {
+        CTTcPr tcpr = cell.getCTTc().getTcPr();
+        if (tcpr == null) {
+            tcpr = cell.getCTTc().addNewTcPr();
+        }
+        CTTblWidth cellWidth = tcpr.getTcW();
+        if (cellWidth == null) {
+            cellWidth = tcpr.addNewTcW();
+        }
+        cellWidth.setW(BigInteger.valueOf(width));
+        cellWidth.setType(STTblWidth.DXA);
+    }
+
+
+
 }
 

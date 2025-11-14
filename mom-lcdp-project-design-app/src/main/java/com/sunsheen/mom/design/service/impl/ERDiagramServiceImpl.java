@@ -1,6 +1,9 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.pojo.dto.ErDiagram.*;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
@@ -342,6 +345,38 @@ public class ERDiagramServiceImpl implements ERDiagramService {
             }
         }
         return sqlBuilder.toString();
+    }
+
+    @Override
+    public List<String> getERDiagramTablesName(Long Id) {
+        ERDiagram erDiagram = erDiagramRepository.findById(Id).orElse(null);
+        if (erDiagram != null){
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode rootNode = null;
+            try {
+                rootNode = mapper.readTree(erDiagram.getContent());
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
+
+            JsonNode tablesNode = rootNode.get("tables");
+            if (tablesNode == null || !tablesNode.isArray()) {
+                return new ArrayList<>(); // 没有 tables 字段或不是数组，返回空列表
+            }
+
+            List<String> tableNames = new ArrayList<>();
+            Iterator<JsonNode> elements = tablesNode.elements();
+            while (elements.hasNext()) {
+                JsonNode table = elements.next();
+                JsonNode nameNode = table.get("name");
+                if (nameNode != null && nameNode.isTextual()) {
+                    tableNames.add(nameNode.asText());
+                }
+            }
+
+            return tableNames;
+        }
+        return List.of();
     }
 
 }

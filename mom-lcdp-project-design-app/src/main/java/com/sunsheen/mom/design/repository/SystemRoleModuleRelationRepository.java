@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -20,4 +21,6 @@ public interface SystemRoleModuleRelationRepository extends JpaRepository<System
     int deleteByRoleId(Integer roleId); // 在调用处开启事务（@Transactional）
 
     List<SystemRoleModuleRelation> findByRoleIdAndModuleId(long roleId, String moduleId);
+
+    List<SystemRoleModuleRelation> findByRoleIdIn(Collection<Long> roleIds);
 }
