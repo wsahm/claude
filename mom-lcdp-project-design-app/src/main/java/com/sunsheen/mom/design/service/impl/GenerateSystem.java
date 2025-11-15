@@ -151,7 +151,7 @@ public class GenerateSystem {
         xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
 
-        xmlBuilder.append("associatedEntity=\"").append(entities.get(0).getUmlEntityId()).append("\"/>\n");
+        xmlBuilder.append("associatedEntity=\"").append(escapeXml(entities.get(0).getProfileId())).append("\"/>\n");
 
         //xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
         systemInteractionObjects.add(entityProfileId);
@@ -194,6 +194,21 @@ public class GenerateSystem {
         xmlBuilder.append("relatedModule=\"\" belongedScenario=\"\"/>\n");
 
         return xmlBuilder.toString();
+    }
+
+    /**
+     * XML特殊字符转义（避免生成非法XML）
+     * 处理：& < > " ' 五种特殊字符
+     */
+    private String escapeXml(String content) {
+        if (content == null || content.isEmpty()) {
+            return "";
+        }
+        return content.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
     }
 
     // 生成组合片段Profile
