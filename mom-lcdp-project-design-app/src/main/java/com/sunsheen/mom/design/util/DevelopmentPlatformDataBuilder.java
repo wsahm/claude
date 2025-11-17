@@ -35,9 +35,10 @@ public class DevelopmentPlatformDataBuilder {
     private final ERDiagramRepository erDiagramRepository;
     private final Configuration freemarkerConfig;
     private final ObjectMapper objectMapper;
+    private final BusinessProcessDiagramRepository businessProcessDiagramRepository;
 
     @Autowired
-    public DevelopmentPlatformDataBuilder(MajorRepository majorRepository, FactoryRepository factoryRepository, SceneRepository sceneRepository, UseCaseDiagramRepository useCaseDiagramRepository, PageDesignViewRepository pageDesignViewRepository, PageDesignPLRepository pageDesignPLRepository, PageDesignSARepository pageDesignSARepository, DrawioParser drawioParser, DataFlowDiagramRepository dataFlowDiagramRepository, ERDiagramRepository erDiagramRepository, Configuration freemarkerConfig, ObjectMapper objectMapper) {
+    public DevelopmentPlatformDataBuilder(MajorRepository majorRepository, FactoryRepository factoryRepository, SceneRepository sceneRepository, UseCaseDiagramRepository useCaseDiagramRepository, PageDesignViewRepository pageDesignViewRepository, PageDesignPLRepository pageDesignPLRepository, PageDesignSARepository pageDesignSARepository, DrawioParser drawioParser, DataFlowDiagramRepository dataFlowDiagramRepository, ERDiagramRepository erDiagramRepository, Configuration freemarkerConfig, ObjectMapper objectMapper, BusinessProcessDiagramRepository businessProcessDiagramRepository) {
         this.majorRepository = majorRepository;
         this.factoryRepository = factoryRepository;
         this.sceneRepository = sceneRepository;
@@ -50,6 +51,7 @@ public class DevelopmentPlatformDataBuilder {
         this.erDiagramRepository = erDiagramRepository;
         this.freemarkerConfig = freemarkerConfig;
         this.objectMapper = objectMapper;
+        this.businessProcessDiagramRepository = businessProcessDiagramRepository;
     }
 
     // 构建总体结构
@@ -63,6 +65,13 @@ public class DevelopmentPlatformDataBuilder {
             // 插入工厂数据
             for (Factory factory:factories){
                 designDataDtos.add(new DesignDataDto(Constants.PRO_FACTORY_CODE_PREFIX_PROF+factory.getId(),factory.getName(),Constants.PRO_FACTORY_CODE_PREFIX_PROF,Constants.PROFESSIONAL_CODE_PREFIX_PRO+major.getId().toString()));
+
+                // 插入业务流程图数据
+                BusinessProcessDiagram businessProcessDiagram = businessProcessDiagramRepository.findByFactoryId(factory.getId()).getFirst();
+                if(businessProcessDiagram!=null&&businessProcessDiagram.getProcessDiagram()!=null){
+                    designDataDtos.add(new DesignDataDto(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR+businessProcessDiagram.getId(),businessProcessDiagram.getName(),Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR,Constants.PRO_FACTORY_CODE_PREFIX_PROF+factory.getId()));
+                }
+
                 List<Scene> scenes = sceneRepository.findByFactoryId(factory.getId());
                 // 插入场景数据
                 for (Scene scene : scenes){
@@ -157,6 +166,13 @@ public class DevelopmentPlatformDataBuilder {
                     result.add(new DesignDataOutputDto(designDataDto.getBelong()+Constants.SUFFIX_SCENE_FLOW,jsonStr));
                     designDataDtosRemove.add(designDataDto);
                 }
+            }
+
+            // 构建工厂流程图内容
+            if (designDataDto.getType().equals(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR)){
+                String businessDiagramId = designDataDto.getCode().replace(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR, "");
+                String metaJson = ProgressDiagramConvertUtil.getMetaJson(businessProcessDiagramRepository.findById(businessDiagramId).get().getProcessDiagram(), designDataDto.getCode(), designDataDto.getName());
+                result.add(new DesignDataOutputDto(designDataDto.getCode(),metaJson));
             }
 
             // 构建content的json内容

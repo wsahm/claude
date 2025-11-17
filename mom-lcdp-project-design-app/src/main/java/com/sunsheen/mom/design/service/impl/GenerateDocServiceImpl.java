@@ -1155,7 +1155,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
                     pictureType,
                     filename,
                     Units.toEMU(400),  // 宽度
-                    Units.toEMU(250)); // 高度
+                    Units.toEMU(300)); // 高度
 
             // 添加图片标题
             XWPFParagraph captionParagraph = document.createParagraph();

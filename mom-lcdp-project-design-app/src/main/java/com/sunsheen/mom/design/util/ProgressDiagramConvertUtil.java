@@ -3,8 +3,10 @@ package com.sunsheen.mom.design.util;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.Resource;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.util.*;
 
 public class ProgressDiagramConvertUtil {
@@ -13,6 +15,26 @@ public class ProgressDiagramConvertUtil {
 
     // 定义泳道顺序
     private static final List<String> LANES = Arrays.asList("计划", "生产", "质量", "物流", "资源");
+
+    private static freemarker.template.Configuration getFreemarkerConfig() {
+        return SpringContextHolder.getFreemarkerConfig();
+    }
+
+    public static String getMetaJson(String inputJson,String id,String name){
+        try {
+            Map<String, Object> dataModel = new HashMap<>();
+            dataModel.put("id",id);
+            dataModel.put("name", name);
+            dataModel.put("source", convert(inputJson));
+
+            freemarker.template.Template template = getFreemarkerConfig().getTemplate("/devPlatform/FactoryProcess.ftl");
+            StringWriter writer = new StringWriter();
+            template.process(dataModel, writer);
+            return writer.toString();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     /**
      * 将输入的 JSON 字符串转换为目标格式的 JSON 字符串
@@ -228,18 +250,4 @@ public class ProgressDiagramConvertUtil {
         return edge;
     }
 
-    // 示例用法
-    public static void main(String[] args) throws IOException {
-        // 示例输入 JSON 字符串
-        String inputJson = "{\"nodes\":[{\"type\":\"ActionModel\",\"name\":\"任务1\"},{\"type\":\"ActionModel\",\"name\":\"任务2\"}]}";
-
-        try {
-            String outputJson = convert(inputJson);
-            System.out.println("Conversion completed.");
-            System.out.println("Output JSON:");
-            System.out.println(outputJson);
-        } catch (IOException e) {
-            System.err.println("Conversion failed: " + e.getMessage());
-        }
-    }
 }
