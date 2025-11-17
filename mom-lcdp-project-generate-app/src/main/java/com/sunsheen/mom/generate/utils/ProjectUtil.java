@@ -1177,7 +1177,6 @@ public class ProjectUtil {
 //        OmlMetadata omlMetadata = OmlUtil.readOml("E:\\sx\\code\\mom-workspace\\mom_project_workspace\\demo", "demo-front");
 //        getPageFlowRefs(List.of("PL"), omlMetadata);
 
-        createFromDeviseProjectData("E:\\sx\\code\\mom-workspace\\mom_project_workspace", "test", "E:\\sx\\code\\mom-workspace\\mom_project_workspace\\tmp\\test");
 
     }
 
@@ -1832,12 +1831,13 @@ public class ProjectUtil {
 
     /**
      * 创建工程结构数据
+     *
      * @param rootPath
      * @param projectName
      * @param tmpPath
+     * @param newOldCodeMap
      */
-    public static void createFromDeviseProjectData(String rootPath, String projectName, String tmpPath) {
-        Map<String, String> newOldCodeMap = new HashMap<>();
+    public static void createFromDeviseProjectData(String rootPath, String projectName, String tmpPath, Map<String, String> newOldCodeMap) {
         // 读目录中的工程结构文件
         File projectStructureFile = FileUtil.file(tmpPath, "structure.json");
         if (!projectStructureFile.exists()) {
@@ -1851,8 +1851,9 @@ public class ProjectUtil {
         for (DeviseProjectDataDto reference : references) {
             buildReference(rootPath, projectName, reference, omlMetadata, newOldCodeMap, references, map, tmpPath);
         }
-        // 处理场景的状态图 http://portal.das.sunsheen.cn/hearken_lowcode/project-manager-vue/project/create-from-devise?taskId=e958e0e7-feb2-4101-bcab-56daf134fa62&projectId=491179427&taskId=e958e0e7-feb2-4101-bcab-56daf134fa62
+        // 后置处理
         for (File file : FileUtil.ls(tmpPath)) {
+            // 处理场景的状态图
             if (!file.getName().endsWith(".flow") || file.isDirectory()) {
                 continue;
             }

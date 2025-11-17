@@ -43,7 +43,6 @@ public class JenkinsTest {
 
     @Test
     public void test() {
-        ProjectUtil.createFromDeviseProjectData("E:\\sx\\code\\mom-workspace\\mom_project_workspace", "test", "E:\\sx\\code\\mom-workspace\\mom_project_workspace\\tmp\\test");
 
     }
 }
