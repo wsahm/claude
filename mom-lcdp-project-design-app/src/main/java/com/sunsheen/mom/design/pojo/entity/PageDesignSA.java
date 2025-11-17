@@ -18,7 +18,7 @@ public class PageDesignSA {
     @Column(name = "id", length = 16)
     private String id;
 
-    @Column(name = "content", columnDefinition = "TEXT")
+    @Column(name = "content", columnDefinition = "LONGTEXT")
     private String content;
 
     @Column(name = "name")

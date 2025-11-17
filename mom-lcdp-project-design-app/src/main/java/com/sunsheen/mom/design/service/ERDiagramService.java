@@ -3,6 +3,8 @@ package com.sunsheen.mom.design.service;
 import com.sunsheen.mom.design.pojo.entity.ERDiagram;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public interface ERDiagramService {
 
@@ -20,4 +22,6 @@ public interface ERDiagramService {
     String generateInitErDiagram(String sceneId);
 
     String generateInitViewAreaErDiagram(String viewSceneId);
+
+    List<String> getERDiagramTablesName(Long Id);
 }
