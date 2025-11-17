@@ -244,7 +244,7 @@ public class XmlServiceImpl implements XmlModelService {
                                     if (businessUseCase.getName() != null &&
                                             businessUseCase.getName().equals(useCaseDiagram.getName())) {
                                         systemUseCaseConfirms =
-                                                systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+                                                systemUseCaseConfirmRepository.findByCode(businessUseCase.getCode());
 
                                         if (!derivativeSystemUseCase.isEmpty()) {
                                             for (org.jdom2.Element element : derivativeSystemUseCase) {
@@ -435,8 +435,8 @@ public class XmlServiceImpl implements XmlModelService {
                 for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
                     //用业务用例id去查场景单元id
                     String businessUseCaseId = systemUseCaseConfirm.getBusinessUseCaseId();
-                    Optional<BusinessUseCase> byId = businessUseCaseRepository.findById(businessUseCaseId);
-                    BusinessUseCase businessUseCase = byId.get();
+                    BusinessUseCase businessUseCase = businessUseCaseRepository.findByCode(systemUseCaseConfirm.getCode());
+                    //BusinessUseCase businessUseCase = byId.get();
                     sceneUnitId = businessUseCase.getSceneUnitId();
 
                 }
@@ -624,6 +624,9 @@ public class XmlServiceImpl implements XmlModelService {
                 String id = useCaseDiagram.getId();
                 // 操作流分析对象
                 FlowDiagram byUseCaseDiagramId = flowDiagramRepository.findByUseCaseDiagramId(id);
+                if (byUseCaseDiagramId == null) {
+                    continue;
+                }
                 String content = byUseCaseDiagramId.getContent();
                 // 创建Activity节点
                 String activityId = "_Activity_" + id;
@@ -688,7 +691,7 @@ public class XmlServiceImpl implements XmlModelService {
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
         xmlBuilder.append(s4);
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-            String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId);
+            String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
             xmlBuilder.append(s5);
         }
 
@@ -762,6 +765,9 @@ public class XmlServiceImpl implements XmlModelService {
                 String name = useCaseDiagram.getName();
                 // 操作流分析对象
                 FlowDiagram byUseCaseDiagramId = flowDiagramRepository.findByUseCaseDiagramId(id);
+                if (byUseCaseDiagramId == null) {
+                    continue;
+                }
                 String content = byUseCaseDiagramId.getContent();
                 if (content != null && !content.isEmpty()) {
                     try {
