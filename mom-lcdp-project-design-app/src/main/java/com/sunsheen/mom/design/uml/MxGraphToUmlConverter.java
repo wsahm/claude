@@ -33,10 +33,10 @@ public class MxGraphToUmlConverter {
                     .append("xmi:id=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
                     .append("name=\"重置操作组合片段\" ")
                     .append("interactionOperator=\"seq\">\n");
-
+            String s2 = "_OP_Reset_Success" + s;
             // 创建操作数(operand)
             result.append("  <operand xmi:type=\"uml:InteractionOperand\" ")
-                    .append("xmi:id=\"_OP_Reset_Success\" ")
+                    .append("xmi:id=\"").append(s2).append("\" ")
                     .append("name=\"重置成功\">\n");
 
             // 获取所有消息边

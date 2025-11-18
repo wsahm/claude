@@ -15,7 +15,7 @@ public class SystemInteractionRuleGenerator {
      * @param xmlContent mxGraph XML内容字符串
      * @return 规则标签字符串
      */
-    public static String generateSystemInteractionRules(String xmlContent,String s) {
+    public static String generateSystemInteractionRules(String xmlContent,String s,String t) {
         StringBuilder rules = new StringBuilder();
 
         try {
@@ -55,7 +55,7 @@ public class SystemInteractionRuleGenerator {
                 // 生成规则标签
                 rules.append("<SystemInteractionControl:SystemInteractionOperand ")
                         .append("xmi:id=\"_").append(UUID.randomUUID().toString().replace("-", "")).append("\" ")
-                        .append("base_InteractionOperand=\"").append(edgeId).append("\" ");
+                        .append("base_InteractionOperand=\"").append(t).append("\" ");
 
                 // 添加消息引用（这里简化处理，实际可以根据需要扩展）
                 if (!cellIdToMessageId.isEmpty()) {

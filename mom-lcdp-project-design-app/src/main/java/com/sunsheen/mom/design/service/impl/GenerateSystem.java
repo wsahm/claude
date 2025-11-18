@@ -102,6 +102,7 @@ public class GenerateSystem {
         return xmlBuilder.toString();
     }
     String entityLifelineId = "_Lifeline_Entity_" + generateId();
+    String s5 = null;
     // 生成系统交互Profile定义
     public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId,String sceneId) {
         systemUsers.clear();
@@ -216,6 +217,7 @@ public class GenerateSystem {
         String name = sceneUnit.getName();
         //拼接成这种格式：_SystemModule_AOxxx_ModuleId
         xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + name  + "_ModuleId\" ");
+        xmlBuilder.append("systemInteractionCombinedFragments=\"").append(s5).append("\" ");
         xmlBuilder.append("belongedScenario=\"\"/>\n");
         return xmlBuilder.toString();
     }
@@ -260,7 +262,9 @@ public class GenerateSystem {
             //System.out.println(systemInteractiveTimeDiagrams);
             //生成系统交互操作
             String s = FragmentIdExtractor.extractFragmentIds(mxCells);
-            String maps = SystemInteractionRuleGenerator.generateSystemInteractionRules(content,s);
+            String strings = FragmentIdExtractor.extractInteractionOperandId(mxCells);
+            s5 = FragmentIdExtractor.extractSystemInteractionCombinedFragmentId(mxCells);
+            String maps = SystemInteractionRuleGenerator.generateSystemInteractionRules(content,s,strings);
             xmlBuilder.append(maps);
         }
 

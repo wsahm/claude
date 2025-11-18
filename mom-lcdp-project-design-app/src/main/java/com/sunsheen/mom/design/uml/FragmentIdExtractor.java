@@ -58,6 +58,90 @@ public class FragmentIdExtractor {
             return "";
         }
     }
+    /**
+     * 提取XML中xmi:type="uml:InteractionOperand"元素的xmi:id属性
+     *
+     * @param xmlContent XML内容字符串
+     * @return 第一个匹配元素的xmi:id，如果未找到则返回空字符串
+     */
+    public static String extractInteractionOperandId(String xmlContent) {
+        try {
+            // 包装XML内容以确保有根元素
+            String wrappedXml = "<root>" + xmlContent + "</root>";
+
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
+
+            // 获取所有元素节点
+            NodeList allNodes = document.getElementsByTagName("*");
+
+            // 遍历所有节点查找符合条件的元素
+            for (int i = 0; i < allNodes.getLength(); i++) {
+                Node node = allNodes.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+                    String xmiType = element.getAttribute("xmi:type");
+
+                    // 检查是否为uml:InteractionOperand类型
+                    if ("uml:InteractionOperand".equals(xmiType)) {
+                        String id = element.getAttribute("xmi:id");
+                        if (id != null && !id.isEmpty()) {
+                            return id;
+                        }
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return "";
+    }
+
+    /**
+     * 提取XML中SystemInteractionControl:SystemInteractionCombinedFragment元素的xmi:id属性
+     *
+     * @param xmlContent XML内容字符串
+     * @return 第一个匹配元素的xmi:id，如果未找到则返回空字符串
+     */
+    public static String extractSystemInteractionCombinedFragmentId(String xmlContent) {
+        try {
+            // 包装XML内容以确保有根元素
+            String wrappedXml = "<root>" + xmlContent + "</root>";
+
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
+
+            // 获取所有元素节点
+            NodeList allNodes = document.getElementsByTagName("*");
+
+            // 遍历所有节点查找符合条件的元素
+            for (int i = 0; i < allNodes.getLength(); i++) {
+                Node node = allNodes.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+
+                    // 检查节点名称是否为SystemInteractionControl:SystemInteractionCombinedFragment
+                    if ("SystemInteractionControl:SystemInteractionCombinedFragment".equals(node.getNodeName())) {
+                        String id = element.getAttribute("xmi:id");
+                        if (id != null && !id.isEmpty()) {
+                            return id;
+                        }
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return "";
+    }
 
 
     // 使用示例
