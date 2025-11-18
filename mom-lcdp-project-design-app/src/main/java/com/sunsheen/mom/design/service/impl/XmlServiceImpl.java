@@ -356,7 +356,7 @@ public class XmlServiceImpl implements XmlModelService {
         String s3 = generateConceptEntityPackage.generateConceptEntityPackage(sceneId);
         xmlBuilder.append(s3);
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-            String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId());
+            String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId(),sceneId);
             xmlBuilder.append(s);
         }
 

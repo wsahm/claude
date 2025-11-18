@@ -22,6 +22,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static com.sunsheen.mom.design.uml.MxGraphToUmlConverter.s1;
+
 @Component
 public class GenerateSystem {
 
@@ -55,7 +57,7 @@ public class GenerateSystem {
     private List<SystemUser> systemUsers = new ArrayList<>();
     // 生成系统交互图（UML Package）
     String interactionId = "_SystemInteraction_" + generateId();
-    public String generateSystemInteractionPackage(String confirmUseCaseId) {
+    public String generateSystemInteractionPackage(String confirmUseCaseId,String sceneId) {
         // 1. 获取系统用例确认信息
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
@@ -95,9 +97,34 @@ public class GenerateSystem {
 
         // 8. 生成执行规约（对应完整的系统交互流程）
         //generateExecutionSpecifications(xmlBuilder, lifelineInfos);
-
+//查询数据
+        //根据场景id查询场景单元
+        List<SceneUnit> sceneUnits = sceneUnitRepository.findBySceneId(sceneId);
+        //场景单元的id集合
+        List<String> sceneUnitIds = sceneUnits.stream().map(SceneUnit::getId).collect(Collectors.toList());
+        //根据场景单元查询business_use_case的code
+        List<BusinessUseCase> bySceneUnitIdIn = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIds);
+        //根据code去查询system_use_case_confirm
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
+        //根据systemUseCaseConfirms的ID去查询system_interactive_time_diagram
+        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+            String systemUseCaseId = systemUseCaseConfirm.getId();
+            SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
+            if (systemInteractiveTimeDiagrams == null) {
+                continue;
+            }
+            String content = systemInteractiveTimeDiagrams.getContent();
+            //系统交互组合片段
+            String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
+            xmlBuilder.append(mxCells);
+        }
         xmlBuilder.append("        </packagedElement>\n");
         xmlBuilder.append("      </packagedElement>\n");
+        // 添加Profile部分 - 修正：添加缺失的空格和引号
+        xmlBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
+                .append("xmi:id=\"").append(generateId()).append("\" ")
+                .append("base_CombinedFragment=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
+                .append("systemInteractOperand=\"_OP_Reset_Success\"/>\n"); // 修正：添加缺失的空格
 
         return xmlBuilder.toString();
     }
@@ -258,7 +285,7 @@ public class GenerateSystem {
             String content = systemInteractiveTimeDiagrams.getContent();
             //系统交互组合片段
             String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
-            xmlBuilder.append(mxCells);
+            //xmlBuilder.append(mxCells);
             //System.out.println(systemInteractiveTimeDiagrams);
             //生成系统交互操作
             String s = FragmentIdExtractor.extractFragmentIds(mxCells);

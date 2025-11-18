@@ -12,7 +12,8 @@ import org.xml.sax.InputSource;
  * 将mxGraph XML数据转换为UML CombinedFragment标签结构
  */
 public class MxGraphToUmlConverter {
-
+    static String s = generateId();
+    public static String s1 = "_CF_Reset_Operation"+ s;
     /**
      * 转换mxGraph XML为UML CombinedFragment标签
      * @param xmlContent mxGraph XML内容
@@ -26,8 +27,7 @@ public class MxGraphToUmlConverter {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document document = builder.parse(new InputSource(new StringReader(xmlContent)));
-            String s = generateId();
-            String s1 = "_CF_Reset_Operation"+ s;
+
             // 构建基础CombinedFragment结构 - 修正：添加缺失的">"
             result.append("<fragment xmi:type=\"uml:CombinedFragment\" ")
                     .append("xmi:id=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
@@ -81,11 +81,7 @@ public class MxGraphToUmlConverter {
             result.append("  </operand>\n");
             result.append("</fragment>\n\n");
 
-            // 添加Profile部分 - 修正：添加缺失的空格和引号
-            result.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
-                    .append("xmi:id=\"").append(generateId()).append("\" ")
-                    .append("base_CombinedFragment=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
-                    .append("systemInteractOperand=\"_OP_Reset_Success\"/>\n"); // 修正：添加缺失的空格
+
 
         } catch (Exception e) {
             e.printStackTrace();
