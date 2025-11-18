@@ -120,11 +120,7 @@ public class GenerateSystem {
         }
         xmlBuilder.append("        </packagedElement>\n");
         xmlBuilder.append("      </packagedElement>\n");
-        // 添加Profile部分 - 修正：添加缺失的空格和引号
-        xmlBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
-                .append("xmi:id=\"").append(generateId()).append("\" ")
-                .append("base_CombinedFragment=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
-                .append("systemInteractOperand=\"_OP_Reset_Success\"/>\n"); // 修正：添加缺失的空格
+
 
         return xmlBuilder.toString();
     }
@@ -293,6 +289,12 @@ public class GenerateSystem {
             s5 = FragmentIdExtractor.extractSystemInteractionCombinedFragmentId(mxCells);
             String maps = SystemInteractionRuleGenerator.generateSystemInteractionRules(content,s,strings);
             xmlBuilder.append(maps);
+            String s2 = FragmentIdExtractor.extractXmiIds(maps);
+            // 添加Profile部分 - 修正：添加缺失的空格和引号
+            xmlBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
+                    .append("xmi:id=\"").append(generateId()).append("\" ")
+                    .append("base_CombinedFragment=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
+                    .append("systemInteractOperand=\"").append(s2).append("\" />\n"); // 修正：添加缺失的空格
         }
 
 

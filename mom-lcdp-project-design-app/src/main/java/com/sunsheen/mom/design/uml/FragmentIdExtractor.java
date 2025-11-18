@@ -4,6 +4,9 @@ import org.w3c.dom.*;
 import javax.xml.parsers.*;
 import java.io.StringReader;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.xml.sax.InputSource;
 
 /**
@@ -58,6 +61,27 @@ public class FragmentIdExtractor {
             return "";
         }
     }
+
+    /**
+     * 从给定的XML内容中提取所有xmi:id属性值并用空格拼接
+     *
+     * @param xmlContent XML内容字符串
+     * @return 用空格拼接的所有xmi:id值
+     */
+    public static String extractXmiIds(String xmlContent) {
+        // 使用正则表达式匹配所有xmi:id属性
+        Pattern pattern = Pattern.compile("xmi:id=\"([^\"]+)\"");
+        Matcher matcher = pattern.matcher(xmlContent);
+
+        List<String> xmiIds = new ArrayList<>();
+        while (matcher.find()) {
+            xmiIds.add(matcher.group(1));
+        }
+
+        // 用空格连接所有ID
+        return String.join(" ", xmiIds);
+    }
+
     /**
      * 提取XML中xmi:type="uml:InteractionOperand"元素的xmi:id属性
      *
