@@ -14,6 +14,7 @@ public class Connection {
     private String id;
     private String sourceId;
     private String targetId;
+    private String value;
     private Integer targetPointX;
     private Integer targetPointY;
     private String style = "rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;";

@@ -1,5 +1,6 @@
 <mxCell id="${connection.id}"
         style="${connection.style}"
+        value="${connection.value!""}"
         parent="1"
         source="${connection.sourceId}"
         target="${connection.targetId}" edge="1">

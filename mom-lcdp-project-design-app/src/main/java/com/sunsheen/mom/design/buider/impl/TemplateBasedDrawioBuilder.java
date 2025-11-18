@@ -72,6 +72,15 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
     }
 
     @Override
+    public DrawioBuilder addConnectionWithValue(String id, String sourceId, String targetId, String value) {
+        Connection connection = new Connection(id, sourceId, targetId);
+        connection.setStyle("rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;");
+        connection.setValue(value);
+        document.addConnection(connection);
+        return this;
+    }
+
+    @Override
     public DrawioBuilder addConnection(String id, String sourceId, String targetId, String style) {
         Connection connection = new Connection(id, sourceId, targetId);
         connection.setStyle(style);
@@ -88,7 +97,7 @@ public class TemplateBasedDrawioBuilder implements DrawioBuilder {
 
     @Override
     public DrawioBuilder addConnection(String id, String sourceId, String targetId, Integer targetPointX, Integer targetPointY, String style) {
-        Connection connection = new Connection(id, sourceId, targetId,targetPointX,targetPointY,style);
+        Connection connection = new Connection(id, sourceId, targetId,null,targetPointX,targetPointY,style);
         document.addConnection(connection);
         return this;
     }
