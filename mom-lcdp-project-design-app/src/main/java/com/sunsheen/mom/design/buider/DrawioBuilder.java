@@ -14,6 +14,8 @@ public interface DrawioBuilder {
 
     // 添加连接
     DrawioBuilder addConnection(String id, String sourceId, String targetId);
+    // 添加连接，带值
+    DrawioBuilder addConnectionWithValue(String id, String sourceId, String targetId,String value);
     // 添加连接，带自定义样式
     DrawioBuilder addConnection(String id, String sourceId, String targetId, String style);
     // 添加连接，带自定义样式，带targetPoint

@@ -105,7 +105,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         if (useCaseDiagram1!=null){
             useCaseDiagram1.setDiagramContent(xml);
             UseCaseDiagram save = useCaseDiagramRepository.save(useCaseDiagram1);
-            // 删除流程图，保持同步
+            // 发布事件，删除流程图，保持同步
             useCaseDiagramUpdateEventPublisher.onUseCaseDiagramUpdate(useCaseDiagramCreateDto.getSceneId(),useCaseDiagramCreateDto.getUseCaseDiagramId());
             UseCaseDiagramVo useCaseDiagramVo = new UseCaseDiagramVo(save.getId(), save.getDiagramContent());
             return Restful.builder().data(useCaseDiagramVo).build();
@@ -133,8 +133,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                 int index = sceneUnitList.indexOf(su);
                 String id = DrawioConstants.SYSTEM_USE_CASE + su.getId();
                 int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                drawioBuilder.addUseCase(id, su.getName(), DrawioConstants.SECOND_COLUMN_X, yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
-                        .addConnection(generateId(),DrawioConstants.BUSINESS_USE_CASE+su.getId(),id);
+                drawioBuilder.addUseCase(id, DrawioConstants.SYSTEM_USECASE_NAME_PREFIX+su.getName(), DrawioConstants.SECOND_COLUMN_X, yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
+                        .addConnectionWithValue(generateId(),DrawioConstants.BUSINESS_USE_CASE+su.getId(),id,DrawioConstants.EDGE_SPLIT_2);
             });
         }else {
             List<String> bussinessUseCaseIdList = businessUseCaseList.stream().map(BusinessUseCase::getId).toList();
@@ -145,8 +145,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                     int index = businessUseCaseList.indexOf(bu);
                     String id = DrawioConstants.SYSTEM_USE_CASE + bu.getId();
                     int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                    drawioBuilder.addUseCase(id, bu.getName(), DrawioConstants.SECOND_COLUMN_X, yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
-                            .addConnection(generateId(),DrawioConstants.BUSINESS_USE_CASE+bu.getId(),id);
+                    drawioBuilder.addUseCase(id, DrawioConstants.SYSTEM_USECASE_NAME_PREFIX+bu.getName(), DrawioConstants.SECOND_COLUMN_X, yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
+                            .addConnectionWithValue(generateId(),DrawioConstants.BUSINESS_USE_CASE+bu.getId(),id,DrawioConstants.EDGE_SPLIT_2);
                 });
             }else {
                 // 有对应系统用例数据
@@ -154,8 +154,8 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                     int index = systemUseCaseList.indexOf(systemUseCase);
                     String id = DrawioConstants.SYSTEM_USE_CASE+ systemUseCase.getId();
                     int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                    drawioBuilder.addUseCase(id,systemUseCase.getName(),DrawioConstants.SECOND_COLUMN_X,yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
-                            .addConnection(generateId(),DrawioConstants.BUSINESS_USE_CASE+systemUseCase.getBusinessUseCaseId(),id);
+                    drawioBuilder.addUseCase(id,DrawioConstants.SYSTEM_USECASE_NAME_PREFIX+systemUseCase.getName(),DrawioConstants.SECOND_COLUMN_X,yPosition,DrawioConstants.SYSTEM_USE_CASE_TYPE)
+                            .addConnectionWithValue(generateId(),DrawioConstants.BUSINESS_USE_CASE+systemUseCase.getBusinessUseCaseId(),id,DrawioConstants.EDGE_SPLIT_2);
                 });
             }
         }
@@ -185,7 +185,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                 int index = sceneUnitList.indexOf(su);
                 String id = DrawioConstants.BUSINESS_USE_CASE + su.getId();
                 int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
-                drawioBuilder.addUseCase(id, su.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition,DrawioConstants.BUSINESS_USE_CASE_TYPE)
+                drawioBuilder.addUseCase(id, DrawioConstants.BUSINESS_USECASE_NAME_PREFIX+su.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition,DrawioConstants.BUSINESS_USE_CASE_TYPE)
                         .addConnection(generateId(),"Actor_"+su.getUserRole(),id);
             });
             return null;
@@ -197,7 +197,7 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
                         String id = DrawioConstants.BUSINESS_USE_CASE + businessUseCase.getId();
                         int yPosition = DrawioConstants.START_Y + index * (DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING);
                         SceneUnit sceneUnit = sceneUnitList.stream().filter(su -> su.getId().equals(businessUseCase.getSceneUnitId())).findFirst().orElse(null);
-                        drawioBuilder.addUseCase(id, businessUseCase.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition,DrawioConstants.BUSINESS_USE_CASE_TYPE)
+                        drawioBuilder.addUseCase(id, DrawioConstants.BUSINESS_USECASE_NAME_PREFIX+businessUseCase.getName(), DrawioConstants.FIRST_COLUMN_X, yPosition,DrawioConstants.BUSINESS_USE_CASE_TYPE)
                                 .addConnection(generateId(),"Actor_"+sceneUnit.getUserRole(),id);
                         return id;
                     })
