@@ -13,6 +13,7 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.enums.code.ObjectEnums;
 import com.sunsheen.mom.generate.strategy.impl.code.SceneUnitCodeStrategy;
 import com.sunsheen.mom.generate.utils.PathFactory;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -116,6 +117,8 @@ public enum ResourceTypeEnums {
 
     public static String getMetadataPath(ResourceTypeEnums typeEnums, String rootPath, String projectName,
                                          String code, String belong, String ext) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
         switch (typeEnums) {
             case ENTERPRISE:
                 return PathFactory.getProjectOperationViewInfoPath(rootPath, projectName, code);
@@ -124,11 +127,11 @@ public enum ResourceTypeEnums {
             case FACTORY:
                 return PathFactory.getProjectFactoryInfoPath(rootPath, projectName, code);
             case FACTORY_MODEL:
-                return PathFactory.getProjectFactoryModelInfoPath(rootPath, projectName, belong, code);
+                return PathFactory.getProjectFactoryModelInfoPath(workPath, frontName, belong, code);
             case FACTORY_VIEW:
-                return PathFactory.getProjectFactoryViewInfoPath(rootPath, projectName, belong, code);
+                return PathFactory.getProjectFactoryViewInfoPath(workPath, frontName, belong, code);
             case FACTORY_PROCESS:
-                return PathFactory.getProjectFactoryProcessInfoPath(rootPath, projectName, belong, code);
+                return PathFactory.getProjectFactoryProcessInfoPath(workPath, frontName, belong, code);
             case SCENE:
                 return PathFactory.getProjectSceneInfoPath(rootPath, projectName, code);
             case SCENE_UNIT:
