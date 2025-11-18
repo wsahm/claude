@@ -15,4 +15,6 @@ public interface BusinessUseCaseRepository extends JpaRepository<BusinessUseCase
 
     Optional<BusinessUseCase> findById(String id);
     BusinessUseCase findByNameAndSceneUnitId(String name, String sceneUnitId);
+
+    BusinessUseCase findByCode(String code);
 }

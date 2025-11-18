@@ -1180,9 +1180,12 @@ public class ProjectServiceImpl implements ProjectService {
             // 创建工程
             projectName = createFromDevise(taskId, tmpPath, projectId);
             // 创建工程结构数据
-            ProjectUtil.createFromDeviseProjectData(rootPath, projectName, tmpPath);
+            Map<String, String> newOldCodeMap = new HashMap<>();
+            ProjectUtil.createFromDeviseProjectData(rootPath, projectName, tmpPath, newOldCodeMap);
             // 构建oml
             build(projectName, "");
+            // 替换旧的code
+            ProjectUtil.replaceResourceCode(rootPath, projectName, newOldCodeMap);
             // 读取该项目的描述文件
             BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
             return Restful.ok("创建成功", project);
