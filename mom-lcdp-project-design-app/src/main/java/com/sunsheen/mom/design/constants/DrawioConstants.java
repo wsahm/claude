@@ -54,4 +54,7 @@ public class DrawioConstants {
     public static final String EDGE_Interpretation  = "演绎";
     public static final String EDGE_MAPPING         = "映射";
 
+    // 泳道
+    public static final int SWIMMINGLANE_WIDTH = 150;
+
 }

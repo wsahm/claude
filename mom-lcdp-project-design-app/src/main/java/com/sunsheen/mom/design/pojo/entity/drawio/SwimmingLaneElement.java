@@ -12,8 +12,8 @@ public class SwimmingLaneElement {
     private String name;
     private int x;
     private int y;
-    private int width = 80;
-    private int height = 30;
+    private int width = 100;
+    private int height = 40;
     private String style = "rounded=1;whiteSpace=wrap;html=1;";
     private String type = "SwimmingLaneElement";
     public SwimmingLaneElement(String id, String name, int x, int y) {

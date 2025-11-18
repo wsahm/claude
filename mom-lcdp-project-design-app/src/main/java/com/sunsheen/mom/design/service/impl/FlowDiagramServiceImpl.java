@@ -31,9 +31,9 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     private UseCaseDiagramRepository useCaseDiagramRepository;
     @Resource
     private DrawioBuilder drawioBuilder;
-    @Autowired
+    @Resource
     private SceneRepository sceneRepository;
-    @Autowired
+    @Resource
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
 
     @Override
@@ -48,7 +48,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         if (flowDiagramTotal == null){
             Scene scene = sceneRepository.findById(sceneId).orElse(null);
             List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findBySceneId(sceneId);
-            // 角色->用例图Set
+            // 角色->用例图Set  收集场景下所有用例图中的角色
             Set<Actor> actorSet = new HashSet<>();
             for (UseCaseDiagram useCaseDiagram : useCaseDiagramList){
                 List<Actor> actors = drawioParser.getActors(useCaseDiagram.getDiagramContent());
@@ -60,7 +60,22 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
                     List<Actor> actors = drawioParser.getActors(ucd.getDiagramContent());
                     if(actors != null){
                         List<String> names = actors.stream().map(Actor::getName).toList();
-                        if (names.contains(actor.getName())) actor.addDiagrams(ucd.getName());
+
+                        // 如果当前图中的角色可以对应上，将当前图中相关数据添加到 actor 下
+                        if (names.contains(actor.getName())) {
+                            List<Element> derivativeSystemUseCases = drawioParser.getDerivativeSystemUseCase(ucd.getDiagramContent());
+
+                            // 对于每个确认用例，前缀添加用例图名，且如果所属角色对应，添加到角色下
+                            derivativeSystemUseCases.forEach(derivativeSystemUseCase->{
+                                Element parentByLevel = drawioParser.getParentByLevel(derivativeSystemUseCase, ucd.getDiagramContent(), 3);
+                                String belongActorName = parentByLevel.getAttributeValue("value");
+
+                                // 如果所属角色对应待添加数据角色
+                                if (belongActorName.equals(actor.getName())){
+                                    actor.addDiagrams(ucd.getName()+"-"+derivativeSystemUseCase.getAttributeValue("value"));
+                                }
+                            });
+                        }
                     }
                 });
             }
@@ -82,16 +97,16 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         for (int i =0;i<actorList.size();i++){
             Actor actor = actorList.get(i);
             // 构建角色泳道
-            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+actor.getName(),actor.getName(),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i*120),DrawioConstants.SWIMMING_LANE_START_Y);
+            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+actor.getName(),actor.getName(),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i*DrawioConstants.SWIMMINGLANE_WIDTH),DrawioConstants.SWIMMING_LANE_START_Y);
             // 在每个泳道下添加用例图元素
             for (int j = 0;j < actor.getDiagrams().size();j++){
                 String diagrams = actor.getDiagrams().get(j);
-                drawioBuilder.addSwimmingLaneElement(DrawioConstants.SWIMMING_LANE_ELEMENT_ID_PREFIX+diagrams+"_"+i,diagrams,DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i *120)+20,DrawioConstants.SWIMMING_LANE_START_Y+70*(j+1));
+                drawioBuilder.addSwimmingLaneElement(DrawioConstants.SWIMMING_LANE_ELEMENT_ID_PREFIX+diagrams+"_"+i,diagrams,DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i *DrawioConstants.SWIMMINGLANE_WIDTH)+20,DrawioConstants.SWIMMING_LANE_START_Y+70*(j+1));
 
             }
         }
         // 构建泳道标题
-        drawioBuilder.addSwimmingLaneTitle(DrawioConstants.SWIMMING_LANE_TITLE_ID_PREFIX,sceneName,DrawioConstants.SWIMMING_LANE_COLUMN_START_X,DrawioConstants.SWIMMING_LANE_START_Y-30,120*actorSet.size());
+        drawioBuilder.addSwimmingLaneTitle(DrawioConstants.SWIMMING_LANE_TITLE_ID_PREFIX,sceneName,DrawioConstants.SWIMMING_LANE_COLUMN_START_X,DrawioConstants.SWIMMING_LANE_START_Y-30,DrawioConstants.SWIMMINGLANE_WIDTH*actorSet.size());
         return drawioBuilder.generateXml();
     }
 
@@ -114,7 +129,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         List<Actor> actors1 = drawioParser.getActors(useCaseDiagram.getDiagramContent());
         List<Actor> actors = actors1.stream().distinct().toList();
         for (int i = 0;i<actors.size();i++){
-            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+actors.get(i).getName(),actors.get(i).getName(),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i*120),DrawioConstants.SWIMMING_LANE_START_Y);
+            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+actors.get(i).getName(),actors.get(i).getName(),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(i*DrawioConstants.SWIMMINGLANE_WIDTH),DrawioConstants.SWIMMING_LANE_START_Y);
             // 添加确认系统用例
             List<Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent(), DrawioConstants.ACTOR_TYPE);
             // 遍历每个确认系统用例，查询其角色是否与当前角色对应
@@ -124,7 +139,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
                 Element parentByLevel = drawioParser.getParentByLevel(ds, stringElementMap, 3);
                 // 如果确认系统用例的所属角色和当前角色匹配，并检查此确认系统用例是否被排除，则泳道添加此确认系统用例
                 if (DrawioConstants.ACTOR_TYPE.equals(parentByLevel.getAttributeValue("type"))&&actors.get(finalI).getName().equals(parentByLevel.getAttributeValue("value"))&& !isExlusionElement(ds,useCaseDiagram.getDiagramContent())){
-                    drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(finalI *120)+20,DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseList.indexOf(ds)+1));
+                    drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(finalI *DrawioConstants.SWIMMINGLANE_WIDTH)+20,DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseList.indexOf(ds)+1));
                 }
             });
         }
@@ -132,10 +147,10 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         // 判断 如果存在属于系统的确认系统用例 则添加系统泳道
         if (derivativeSystemUseCaseSystemList!=null&&!derivativeSystemUseCaseSystemList.isEmpty()){
             // 添加系统泳道
-            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+"System","系统",DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120),DrawioConstants.SWIMMING_LANE_START_Y);
+            drawioBuilder.addSwimmingLane(DrawioConstants.SWIMMING_LANE_ID_PREFIX+"System","系统",DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*DrawioConstants.SWIMMINGLANE_WIDTH),DrawioConstants.SWIMMING_LANE_START_Y);
             // 添加确认系统用例
             derivativeSystemUseCaseSystemList.forEach(ds->{
-                drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*120+20),DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseSystemList.indexOf(ds)+1));
+                drawioBuilder.addSwimmingLaneElement(ds.getAttributeValue("id"),ds.getAttributeValue("value"),DrawioConstants.SWIMMING_LANE_COLUMN_START_X+(actors.size()*DrawioConstants.SWIMMINGLANE_WIDTH+20),DrawioConstants.SWIMMING_LANE_START_Y+70*(derivativeSystemUseCaseSystemList.indexOf(ds)+1));
             });
         }
         String result = drawioBuilder.generateXml();

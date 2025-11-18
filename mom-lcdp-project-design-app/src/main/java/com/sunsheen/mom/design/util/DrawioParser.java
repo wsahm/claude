@@ -79,6 +79,21 @@ public class DrawioParser {
     }
 
     /**
+     * 通用 获取连接向上 level 层的元素
+     */
+    public Element getParentByLevel(Element element,String diagramContent,int level) {
+        Map<String, Element> elementMap = getelementMap(diagramContent);
+        Element currentElement = element;
+        for (int i = 0; i < level; i++) {
+            if (currentElement == null) {
+                return null;
+            }
+            currentElement = getPreviousElement(currentElement, elementMap);
+        }
+        return currentElement;
+    }
+
+    /**
      * 通用 获取所有mxCell元素列表
      */
     public List<Element> getMxCellElements(String diagramContent) {

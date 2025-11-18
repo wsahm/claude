@@ -1,5 +1,7 @@
 package com.sunsheen.mom.design.util;
 
+import com.sunsheen.mom.design.repository.SceneRepository;
+import com.sunsheen.mom.design.repository.SceneSourceRepository;
 import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
@@ -21,5 +23,9 @@ public class SpringContextHolder implements ApplicationContextAware {
 
     public static freemarker.template.Configuration getFreemarkerConfig() {
         return getBean(freemarker.template.Configuration.class);
+    }
+
+    public static SceneRepository getSceneRepository() {
+        return getBean(SceneRepository.class);
     }
 }

@@ -3,7 +3,9 @@ package com.sunsheen.mom.design.util;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.annotation.Resource;
+import com.sunsheen.mom.common.constants.Constants;
+import com.sunsheen.mom.design.pojo.entity.Scene;
+import com.sunsheen.mom.design.repository.SceneRepository;
 
 import java.io.IOException;
 import java.io.StringWriter;
@@ -20,12 +22,18 @@ public class ProgressDiagramConvertUtil {
         return SpringContextHolder.getFreemarkerConfig();
     }
 
-    public static String getMetaJson(String inputJson,String id,String name){
+    private static SceneRepository getSceneRepository() {
+        return SpringContextHolder.getSceneRepository();
+    }
+
+
+
+    public static String getMetaJson(String inputJson,String id,String name,String factoryId){
         try {
             Map<String, Object> dataModel = new HashMap<>();
             dataModel.put("id",id);
             dataModel.put("name", name);
-            dataModel.put("source", convert(inputJson));
+            dataModel.put("source", convert(inputJson,factoryId));
 
             freemarker.template.Template template = getFreemarkerConfig().getTemplate("/devPlatform/FactoryProcess.ftl");
             StringWriter writer = new StringWriter();
@@ -43,7 +51,7 @@ public class ProgressDiagramConvertUtil {
      * @return 转换后的 JSON 字符串
      * @throws IOException 如果 JSON 解析或生成失败
      */
-    public static String convert(String inputJson) throws IOException {
+    public static String convert(String inputJson,String factoryId) throws IOException {
         ObjectNode root0 = (ObjectNode) mapper.readTree(inputJson);
         ArrayNode nodes0 = (ArrayNode) root0.get("nodes");
 
@@ -85,7 +93,7 @@ public class ProgressDiagramConvertUtil {
             int x = startX + i * 150; // 水平间隔
             int y = baseY;
 
-            ObjectNode taskNode = createTaskNode(name, x, y);
+            ObjectNode taskNode = createTaskNode(name, x, y,factoryId);
             cells.add(taskNode);
 
             // 连接前一个节点到当前节点
@@ -173,14 +181,22 @@ public class ProgressDiagramConvertUtil {
         return node;
     }
 
-    private static ObjectNode createTaskNode(String name, int x, int y) {
+    private static ObjectNode createTaskNode(String name, int x, int y,String factoryId) {
         ObjectNode node = mapper.createObjectNode();
         node.put("view", "vue-shape-view");
         node.putObject("size").put("width", 32).put("height", 32);
         node.put("shape", "task-node");
 
         ObjectNode data = node.putObject("data");
-        data.put("sceneCode", "CJ.0.0000.0000.0000.0.0000.0000.0.0000.QRCO");
+
+        // 查找有无关联场景
+        Scene scenefirst = getSceneRepository().findByFactoryId(factoryId).stream().filter(scene -> name.equals(scene.getName())).toList().getFirst();
+        if (scenefirst != null){
+            data.put("sceneCode", Constants.SCENE_CODE_PREFIX_CJ+scenefirst.getId());
+        }else {
+            data.put("sceneCode", "");
+        }
+
         data.putObject("contextMenu").put("open", false);
         data.put("name", name);
 
