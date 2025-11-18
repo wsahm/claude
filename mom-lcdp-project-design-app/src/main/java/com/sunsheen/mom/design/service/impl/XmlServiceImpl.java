@@ -4,6 +4,7 @@ import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.service.XmlModelService;
+import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import org.apache.poi.hssf.record.DVALRecord;
@@ -70,6 +71,8 @@ public class XmlServiceImpl implements XmlModelService {
     private FlowDiagramRepository flowDiagramRepository;
     @Autowired
     private GenerateConceptEntityPackage generateConceptEntityPackage;
+    @Autowired
+    private UmlDataRepository umlDataRepository;
 
     public String generateXmlModel() {
         return "";
@@ -697,6 +700,18 @@ public class XmlServiceImpl implements XmlModelService {
 
         xmlBuilder.append("</xmi:XMI>");
 
+
+        //查询需求的xml
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        if (umlData1 != null){
+            String content = umlData1.getContent();
+            //提取设计里面的uml:Model
+            String v1 = FragmentIdExtractor.extractUmlModelContent(xmlBuilder.toString());
+            //把设计的上半部分插入到需求里面的指定位置
+            String v2 = FragmentIdExtractor.insertContentIntoBusinessScenarioPackage(content, v1);
+            return v2;
+        }
+        //return string;
         return xmlBuilder.toString();
     }
 
