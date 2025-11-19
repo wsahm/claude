@@ -522,6 +522,10 @@ public class XmlServiceImpl implements XmlModelService {
                         }
                     }
                 }
+
+                UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+                String content = umlData1.getContent();
+                String s = FragmentIdExtractor.extractBusinessScenarioId(content);
                 xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id=\"_SystemUser_")
                         .append(UUID.randomUUID())
                         .append("\" useCases=\"")
@@ -533,7 +537,7 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\" associations=\"")
                         .append(associations)
                         .append("\" refinedUnit=\"")
-                        .append(sceneUnitId)
+                        .append(s)
                         .append("\" base_Package=\"")
                         .append(base_Package)
                         .append("\"/>\n");
@@ -548,7 +552,7 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\" associations=\"")
                         .append(associations)
                         .append("\" refinedUnit=\"")
-                        .append(sceneUnitId)
+                        .append(s)
                         .append("\" base_Package=\"")
                         .append(base_Package)
                         .append("\"/>\n");

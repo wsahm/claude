@@ -255,6 +255,54 @@ public class FragmentIdExtractor {
         return businessRoles;
     }
 
+    /**
+     * 从XML内容中提取BusinessScenarioNode:BusinessScenario标签的xmi:id属性
+     *
+     * @param xmlContent XML内容字符串
+     * @return BusinessScenarioNode的xmi:id，如果未找到则返回空字符串
+     */
+    public static String extractBusinessScenarioId(String xmlContent) {
+        try {
+            // 清理XML内容，移除可能存在的XML声明
+            String cleanedXml = xmlContent.trim();
+            if (cleanedXml.startsWith("<?xml") || cleanedXml.startsWith("<?XML")) {
+                int endOfDeclaration = cleanedXml.indexOf("?>");
+                if (endOfDeclaration > 0) {
+                    cleanedXml = cleanedXml.substring(endOfDeclaration + 2).trim();
+                }
+            }
+
+            // 包装XML内容以确保有根元素
+            String wrappedXml = "<root>" + cleanedXml + "</root>";
+
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
+
+            // 获取所有BusinessScenarioNode:BusinessScenario元素
+            NodeList businessScenarioNodes = document.getElementsByTagName("BusinessScenarioNode:BusinessScenario");
+
+            // 提取第一个匹配元素的xmi:id属性
+            for (int i = 0; i < businessScenarioNodes.getLength(); i++) {
+                Node node = businessScenarioNodes.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+                    String xmiId = element.getAttribute("xmi:id");
+                    if (xmiId != null && !xmiId.isEmpty()) {
+                        return xmiId;
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return "";
+    }
+
+
 
     /**
      * 提取XML字符串中uml:Model标签对里面的所有内容
