@@ -20,7 +20,6 @@ import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
 import org.jdom2.Element;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.FileWriter;
@@ -63,17 +62,16 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
     private OperationControlUnitRepository operationControlUnitRepository;
     @Resource
     private SystemConfirmUseCaseEnterpriseRepository systemConfirmUseCaseEnterpriseRepository;
-    @Autowired
+    @Resource
     private PageDesignService pageDesignService;
-    @Autowired
+    @Resource
     private PageDesignPLRepository pageDesignPLRepository;
-    @Autowired
+    @Resource
     private PageDesignSARepository pageDesignSARepository;
-    @Autowired
+    @Resource
     private ObjectMapper objectMapper;
-    @Autowired
+    @Resource
     private SystemConfirmUseCaseEnterpriseObjectRepository systemConfirmUseCaseEnterpriseObjectRepository;
-
 
     @Transactional
     @Override
@@ -180,6 +178,9 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
         List<BusinessUseCase> businessUseCaseList = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIdList);
 
         if (businessUseCaseList.isEmpty()){
+            // 添加角色-业务用例框
+            drawioBuilder.addRectangle("BA–BUC","",DrawioConstants.ACTOR_COLUMN_X - 10,DrawioConstants.START_Y-10,DrawioConstants.BA_BUC_WIDTH,sceneUnitList.size()*(DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING)+20,false);
+
             // 如果没有对应业务用例，使用场景单元充当业务用例
             sceneUnitList.forEach(su->{
                 int index = sceneUnitList.indexOf(su);
@@ -190,6 +191,9 @@ public class UseCaseDiagramServiceImpl implements UseCaseDiagramService {
             });
             return null;
         }else{
+            // 添加角色-业务用例框
+            drawioBuilder.addRectangle("BA–BUC","",DrawioConstants.ACTOR_COLUMN_X - 10,DrawioConstants.START_Y-10,DrawioConstants.BA_BUC_WIDTH,businessUseCaseList.size()*(DrawioConstants.USE_CASE_HEIGHT + DrawioConstants.VERTICAL_SPACING)+20,false);
+
             // 有对应业务用例
             return businessUseCaseList.stream()
                     .map(businessUseCase -> {
