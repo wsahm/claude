@@ -92,7 +92,7 @@ public class XmlServiceImpl implements XmlModelService {
         ArrayList<String> sceneUnitIds = new ArrayList<>();
         //确认系统用例
         List<SystemUseCaseConfirm> systemUseCaseConfirms = null;
-
+        List<XmlModelServiceImpl.SystemUser> systemUsers = new ArrayList<>();
         String umlUseCase = null;
 
         //查询场景单元的id集合
@@ -155,6 +155,7 @@ public class XmlServiceImpl implements XmlModelService {
         //生成系统用户Package
         //<packagedElement xmi:type="uml:Actor" xmi:id="_ucedUMaNEe-AKMMoUTzQMA" name="计划员"/>
         xmlBuilder.append("      <!-- 系统用户Package -->\n");
+        systemUsers.clear();
         if (!role.isEmpty()){
             for (Role role1 : role) {
                 xmlBuilder.append("            <packagedElement xmi:type=\"uml:Actor\" xmi:id=\"")
@@ -162,6 +163,8 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\" name=\"")
                         .append(role1.getName())
                         .append("\"/>\n");
+                XmlModelServiceImpl.SystemUser user = new XmlModelServiceImpl.SystemUser(role1.getId(), role1.getName());
+                systemUsers.add(user);
             }
         }
 
@@ -770,14 +773,59 @@ public class XmlServiceImpl implements XmlModelService {
             xmlBuilder.append(s5);
             stringBuilder.append(s5);
         }
+        xmlBuilder.append("\n  <!-- 角色与用户映射Profile：关联业务角色与系统用户 -->\n");
+        // 缓存系统用户信息
+        //查询需求的xml
+        List<FragmentIdExtractor.BusinessRoleInfo> businessRoleInfos = new ArrayList<>();
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        if (umlData1 != null){
+            String content = umlData1.getContent();
+            //从content
+            businessRoleInfos = FragmentIdExtractor.extractBusinessRoles(content);
+        }
+
+        // 遍历系统用户，为每个用户生成映射关系
+        for (XmlModelServiceImpl.SystemUser systemUser : systemUsers) {
+            // 生成唯一的Profile ID
+            String profileId = generateUniqueId();
+            String businessRoleId = null;
+            // 获取业务角色ID（从需求UML中获取）
+            for (FragmentIdExtractor.BusinessRoleInfo businessRoleInfo : businessRoleInfos) {
+                if (systemUser.getRoleName().equals(businessRoleInfo.getName())){
+                    businessRoleId = businessRoleInfo.getXmiId();
+                }
+            }
+            // 如果找不到对应的业务角色，则跳过
+            if (businessRoleId == null || businessRoleId.isEmpty()) {
+                continue;
+            }
+
+            // 生成基础Class ID（这里使用系统用户的UML Actor ID作为关联的Class）
+            String baseClassId = systemUser.getUmlActorId();
+            // 生成系统用户节点ID
+            String systemUserId = "_SystemUser_" + systemUser.getRoleId();
+            // 生成映射标签
+            xmlBuilder.append("  <RoleAndUserRefinement:UserMapping ")
+                    .append("xmi:id=\"").append(profileId).append("\" ")
+                    .append("base_Class=\"").append(baseClassId).append("\" ")
+                    .append("businessRole=\"").append(businessRoleId).append("\" ")
+                    .append("systemUser=\"").append(systemUserId).append("\" ")
+                    .append("/>\n");
+            stringBuilder.append("  <RoleAndUserRefinement:UserMapping ")
+                    .append("xmi:id=\"").append(profileId).append("\" ")
+                    .append("base_Class=\"").append(baseClassId).append("\" ")
+                    .append("businessRole=\"").append(businessRoleId).append("\" ")
+                    .append("systemUser=\"").append(systemUserId).append("\" ")
+                    .append("/>\n");
+        }
 
         xmlBuilder.append("</xmi:XMI>");
 
 
         //查询需求的xml
-        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
-        if (umlData1 != null){
-            String content = umlData1.getContent();
+        UmlData umlData2 = umlDataRepository.findBySceneId(sceneId);
+        if (umlData2 != null){
+            String content = umlData2.getContent();
             //提取设计里面的uml:Model
             String v1 = FragmentIdExtractor.extractUmlModelContent(xmlBuilder.toString());
             //把设计的上半部分插入到需求里面的指定位置
@@ -1065,7 +1113,12 @@ public class XmlServiceImpl implements XmlModelService {
         }
     }
 
-
+    /**
+     * 生成唯一ID（参考原Service的generateId逻辑，确保UML元素ID不重复）
+     */
+    private String generateUniqueId() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
 
 
 

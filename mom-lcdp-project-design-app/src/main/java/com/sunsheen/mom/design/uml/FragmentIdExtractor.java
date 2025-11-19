@@ -10,6 +10,7 @@ import javax.xml.transform.stream.StreamResult;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
+import java.io.File;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.*;
@@ -177,32 +178,81 @@ public class FragmentIdExtractor {
     }
 
     /**
-     * 清除XML字符串中的所有空行（严格模式）
-     *
-     * @param xmlContent 包含空行的XML字符串
-     * @return 清除空行后的XML字符串
+     * 业务角色信息实体类
      */
-    public static String removeEmptyLinesStrict(String xmlContent) {
-        if (xmlContent == null || xmlContent.isEmpty()) {
-            return xmlContent;
+    public static class BusinessRoleInfo {
+        private String xmiId;
+        private String name;
+
+        public BusinessRoleInfo(String xmiId, String name) {
+            this.xmiId = xmiId;
+            this.name = name;
         }
 
-        StringBuilder result = new StringBuilder();
-        String[] lines = xmlContent.split("\n");
+        public String getXmiId() {
+            return xmiId;
+        }
 
-        for (String line : lines) {
-            // 如果行不为空且包含非空白字符，则保留该行
-            if (!line.trim().isEmpty()) {
-                result.append(line).append("\n");
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public String toString() {
+            return "BusinessRoleInfo{xmiId='" + xmiId + "', name='" + name + "'}";
+        }
+    }
+
+    /**
+     * 从XML内容中提取BusinessRoleNode的name和xmi:id，并缓存到集合中
+     *
+     * @param xmlContent XML内容字符串
+     * @return 包含BusinessRoleInfo对象的集合
+     */
+    public static List<BusinessRoleInfo> extractBusinessRoles(String xmlContent) {
+        List<BusinessRoleInfo> businessRoles = new ArrayList<>();
+
+        try {
+            // 清理XML内容，移除可能存在的XML声明
+            String cleanedXml = xmlContent.trim();
+            if (cleanedXml.startsWith("<?xml") || cleanedXml.startsWith("<?XML")) {
+                int endOfDeclaration = cleanedXml.indexOf("?>");
+                if (endOfDeclaration > 0) {
+                    cleanedXml = cleanedXml.substring(endOfDeclaration + 2).trim();
+                }
             }
+
+            // 包装XML内容以确保有根元素
+            String wrappedXml = "<root>" + cleanedXml + "</root>";
+
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
+
+            // 获取所有BusinessRoleNode:BusinessRole元素
+            NodeList businessRoleNodes = document.getElementsByTagName("BusinessRoleNode:BusinessRole");
+
+            // 遍历所有节点并提取信息
+            for (int i = 0; i < businessRoleNodes.getLength(); i++) {
+                Node node = businessRoleNodes.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+                    String xmiId = element.getAttribute("xmi:id");
+                    String name = element.getAttribute("name");
+
+                    if (xmiId != null && !xmiId.isEmpty() &&
+                            name != null && !name.isEmpty()) {
+                        businessRoles.add(new BusinessRoleInfo(xmiId, name));
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
-        // 移除末尾多余的换行符
-        if (result.length() > 0 && result.charAt(result.length() - 1) == '\n') {
-            result.deleteCharAt(result.length() - 1);
-        }
-
-        return result.toString();
+        return businessRoles;
     }
 
 
