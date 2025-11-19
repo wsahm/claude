@@ -23,6 +23,8 @@ public class DrawioConstants {
     public static final String BUSINESS_USECASE_NAME_PREFIX = "<div>【业务用例】</div>";
     // 候选系统用例名格式前缀
     public static final String SYSTEM_USECASE_NAME_PREFIX = "<div>【候选用例】</div>";
+    // 角色-业务用例框 宽
+    public static final int BA_BUC_WIDTH = 360;
 
     public static final String DERIVATIVE_SYSTEM_USE_CASE_SYSTEM = "system";
 
