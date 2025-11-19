@@ -1003,11 +1003,12 @@ public class SjlfxPackage {
             UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
             String content = umlData1.getContent();
             String s = FragmentIdExtractor.extractBusinessScenarioNodeId(content);
+            String s2 = FragmentIdExtractor.extractBusinessDataflowDiagramDataflowNodeId(content);
             // 生成DataflowOneDiagram标签
             xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
                     .append("nodes=\"").append(String.join(" ", nodeProIds)).append("\" ")
                     .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
-                    .append("refinedDfd0Node=\"").append(s).append("\" ") // 根据实际需求填入关联的DFD0节点ID
+                    .append("refinedDfd0Node=\"").append(s2).append("\" ") // 根据实际需求填入关联的DFD0节点ID
                     .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
 
         }
