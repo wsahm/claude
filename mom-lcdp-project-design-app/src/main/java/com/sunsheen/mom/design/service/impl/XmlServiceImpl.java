@@ -761,7 +761,7 @@ public class XmlServiceImpl implements XmlModelService {
         }
         xmlBuilder.append("      <!-- 数据流分析的Profile -->\n");
         stringBuilder.append("      <!-- 数据流分析的Profile -->\n");
-        String s = sjlfxPackage.generateDataFlowProfileDefinition();
+        String s = sjlfxPackage.generateDataFlowProfileDefinition(sceneId);
         xmlBuilder.append(s);
         stringBuilder.append(s);
         xmlBuilder.append("      <!-- 系统模块的Profile -->\n");
