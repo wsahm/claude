@@ -79,6 +79,7 @@ public class XmlServiceImpl implements XmlModelService {
     }
     public String generateUmlModel(String sceneId) throws XPathExpressionException, ParserConfigurationException, IOException, SAXException {
         StringBuilder xmlBuilder = new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder();
         xmlBuilder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xmlBuilder.append("<xmi:XMI xmlns:xmi=\"http://www.omg.org/spec/XMI/20131001\" xmlns:BusinessBoundaryNode=\"http://BusinessScenario/schemas/BusinessBoundaryNode/_T9WkZIbWEfCie9CaiW1dww/8\" xmlns:BusinessDataflowDiagram=\"http://EnterpriseModel/schemas/BusinessDataflowDiagram/_Qz78bobWEfCie9CaiW1dww/9\" xmlns:BusinessFlowDiagram=\"http://EnterpriseModel/schemas/BusinessFlowDiagram/_Qz78U4bWEfCie9CaiW1dww/9\" xmlns:BusinessObjectNode=\"http://DataModel.BusinessObject/schemas/BusinessObjectNode/_S3o3oCy8EfCfD_nfswUzEA/0\" xmlns:BusinessRoleNode=\"http://DataModel.BusinessRole/schemas/BusinessRoleNode/_S3rT5Cy8EfCfD_nfswUzEA/0\" xmlns:BusinessScenarioNode=\"http://BusinessActivity/schemas/BusinessScenarioNode/_Sm3cQIcHEfCNePBS8L8VqA/2\" xmlns:BusinessScenarioRelationships=\"http://BusinessActivity/schemas/BusinessScenarioRelationships/_Sm5RcIcHEfCNePBS8L8VqA/2\" xmlns:BusinessScenarioUnitNode=\"http://BusinessScenario/schemas/BusinessScenarioUnitNode/_T9WkfYbWEfCie9CaiW1dww/2\" xmlns:BusinessStateMachineNode=\"http://BusinessStateMachine/schemas/BusinessStateMachineNode/_EjgXNC7LEfCqVsKRFCaAbg/0\" xmlns:BusinessStateMachineRefinement=\"http://BusinessStateMachine/schemas/BusinessStateMachineRefinement/_EjgXUy7LEfCqVsKRFCaAbg/0\" xmlns:BusinessUseCaseNode=\"http://BusinessUseCase/schemas/BusinessUseCaseNode/_iaZawHKgEfCiz768AhFuug/2\" xmlns:DataflowOneFlow=\"http://DataflowOne/schemas/DataflowOneFlow/_YZ1W3IbWEfCie9CaiW1dww/2\" xmlns:DataflowOneNode=\"http://DataflowOne/schemas/DataflowOneNode/_YZ1Ws4bWEfCie9CaiW1dww/2\" xmlns:EnterpriseNode=\"http://EnterpriseModel/schemas/EnterpriseNode/_Q0A00IbWEfCie9CaiW1dww/9\" xmlns:Entity=\"http://ConceptEntity/schemas/Entity/_XVTRUHkREfCuaYjIgUJ1VA/1\" xmlns:EntityObjectRefinement=\"http://ConceptEntity/schemas/EntityObjectRefinement/_XVTRb3kREfCuaYjIgUJ1VA/1\" xmlns:EntityRelationships=\"http://ConceptEntity/schemas/EntityRelationships/_XVTRgnkREfCuaYjIgUJ1VA/1\" xmlns:ModuleAndUseCaseRefinement=\"http://SystemModule/schemas/ModuleAndUseCaseRefinement/_0BfbK4cWEfCGfp6h1B-Tzw/9\" xmlns:ProcessNode=\"http://ProcessAnalyze/schemas/ProcessNode/_qNyMw4cTEfCGfp6h1B-Tzw/5\" xmlns:RoleAndUserRefinement=\"http://SystemUser/schemas/RoleAndUserRefinement/_1-MvRy7UEfCRDeTnjAkHVQ/0\" xmlns:SystemAndBusinessUseCaseRefinement=\"http://SystemUseCase/schemas/SystemAndBusinessUseCaseRefinement/_aVQcm4cNEfCUvbg0rhJtzg/3\" xmlns:SystemInteractObject=\"http://SystemInteraction/schemas/SystemInteractObject/_rBPLgocqEfCPMIyI_oAOag/9\" xmlns:SystemInteractTransition=\"http://SystemInteraction/schemas/SystemInteractTransition/_rBTdF4cqEfCPMIyI_oAOag/9\" xmlns:SystemInteractionControl=\"http://SystemInteraction/schemas/SystemInteractionControl/_rBTdNYcqEfCPMIyI_oAOag/9\" xmlns:SystemInteractionDiagram=\"http://SystemInteraction/schemas/SystemInteractionDiagram/_rBTdXYcqEfCPMIyI_oAOag/9\" xmlns:SystemModule=\"http://SystemModule/schemas/SystemModule/_0Baio4cWEfCGfp6h1B-Tzw/9\" xmlns:SystemModuleRelationships=\"http://SystemModule/schemas/SystemModuleRelationships/_0BfbIIcWEfCGfp6h1B-Tzw/9\" xmlns:SystemUseCaseNode=\"http://SystemUseCase/schemas/SystemUseCaseNode/_aVJu4IcNEfCUvbg0rhJtzg/3\" xmlns:SystemUseCaseRelationships=\"http://SystemUseCase/schemas/SystemUseCaseRelationships/_aVQckIcNEfCUvbg0rhJtzg/3\" xmlns:SystemUserNode=\"http://SystemUser/schemas/SystemUserNode/_1-MvJC7UEfCRDeTnjAkHVQ/0\" xmlns:ecore=\"http://www.eclipse.org/emf/2002/Ecore\" xmlns:uml=\"http://www.omg.org/spec/UML/20131001\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmi:version=\"20131001\" xsi:schemaLocation=\"http://BusinessScenario/schemas/BusinessBoundaryNode/_T9WkZIbWEfCie9CaiW1dww/8 ../MOMRequirementProfile/BusinessScenario.profile.uml#_T9WkZYbWEfCie9CaiW1dww http://EnterpriseModel/schemas/BusinessDataflowDiagram/_Qz78bobWEfCie9CaiW1dww/9 ../MOMRequirementProfile/EnterpriseModel.profile.uml#_Qz78b4bWEfCie9CaiW1dww http://EnterpriseModel/schemas/BusinessFlowDiagram/_Qz78U4bWEfCie9CaiW1dww/9 ../MOMRequirementProfile/EnterpriseModel.profile.uml#_Qz78VIbWEfCie9CaiW1dww http://DataModel.BusinessObject/schemas/BusinessObjectNode/_S3o3oCy8EfCfD_nfswUzEA/0 ../MOMRequirementProfile/DataModel.profile.uml#_S3qs0Sy8EfCfD_nfswUzEA http://DataModel.BusinessRole/schemas/BusinessRoleNode/_S3rT5Cy8EfCfD_nfswUzEA/0 ../MOMRequirementProfile/DataModel.profile.uml#_S3rT5iy8EfCfD_nfswUzEA http://BusinessActivity/schemas/BusinessScenarioNode/_Sm3cQIcHEfCNePBS8L8VqA/2 /MOMRequirementProfile/BusinessActivity.profile.uml#_Sm4qYIcHEfCNePBS8L8VqA http://BusinessActivity/schemas/BusinessScenarioRelationships/_Sm5RcIcHEfCNePBS8L8VqA/2 /MOMRequirementProfile/BusinessActivity.profile.uml#_Sm54gIcHEfCNePBS8L8VqA http://BusinessScenario/schemas/BusinessScenarioUnitNode/_T9WkfYbWEfCie9CaiW1dww/2 ../MOMRequirementProfile/BusinessScenario.profile.uml#_T9WkfobWEfCie9CaiW1dww http://BusinessStateMachine/schemas/BusinessStateMachineNode/_EjgXNC7LEfCqVsKRFCaAbg/0 /MOMRequirementProfile/BusinessStateMachine.profile.uml#_EjgXPC7LEfCqVsKRFCaAbg http://BusinessStateMachine/schemas/BusinessStateMachineRefinement/_EjgXUy7LEfCqVsKRFCaAbg/0 /MOMRequirementProfile/BusinessStateMachine.profile.uml#_EjgXVS7LEfCqVsKRFCaAbg http://BusinessUseCase/schemas/BusinessUseCaseNode/_iaZawHKgEfCiz768AhFuug/2 /MOMRequirementProfile/BusinessUseCase.profile.uml#_iab3AHKgEfCiz768AhFuug http://DataflowOne/schemas/DataflowOneFlow/_YZ1W3IbWEfCie9CaiW1dww/2 ../MOMRequirementProfile/DataflowOne.profile.uml#_YZ1W3YbWEfCie9CaiW1dww http://DataflowOne/schemas/DataflowOneNode/_YZ1Ws4bWEfCie9CaiW1dww/2 ../MOMRequirementProfile/DataflowOne.profile.uml#_YZ1WtIbWEfCie9CaiW1dww http://EnterpriseModel/schemas/EnterpriseNode/_Q0A00IbWEfCie9CaiW1dww/9 ../MOMRequirementProfile/EnterpriseModel.profile.uml#_Q0A00YbWEfCie9CaiW1dww http://ConceptEntity/schemas/Entity/_XVTRUHkREfCuaYjIgUJ1VA/1 /MOMRequirementProfile/ConceptEntity.profile.uml#_XVTRUXkREfCuaYjIgUJ1VA http://ConceptEntity/schemas/EntityObjectRefinement/_XVTRb3kREfCuaYjIgUJ1VA/1 /MOMRequirementProfile/ConceptEntity.profile.uml#_XVTRcHkREfCuaYjIgUJ1VA http://ConceptEntity/schemas/EntityRelationships/_XVTRgnkREfCuaYjIgUJ1VA/1 /MOMRequirementProfile/ConceptEntity.profile.uml#_XVT4YHkREfCuaYjIgUJ1VA http://SystemModule/schemas/ModuleAndUseCaseRefinement/_0BfbK4cWEfCGfp6h1B-Tzw/9 ../MOMRequirementProfile/SystemModule.profile.uml#_0BfbLIcWEfCGfp6h1B-Tzw http://ProcessAnalyze/schemas/ProcessNode/_qNyMw4cTEfCGfp6h1B-Tzw/5 ../MOMRequirementProfile/ProcessAnalyze.profile.uml#_qNyMxIcTEfCGfp6h1B-Tzw http://SystemUser/schemas/RoleAndUserRefinement/_1-MvRy7UEfCRDeTnjAkHVQ/0 ../MOMRequirementProfile/SystemUser.profile.uml#_1-MvSS7UEfCRDeTnjAkHVQ http://SystemUseCase/schemas/SystemAndBusinessUseCaseRefinement/_aVQcm4cNEfCUvbg0rhJtzg/3 ../MOMRequirementProfile/SystemUseCase.profile.uml#_aVQcnIcNEfCUvbg0rhJtzg http://SystemInteraction/schemas/SystemInteractObject/_rBPLgocqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTc8IcqEfCPMIyI_oAOag http://SystemInteraction/schemas/SystemInteractTransition/_rBTdF4cqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTdGIcqEfCPMIyI_oAOag http://SystemInteraction/schemas/SystemInteractionControl/_rBTdNYcqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTdNocqEfCPMIyI_oAOag http://SystemInteraction/schemas/SystemInteractionDiagram/_rBTdXYcqEfCPMIyI_oAOag/9 ../MOMRequirementProfile/SystemInteraction.profile.uml#_rBTdXocqEfCPMIyI_oAOag http://SystemModule/schemas/SystemModule/_0Baio4cWEfCGfp6h1B-Tzw/9 ../MOMRequirementProfile/SystemModule.profile.uml#_0BaipIcWEfCGfp6h1B-Tzw http://SystemModule/schemas/SystemModuleRelationships/_0BfbIIcWEfCGfp6h1B-Tzw/9 ../MOMRequirementProfile/SystemModule.profile.uml#_0BfbIYcWEfCGfp6h1B-Tzw http://SystemUseCase/schemas/SystemUseCaseNode/_aVJu4IcNEfCUvbg0rhJtzg/3 ../MOMRequirementProfile/SystemUseCase.profile.uml#_aVOAUIcNEfCUvbg0rhJtzg http://SystemUseCase/schemas/SystemUseCaseRelationships/_aVQckIcNEfCUvbg0rhJtzg/3 ../MOMRequirementProfile/SystemUseCase.profile.uml#_aVQckYcNEfCUvbg0rhJtzg http://SystemUser/schemas/SystemUserNode/_1-MvJC7UEfCRDeTnjAkHVQ/0 ../MOMRequirementProfile/SystemUser.profile.uml#_1-MvLC7UEfCRDeTnjAkHVQ\">\n");
         xmlBuilder.append("    <uml:Model xmi:id=\"_model\" name=\"SampleModel\">\n");
@@ -368,9 +369,17 @@ public class XmlServiceImpl implements XmlModelService {
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
         //base_Actor为"_Role_" + role1.getId()
         xmlBuilder.append("      <!-- 系统用户Profile -->\n");
+        stringBuilder.append("      <!-- 系统用户Profile -->\n");
         if(!role.isEmpty()){
             for (Role role1 : role) {
                 xmlBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"_SystemUser_")
+                        .append(role1.getId())
+                        .append("\" name=\"")
+                        .append(role1.getName())
+                        .append("\" base_Actor=\"_Role_")
+                        .append(role1.getId())
+                        .append("\"/>\n");
+                stringBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"_SystemUser_")
                         .append(role1.getId())
                         .append("\" name=\"")
                         .append(role1.getName())
@@ -385,6 +394,7 @@ public class XmlServiceImpl implements XmlModelService {
         //- `associatedSystemUser`：指定该参与者实际关联的系统用户，其值为`SystemUserNode:SystemUser`元素节点的`xmi:id`
         //- `name`：该参与者的名称
         xmlBuilder.append("      <!-- 系统用例参与者的Profile -->\n");
+        stringBuilder.append("      <!-- 系统用例参与者的Profile -->\n");
         cjzList.clear();
         if (!sceneUnits.isEmpty() && !role.isEmpty()) {
             for (SceneUnit sceneUnit : sceneUnits) {
@@ -401,6 +411,15 @@ public class XmlServiceImpl implements XmlModelService {
 
                     // 生成SystemUseCaseActor Profile标签
                     xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseActor xmi:id=\"_SystemUseCaseActor_")
+                            .append(sceneUnit.getId())
+                            .append("\" base_Actor=\"")
+                            .append(sceneUnit.getId()+"Actor")
+                            .append("\" name=\"")
+                            .append(userRole)
+                            .append("\" associatedSystemUser=\"_SystemUser_")
+                            .append(associatedRoleId)
+                            .append("\"/>\n");
+                    stringBuilder.append("    <SystemUseCaseNode:SystemUseCaseActor xmi:id=\"_SystemUseCaseActor_")
                             .append(sceneUnit.getId())
                             .append("\" base_Actor=\"")
                             .append(sceneUnit.getId()+"Actor")
@@ -427,6 +446,7 @@ public class XmlServiceImpl implements XmlModelService {
         //- *`refinedUnit`：该**系统用例图详细描述**的**场景对象（8.18更新）***
         //- *`base_Package`：该系统用例Profile节点关联的唯一Package节点*
         xmlBuilder.append("      <!-- 系统用例图的Profile -->\n");
+        stringBuilder.append("      <!-- 系统用例图的Profile -->\n");
         if(!allBySceneId.isEmpty()) {
             for (UseCaseDiagram useCaseDiagram : allBySceneId) {
                 String name = useCaseDiagram.getName();
@@ -514,6 +534,21 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\" base_Package=\"")
                         .append(base_Package)
                         .append("\"/>\n");
+                stringBuilder.append("    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id=\"_SystemUser_")
+                        .append(UUID.randomUUID())
+                        .append("\" useCases=\"")
+                        .append(useCases)
+                        .append("\" actors=\"")
+                        .append(actors)
+                        .append("\" name=\"")
+                        .append(name)
+                        .append("\" associations=\"")
+                        .append(associations)
+                        .append("\" refinedUnit=\"")
+                        .append(sceneUnitId)
+                        .append("\" base_Package=\"")
+                        .append(base_Package)
+                        .append("\"/>\n");
             }
         }
 
@@ -523,6 +558,7 @@ public class XmlServiceImpl implements XmlModelService {
         //- `base_UseCase`：该Profile元素节点关联的UML UseCase元素的`xmi:id`
         //- `name`：系统用例名称
         xmlBuilder.append("      <!-- 系统用例的Profile -->\n");
+        stringBuilder.append("      <!-- 系统用例的Profile -->\n");
         if (!allBySceneId1.isEmpty()){
             for (UseCaseDiagram useCaseDiagram : allBySceneId1) {
                 String diagramContent = useCaseDiagram.getDiagramContent();
@@ -532,6 +568,13 @@ public class XmlServiceImpl implements XmlModelService {
                         String value = element.getAttributeValue("value");
                         String id = element.getAttributeValue("id");
                         xmlBuilder.append("    <SystemUseCaseNode:SystemUseCase xmi:id=\"_SystemUseCase_")
+                                .append(id)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_UseCase=\"")
+                                .append(id)
+                                .append("\"/>\n");
+                        stringBuilder.append("    <SystemUseCaseNode:SystemUseCase xmi:id=\"_SystemUseCase_")
                                 .append(id)
                                 .append("\" name=\"")
                                 .append(value)
@@ -564,9 +607,19 @@ public class XmlServiceImpl implements XmlModelService {
         //- *`usecase`：该association关系中关联的系统用例Profile（`SystemUseCaseNode:SystemUseCase`）的id，唯一*
         //- *`base_Association`：该Association Profile节点关联的UML Association节点id
         xmlBuilder.append("      <!-- association关系的Profile -->\n");
+        stringBuilder.append("      <!-- association关系的Profile -->\n");
         associationProfiles.clear();
         for (AssociationInfo info : associationInfoList) {
             xmlBuilder.append("    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id=\"")
+                    .append(info.associationId+"Profile")
+                    .append("\" actor=\"")
+                    .append(info.actorId)
+                    .append("\" usecase=\"")
+                    .append(info.usecaseId)
+                    .append("\" base_Association=\"")
+                    .append(info.baseAssociationId)
+                    .append("\"/>\n");
+            stringBuilder.append("    <SystemUseCaseRelationships:SystemUseCaseAssociation xmi:id=\"")
                     .append(info.associationId+"Profile")
                     .append("\" actor=\"")
                     .append(info.actorId)
@@ -585,6 +638,7 @@ public class XmlServiceImpl implements XmlModelService {
         //- ***`businessUseCase`：存在对应关系的业务用例，其值为UML 用例节点`<packagedElement xmi:type="uml:UseCase" />`的`xmi:id` （8.18更新）***
         //- `systemUseCase`：与指定活动对应的用例，其值为UML Profile节点`<SystemUseCaseNode:SystemUseCase />`的`xmi:id`数组，至少存在一个值
         xmlBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
+        stringBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         if (!systemUseCaseConfirms.isEmpty()){
             for (UseCaseDiagram useCaseDiagram : allBySceneId) {
                 if (!businessUseCaseList.isEmpty()){
@@ -606,6 +660,15 @@ public class XmlServiceImpl implements XmlModelService {
                                     }
                                     //创建确认系统用例的Package标签
                                     xmlBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
+                                            .append(UUID.randomUUID())
+                                            .append("\" systemUseCase=\"")
+                                            .append(systemUseCase)
+                                            .append("\" businessUseCase=\"")
+                                            .append(businessUseCaseNew)
+                                            .append("\" base_Class=\"")
+                                            .append(base_Class)
+                                            .append("\"/>\n");
+                                    stringBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
                                             .append(UUID.randomUUID())
                                             .append("\" systemUseCase=\"")
                                             .append(systemUseCase)
@@ -677,25 +740,35 @@ public class XmlServiceImpl implements XmlModelService {
                     //nodeIds.append(edgeId);
                 }
                 xmlBuilder.append("      <!-- 流程分析图的Profile -->\n");
+                stringBuilder.append("      <!-- 流程分析图的Profile -->\n");
                 // 生成UML Profile - ProcessAnalyze
                 xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString()));
+                stringBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString()));
 
                 // 生成UML Profile - ProcessNode
                 xmlBuilder.append("      <!-- 流程分析节点的Profile -->\n");
+                stringBuilder.append("      <!-- 流程分析节点的Profile -->\n");
                 xmlBuilder.append(generateProcessNodeProfiles(activityId,initialNodes, actionNodes, finalNodes));
+                stringBuilder.append(generateProcessNodeProfiles(activityId,initialNodes, actionNodes, finalNodes));
             }
         }
         xmlBuilder.append("      <!-- 数据流分析的Profile -->\n");
+        stringBuilder.append("      <!-- 数据流分析的Profile -->\n");
         String s = sjlfxPackage.generateDataFlowProfileDefinition();
         xmlBuilder.append(s);
+        stringBuilder.append(s);
         xmlBuilder.append("      <!-- 系统模块的Profile -->\n");
+        stringBuilder.append("      <!-- 系统模块的Profile -->\n");
         String s2 = generatePackage.generateSystemModuleProfileDefinition();
         xmlBuilder.append(s2);
+        stringBuilder.append(s2);
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
         xmlBuilder.append(s4);
+        stringBuilder.append(s4);
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
             String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
             xmlBuilder.append(s5);
+            stringBuilder.append(s5);
         }
 
         xmlBuilder.append("</xmi:XMI>");
@@ -709,7 +782,9 @@ public class XmlServiceImpl implements XmlModelService {
             String v1 = FragmentIdExtractor.extractUmlModelContent(xmlBuilder.toString());
             //把设计的上半部分插入到需求里面的指定位置
             String v2 = FragmentIdExtractor.insertContentIntoBusinessScenarioPackage(content, v1);
-            return v2;
+            //需要把stringBuilder放在</xmi:XMI>标签对里面的最后
+            String v3 = FragmentIdExtractor.insertContentBeforeXmiEndTag(v2, stringBuilder.toString());
+            return v3;
         }
         //return string;
         return xmlBuilder.toString();

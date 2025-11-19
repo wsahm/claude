@@ -265,6 +265,44 @@ public class FragmentIdExtractor {
     }
 
 
+    /**
+     * 将指定内容严格插入到XML中</xmi:XMI>标签对里面的最后位置
+     *
+     * @param xmlContent 完整的XML内容字符串
+     * @param contentToInsert 需要插入的内容
+     * @return 修改后的XML字符串
+     * @throws IllegalArgumentException 如果未找到</xmi:XMI>标签或格式不正确
+     */
+    public static String insertContentBeforeXmiEndTag(String xmlContent, String contentToInsert) {
+        if (xmlContent == null || xmlContent.isEmpty()) {
+            throw new IllegalArgumentException("XML内容不能为空");
+        }
+
+        // 严格查找</xmi:XMI>标签
+        String endTag = "</xmi:XMI>";
+        int endIndex = xmlContent.lastIndexOf(endTag);
+
+        if (endIndex == -1) {
+            throw new IllegalArgumentException("未找到</xmi:XMI>结束标签");
+        }
+
+        // 确保找到的是文件末尾的结束标签
+        // 检查结束后是否只有空白字符或无字符
+        String afterEndTag = xmlContent.substring(endIndex + endTag.length());
+        if (!afterEndTag.trim().isEmpty()) {
+            throw new IllegalArgumentException("检测到多个</xmi:XMI>标签或格式不正确");
+        }
+
+        // 在</xmi:XMI>标签前插入内容
+        StringBuilder result = new StringBuilder();
+        result.append(xmlContent.substring(0, endIndex));
+        result.append(contentToInsert);
+        result.append(xmlContent.substring(endIndex));
+
+        return result.toString();
+    }
+
+
 
 
 
