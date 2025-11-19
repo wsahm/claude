@@ -1,10 +1,7 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.design.pojo.entity.*;
-import com.sunsheen.mom.design.repository.BusinessUseCaseRepository;
-import com.sunsheen.mom.design.repository.SceneUnitRepository;
-import com.sunsheen.mom.design.repository.SystemInteractiveTimeDiagramRepository;
-import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.BusinessObjectService;
 import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
@@ -35,6 +32,9 @@ public class GenerateSystem {
 
     @Autowired
     private BusinessObjectService businessObjectService;
+
+    @Autowired
+    private UmlDataRepository umlDataRepository;
 
     @Autowired
     private SceneUnitRepository sceneUnitRepository;
@@ -241,7 +241,10 @@ public class GenerateSystem {
         //拼接成这种格式：_SystemModule_AOxxx_ModuleId
         xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + name  + "_ModuleId\" ");
         xmlBuilder.append("systemInteractionCombinedFragments=\"").append(s5).append("\" ");
-        xmlBuilder.append("belongedScenario=\"\"/>\n");
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        String s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
+        xmlBuilder.append("belongedScenario=\"").append(s3).append("\" ");
+        xmlBuilder.append("/>\n");
         return xmlBuilder.toString();
     }
 
