@@ -2,7 +2,16 @@ package com.sunsheen.mom.design.uml;
 
 import org.w3c.dom.*;
 import javax.xml.parsers.*;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathFactory;
 import java.io.StringReader;
+import java.io.StringWriter;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -166,6 +175,156 @@ public class FragmentIdExtractor {
 
         return "";
     }
+
+    /**
+     * 清除XML字符串中的所有空行（严格模式）
+     *
+     * @param xmlContent 包含空行的XML字符串
+     * @return 清除空行后的XML字符串
+     */
+    public static String removeEmptyLinesStrict(String xmlContent) {
+        if (xmlContent == null || xmlContent.isEmpty()) {
+            return xmlContent;
+        }
+
+        StringBuilder result = new StringBuilder();
+        String[] lines = xmlContent.split("\n");
+
+        for (String line : lines) {
+            // 如果行不为空且包含非空白字符，则保留该行
+            if (!line.trim().isEmpty()) {
+                result.append(line).append("\n");
+            }
+        }
+
+        // 移除末尾多余的换行符
+        if (result.length() > 0 && result.charAt(result.length() - 1) == '\n') {
+            result.deleteCharAt(result.length() - 1);
+        }
+
+        return result.toString();
+    }
+
+
+    /**
+     * 提取XML字符串中uml:Model标签对里面的所有内容
+     *
+     * @param xmlContent 完整的XML字符串
+     * @return uml:Model标签对里面的内容，如果未找到则返回空字符串
+     */
+    public static String extractUmlModelContent(String xmlContent) {
+        if (xmlContent == null || xmlContent.isEmpty()) {
+            return "";
+        }
+
+        // 使用正则表达式匹配uml:Model标签及其内容
+        // (?s)启用单行模式，使.可以匹配换行符
+        // .*?非贪婪匹配
+        String regex = "(?s)<uml:Model[^>]*>(.*?)</uml:Model>";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
+        java.util.regex.Matcher matcher = pattern.matcher(xmlContent);
+
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+
+        return "";
+    }
+
+    /**
+     * 将指定内容插入到XML中BusinessScenarioPackage标签内的方法
+     *
+     * @param xmlContent 完整的XML内容字符串
+     * @param contentToInsert 需要插入的内容
+     * @return 修改后的XML字符串
+     */
+    public static String insertContentIntoBusinessScenarioPackage(String xmlContent, String contentToInsert) {
+        // 查找BusinessScenarioPackage标签的位置
+        String targetTag = "name=\"BusinessScenarioPackage\"";
+        int tagIndex = xmlContent.indexOf(targetTag);
+
+        if (tagIndex == -1) {
+            throw new IllegalArgumentException("未找到name=\"BusinessScenarioPackage\"标签");
+        }
+
+        // 找到标签后第一个 ">" 字符的位置
+        int openTagEndIndex = xmlContent.indexOf(">", tagIndex);
+
+        if (openTagEndIndex == -1) {
+            throw new IllegalArgumentException("无法定位BusinessScenarioPackage标签的结束位置");
+        }
+
+        // 在开标签后插入内容
+        StringBuilder result = new StringBuilder();
+        result.append(xmlContent.substring(0, openTagEndIndex + 1));
+        result.append("\n  ");
+        result.append(contentToInsert);
+        result.append(xmlContent.substring(openTagEndIndex + 1));
+
+        return result.toString();
+    }
+
+
+    /**
+     * 将指定内容严格插入到XML中</xmi:XMI>标签对里面的最后位置
+     *
+     * @param xmlContent 完整的XML内容字符串
+     * @param contentToInsert 需要插入的内容
+     * @return 修改后的XML字符串
+     * @throws IllegalArgumentException 如果未找到</xmi:XMI>标签或格式不正确
+     */
+    public static String insertContentBeforeXmiEndTag(String xmlContent, String contentToInsert) {
+        if (xmlContent == null || xmlContent.isEmpty()) {
+            throw new IllegalArgumentException("XML内容不能为空");
+        }
+
+        // 严格查找</xmi:XMI>标签
+        String endTag = "</xmi:XMI>";
+        int endIndex = xmlContent.lastIndexOf(endTag);
+
+        if (endIndex == -1) {
+            throw new IllegalArgumentException("未找到</xmi:XMI>结束标签");
+        }
+
+        // 确保找到的是文件末尾的结束标签
+        // 检查结束后是否只有空白字符或无字符
+        String afterEndTag = xmlContent.substring(endIndex + endTag.length());
+        if (!afterEndTag.trim().isEmpty()) {
+            throw new IllegalArgumentException("检测到多个</xmi:XMI>标签或格式不正确");
+        }
+
+        // 在</xmi:XMI>标签前插入内容
+        StringBuilder result = new StringBuilder();
+        result.append(xmlContent.substring(0, endIndex));
+        result.append(contentToInsert);
+        result.append(xmlContent.substring(endIndex));
+
+        return result.toString();
+    }
+
+    /**
+     * 替换XMI文件中的命名空间声明
+     * @param originalXmi 原始XMI内容
+     * @param newNamespaceDeclaration 新的命名空间声明
+     * @return 替换后的XMI内容
+     */
+    public static String replaceXmiNamespaceDeclaration(String originalXmi, String newNamespaceDeclaration) {
+        // 查找并替换<xmi:XMI>标签中的命名空间声明
+        String xmiStartTagPattern = "<xmi:XMI[^>]*>";
+        Pattern pattern = Pattern.compile(xmiStartTagPattern);
+        Matcher matcher = pattern.matcher(originalXmi);
+
+        if (matcher.find()) {
+            // 替换整个<xmi:XMI>开始标签为新的命名空间声明
+            return matcher.replaceFirst(newNamespaceDeclaration);
+        }
+
+        // 如果没有找到<xmi:XMI>标签，则返回原始内容
+        return originalXmi;
+    }
+
+
+
 
 
     // 使用示例
