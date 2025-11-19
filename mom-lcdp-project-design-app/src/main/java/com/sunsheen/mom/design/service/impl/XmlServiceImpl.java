@@ -756,8 +756,8 @@ public class XmlServiceImpl implements XmlModelService {
                 xmlBuilder.append("      <!-- 流程分析图的Profile -->\n");
                 stringBuilder.append("      <!-- 流程分析图的Profile -->\n");
                 // 生成UML Profile - ProcessAnalyze
-                xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString()));
-                stringBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString()));
+                xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(),sceneId));
+                stringBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(),sceneId));
 
                 // 生成UML Profile - ProcessNode
                 xmlBuilder.append("      <!-- 流程分析节点的Profile -->\n");
@@ -1055,14 +1055,18 @@ public class XmlServiceImpl implements XmlModelService {
     }
 
     // 生成ProcessNode:ProcessAnalyze Profile的独立方法
-    private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList) {
+    private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList,String sceneId) {
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        String s = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
         StringBuilder profileBuilder = new StringBuilder();
         profileBuilder.append("        <ProcessNode:ProcessAnalyze xmi:id=\"_ProcessAnalyze_")
                 .append(diagramId)
                 .append("\" nodeList=\"")
                 .append(nodeList)
-                .append("\" relatedBusinessScenario=\"\" base_Activity=\"")
+                .append("\" base_Activity=\"")
                 .append(activityId)
+                .append("\" relatedBusinessScenario=\"")
+                .append(s)
                 .append("\"/>\n");
         return profileBuilder.toString();
     }
