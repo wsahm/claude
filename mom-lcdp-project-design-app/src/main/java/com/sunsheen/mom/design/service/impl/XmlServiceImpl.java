@@ -526,6 +526,13 @@ public class XmlServiceImpl implements XmlModelService {
                 UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
                 String content = umlData1.getContent();
                 String s = FragmentIdExtractor.extractBusinessScenarioId(content);
+                FragmentIdExtractor.BusinessScenarioUnitInfo[] businessScenarioUnitInfos = FragmentIdExtractor.extractBusinessScenarioUnitInfo(content);
+                for (FragmentIdExtractor.BusinessScenarioUnitInfo businessScenarioUnitInfo : businessScenarioUnitInfos) {
+                    //如果名称相等
+                    if (businessScenarioUnitInfo.getName().equals(name)) {
+                        s = businessScenarioUnitInfo.getXmiId();
+                    }
+                }
                 xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id=\"_SystemUser_")
                         .append(UUID.randomUUID())
                         .append("\" useCases=\"")

@@ -443,7 +443,83 @@ public class FragmentIdExtractor {
         return "";
     }
 
+    /**
+     * 业务场景单元信息类
+     */
+    public static class BusinessScenarioUnitInfo {
+        private String xmiId;
+        private String name;
 
+        public BusinessScenarioUnitInfo(String xmiId, String name) {
+            this.xmiId = xmiId;
+            this.name = name;
+        }
+
+        public String getXmiId() {
+            return xmiId;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public String toString() {
+            return "BusinessScenarioUnitInfo{xmiId='" + xmiId + "', name='" + name + "'}";
+        }
+    }
+
+    /**
+     * 从XML内容中提取BusinessScenarioUnitNode:BusinessScenarioUnit标签的name和xmi:id属性
+     *
+     * @param xmlContent XML内容字符串
+     * @return 包含BusinessScenarioUnitInfo对象的数组
+     */
+    public static BusinessScenarioUnitInfo[] extractBusinessScenarioUnitInfo(String xmlContent) {
+        List<BusinessScenarioUnitInfo> unitList = new ArrayList<>();
+
+        try {
+            // 清理XML内容，移除可能存在的XML声明
+            String cleanedXml = xmlContent.trim();
+            if (cleanedXml.startsWith("<?xml") || cleanedXml.startsWith("<?XML")) {
+                int endOfDeclaration = cleanedXml.indexOf("?>");
+                if (endOfDeclaration > 0) {
+                    cleanedXml = cleanedXml.substring(endOfDeclaration + 2).trim();
+                }
+            }
+
+            // 包装XML内容以确保有根元素
+            String wrappedXml = "<root>" + cleanedXml + "</root>";
+
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
+
+            // 获取所有BusinessScenarioUnitNode:BusinessScenarioUnit元素
+            NodeList businessScenarioUnitNodes = document.getElementsByTagName("BusinessScenarioUnitNode:BusinessScenarioUnit");
+
+            // 遍历所有节点并提取信息
+            for (int i = 0; i < businessScenarioUnitNodes.getLength(); i++) {
+                Node node = businessScenarioUnitNodes.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+                    String xmiId = element.getAttribute("xmi:id");
+                    String name = element.getAttribute("name");
+
+                    if (xmiId != null && !xmiId.isEmpty() &&
+                            name != null && !name.isEmpty()) {
+                        unitList.add(new BusinessScenarioUnitInfo(xmiId, name));
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return unitList.toArray(new BusinessScenarioUnitInfo[0]);
+    }
 
 
 
