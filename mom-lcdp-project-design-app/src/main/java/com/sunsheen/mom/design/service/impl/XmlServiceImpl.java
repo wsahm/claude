@@ -93,7 +93,7 @@ public class XmlServiceImpl implements XmlModelService {
         //确认系统用例
         List<SystemUseCaseConfirm> systemUseCaseConfirms = null;
 
-
+        String umlUseCase = null;
 
         //查询场景单元的id集合
         if (!sceneUnits.isEmpty()){
@@ -220,10 +220,10 @@ public class XmlServiceImpl implements XmlModelService {
                 if (!derivativeSystemUseCase.isEmpty()){
                     for (org.jdom2.Element element : derivativeSystemUseCase) {
                         String value = element.getAttributeValue("value");
-                        String id = element.getAttributeValue("id");
+                        umlUseCase = element.getAttributeValue("id");
                         //创建确认系统用例的Package标签
                         xmlBuilder.append("            <packagedElement xmi:type=\"uml:UseCase\" xmi:id=\"")
-                                .append(id)
+                                .append(umlUseCase)
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\"/>\n");
@@ -662,18 +662,18 @@ public class XmlServiceImpl implements XmlModelService {
                                     xmlBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
                                             .append(UUID.randomUUID())
                                             .append("\" systemUseCase=\"")
-                                            .append(systemUseCase)
+                                            .append("_SystemUseCase_"+umlUseCase)
                                             .append("\" businessUseCase=\"")
-                                            .append(businessUseCaseNew)
+                                            .append(umlUseCase)
                                             .append("\" base_Class=\"")
                                             .append(base_Class)
                                             .append("\"/>\n");
                                     stringBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
                                             .append(UUID.randomUUID())
                                             .append("\" systemUseCase=\"")
-                                            .append(systemUseCase)
+                                            .append("_SystemUseCase_"+umlUseCase)
                                             .append("\" businessUseCase=\"")
-                                            .append(businessUseCaseNew)
+                                            .append(umlUseCase)
                                             .append("\" base_Class=\"")
                                             .append(base_Class)
                                             .append("\"/>\n");
