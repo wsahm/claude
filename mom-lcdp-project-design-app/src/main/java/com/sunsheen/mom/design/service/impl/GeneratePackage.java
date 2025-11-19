@@ -1,7 +1,10 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.design.pojo.entity.UmlData;
 import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
+import com.sunsheen.mom.design.repository.UmlDataRepository;
 import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import com.sunsheen.mom.design.util.DrawioParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -15,6 +18,9 @@ public class GeneratePackage {
 
     @Autowired
     private UseCaseDiagramRepository useCaseDiagramRepository;  // 用于生成功能模块
+
+    @Autowired
+    private UmlDataRepository umlDataRepository;
 
     @Autowired
     private DrawioParser drawioParser;
@@ -127,7 +133,7 @@ public class GeneratePackage {
     }
 
     // 生成系统模块相关的profile定义
-    public String generateSystemModuleProfileDefinition() {
+    public String generateSystemModuleProfileDefinition(String sceneId) {
         StringBuilder xmlBuilder = new StringBuilder();
 
         xmlBuilder.append("  <!-- 系统模块Profile定义 -->\n");
@@ -215,10 +221,13 @@ public class GeneratePackage {
         // 这里采用替换方式处理，实际可优化为一次性构建
         String modulesStr = String.join(" ", moduleProfileIds);
         String hierarchyStr = String.join(" ", hierarchyIds);
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        String content = umlData1.getContent();
+        String s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(content);
         //String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
         //        systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
         String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"%s\"/>\n",
-                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr,relatedBusinessScenarioId);
+                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr,s3);
         return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
     }
 

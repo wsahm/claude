@@ -766,7 +766,7 @@ public class XmlServiceImpl implements XmlModelService {
         stringBuilder.append(s);
         xmlBuilder.append("      <!-- 系统模块的Profile -->\n");
         stringBuilder.append("      <!-- 系统模块的Profile -->\n");
-        String s2 = generatePackage.generateSystemModuleProfileDefinition();
+        String s2 = generatePackage.generateSystemModuleProfileDefinition(sceneId);
         xmlBuilder.append(s2);
         stringBuilder.append(s2);
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
