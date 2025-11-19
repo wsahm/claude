@@ -302,6 +302,27 @@ public class FragmentIdExtractor {
         return result.toString();
     }
 
+    /**
+     * 替换XMI文件中的命名空间声明
+     * @param originalXmi 原始XMI内容
+     * @param newNamespaceDeclaration 新的命名空间声明
+     * @return 替换后的XMI内容
+     */
+    public static String replaceXmiNamespaceDeclaration(String originalXmi, String newNamespaceDeclaration) {
+        // 查找并替换<xmi:XMI>标签中的命名空间声明
+        String xmiStartTagPattern = "<xmi:XMI[^>]*>";
+        Pattern pattern = Pattern.compile(xmiStartTagPattern);
+        Matcher matcher = pattern.matcher(originalXmi);
+
+        if (matcher.find()) {
+            // 替换整个<xmi:XMI>开始标签为新的命名空间声明
+            return matcher.replaceFirst(newNamespaceDeclaration);
+        }
+
+        // 如果没有找到<xmi:XMI>标签，则返回原始内容
+        return originalXmi;
+    }
+
 
 
 
