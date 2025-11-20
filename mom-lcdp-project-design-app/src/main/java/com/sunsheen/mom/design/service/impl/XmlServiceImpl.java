@@ -124,7 +124,7 @@ public class XmlServiceImpl implements XmlModelService {
                 String name = useCaseDiagram.getName();
                 String diagramContent = useCaseDiagram.getDiagramContent();
                 List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
-                if (!derivativeSystemUseCase.isEmpty()){
+                if (derivativeSystemUseCase != null){
                     for (org.jdom2.Element element : derivativeSystemUseCase) {
                         String value = element.getAttributeValue("value");
                         String id = element.getAttributeValue("id");
@@ -220,7 +220,7 @@ public class XmlServiceImpl implements XmlModelService {
                 //根据场景id查询出所有的系统用例
                 String diagramContent1 = useCaseDiagram.getDiagramContent();
                 List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent1);
-                if (!derivativeSystemUseCase.isEmpty()){
+                if (derivativeSystemUseCase != null){
                     for (org.jdom2.Element element : derivativeSystemUseCase) {
                         String value = element.getAttributeValue("value");
                         umlUseCase = element.getAttributeValue("id");
@@ -362,9 +362,11 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 实体Package -->\n");
         String s3 = generateConceptEntityPackage.generateConceptEntityPackage(sceneId);
         xmlBuilder.append(s3);
-        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-            String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId(),sceneId);
-            xmlBuilder.append(s);
+        if (systemUseCaseConfirms != null){
+            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId(),sceneId);
+                xmlBuilder.append(s);
+            }
         }
 
         xmlBuilder.append("    </uml:Model>\n");
@@ -458,13 +460,15 @@ public class XmlServiceImpl implements XmlModelService {
                 StringBuilder associations = new StringBuilder();
                 String base_Package = useCaseDiagram.getId();
                 String sceneUnitId = null;
-                for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                    //用业务用例id去查场景单元id
-                    String businessUseCaseId = systemUseCaseConfirm.getBusinessUseCaseId();
-                    BusinessUseCase businessUseCase = businessUseCaseRepository.findByCode(systemUseCaseConfirm.getCode());
-                    //BusinessUseCase businessUseCase = byId.get();
-                    sceneUnitId = businessUseCase.getSceneUnitId();
+                if (systemUseCaseConfirms != null){
+                    for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                        //用业务用例id去查场景单元id
+                        String businessUseCaseId = systemUseCaseConfirm.getBusinessUseCaseId();
+                        BusinessUseCase businessUseCase = businessUseCaseRepository.findByCode(systemUseCaseConfirm.getCode());
+                        //BusinessUseCase businessUseCase = byId.get();
+                        sceneUnitId = businessUseCase.getSceneUnitId();
 
+                    }
                 }
                 // 只获取当前用例图的系统用例
                 if (!JHList.isEmpty()) {
@@ -522,17 +526,27 @@ public class XmlServiceImpl implements XmlModelService {
                         }
                     }
                 }
-
+                String s = null;
+                FragmentIdExtractor.BusinessScenarioUnitInfo[] businessScenarioUnitInfos = null;
                 UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
-                String content = umlData1.getContent();
-                String s = FragmentIdExtractor.extractBusinessScenarioId(content);
-                FragmentIdExtractor.BusinessScenarioUnitInfo[] businessScenarioUnitInfos = FragmentIdExtractor.extractBusinessScenarioUnitInfo(content);
-                for (FragmentIdExtractor.BusinessScenarioUnitInfo businessScenarioUnitInfo : businessScenarioUnitInfos) {
-                    //如果名称相等
-                    if (businessScenarioUnitInfo.getName().equals(name)) {
-                        s = businessScenarioUnitInfo.getXmiId();
+                if (umlData1 == null){
+                    s = null;
+                    businessScenarioUnitInfos = null;
+                }else {
+                    String content = umlData1.getContent();
+                    s = FragmentIdExtractor.extractBusinessScenarioId(content);
+                    businessScenarioUnitInfos = FragmentIdExtractor.extractBusinessScenarioUnitInfo(content);
+                }
+
+                if (businessScenarioUnitInfos != null){
+                    for (FragmentIdExtractor.BusinessScenarioUnitInfo businessScenarioUnitInfo : businessScenarioUnitInfos) {
+                        //如果名称相等
+                        if (businessScenarioUnitInfo.getName().equals(name)) {
+                            s = businessScenarioUnitInfo.getXmiId();
+                        }
                     }
                 }
+
                 xmlBuilder.append("    <SystemUseCaseNode:SystemUseCaseDiagram xmi:id=\"_SystemUser_")
                         .append(UUID.randomUUID())
                         .append("\" useCases=\"")
@@ -577,7 +591,7 @@ public class XmlServiceImpl implements XmlModelService {
             for (UseCaseDiagram useCaseDiagram : allBySceneId1) {
                 String diagramContent = useCaseDiagram.getDiagramContent();
                 List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
-                if (!derivativeSystemUseCase.isEmpty()){
+                if (derivativeSystemUseCase != null){
                     for (org.jdom2.Element element : derivativeSystemUseCase) {
                         String value = element.getAttributeValue("value");
                         String id = element.getAttributeValue("id");
@@ -653,7 +667,7 @@ public class XmlServiceImpl implements XmlModelService {
         //- `systemUseCase`：与指定活动对应的用例，其值为UML Profile节点`<SystemUseCaseNode:SystemUseCase />`的`xmi:id`数组，至少存在一个值
         xmlBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         stringBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
-        if (!systemUseCaseConfirms.isEmpty()){
+        if (systemUseCaseConfirms != null){
             for (UseCaseDiagram useCaseDiagram : allBySceneId) {
                 if (!businessUseCaseList.isEmpty()){
                     for (BusinessUseCase businessUseCase : businessUseCaseList) {
@@ -779,11 +793,14 @@ public class XmlServiceImpl implements XmlModelService {
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
         xmlBuilder.append(s4);
         stringBuilder.append(s4);
-        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-            String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
-            xmlBuilder.append(s5);
-            stringBuilder.append(s5);
+        if (systemUseCaseConfirms != null){
+            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
+                xmlBuilder.append(s5);
+                stringBuilder.append(s5);
+            }
         }
+
         xmlBuilder.append("\n  <!-- 角色与用户映射Profile：关联业务角色与系统用户 -->\n");
         // 缓存系统用户信息
         //查询需求的xml
@@ -1057,7 +1074,13 @@ public class XmlServiceImpl implements XmlModelService {
     // 生成ProcessNode:ProcessAnalyze Profile的独立方法
     private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList,String sceneId) {
         UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
-        String s = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
+        String s = null;
+        if (umlData1 != null){
+            s = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
+        }else {
+            s = null;
+        }
+
         StringBuilder profileBuilder = new StringBuilder();
         profileBuilder.append("        <ProcessNode:ProcessAnalyze xmi:id=\"_ProcessAnalyze_")
                 .append(diagramId)

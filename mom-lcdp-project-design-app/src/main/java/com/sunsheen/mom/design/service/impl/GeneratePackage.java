@@ -222,8 +222,11 @@ public class GeneratePackage {
         String modulesStr = String.join(" ", moduleProfileIds);
         String hierarchyStr = String.join(" ", hierarchyIds);
         UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
-        String content = umlData1.getContent();
-        String s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(content);
+        String s3 = null;
+        if (umlData1 != null){
+            String content = umlData1.getContent();
+            s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(content);
+        }
         //String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
         //        systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
         String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"%s\"/>\n",
