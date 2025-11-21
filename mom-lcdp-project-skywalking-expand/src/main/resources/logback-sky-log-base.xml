@@ -8,7 +8,7 @@
     <property name="CONSOLE_LOG_PATTERN" value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%thread] %-5level %logger{36} - %msg%n"/>
     <property name="SKYWALKING_LOG_PATTERN" value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] %msg%n"/>
     <!-- 日志文件路径配置 -->
-    <property name="LOG_HOME" value="./logs"/>
+    <property name="LOG_HOME" value="${HEARKEN_DAS_HOME:-.}/logs"/>
     <property name="LOG_FILE_NAME" value="skywalking"/>
 
     <!-- ===========================
@@ -58,7 +58,7 @@
             <charset>UTF-8</charset>
         </encoder>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>${LOG_HOME}/${LOG_FILE_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <fileNamePattern>${LOG_HOME}/${LOG_FILE_NAME}.%d{yyyy-MM-dd}.%i.log.zip</fileNamePattern>
             <maxFileSize>100MB</maxFileSize>
             <maxHistory>30</maxHistory>
             <totalSizeCap>5GB</totalSizeCap>
