@@ -1,6 +1,9 @@
 package com.sunsheen.mom.design.constants;
 
 public class DrawioConstants {
+    /**
+     * 用例图
+     */
     public static final int ACTOR_WIDTH = 30;
     public static final int ACTOR_HEIGHT = 60;
     public static final int USE_CASE_WIDTH = 120;
@@ -16,13 +19,18 @@ public class DrawioConstants {
     public static final String ACTOR_TYPE = "actor";
     public static final String BUSINESS_USE_CASE_TYPE = "business_use_case";
     public static final String SYSTEM_USE_CASE_TYPE = "system_use_case";
-    public static final int SWIMMING_LANE_COLUMN_START_X = 160;
-    public static final int SWIMMING_LANE_START_Y = 150;
-    public static final String SWIMMING_LANE_ID_PREFIX = "SwimmingLane_";
-    public static final String SWIMMING_LANE_ELEMENT_ID_PREFIX = "SwimmingLaneElement_";
-    public static final String SWIMMING_LANE_TITLE_ID_PREFIX = "SwimmingLaneTitle";
+    // 业务用例名格式前缀
+    public static final String BUSINESS_USECASE_NAME_PREFIX = "<div>【业务用例】</div>";
+    // 候选系统用例名格式前缀
+    public static final String SYSTEM_USECASE_NAME_PREFIX = "<div>【候选用例】</div>";
+    // 角色-业务用例框 宽
+    public static final int BA_BUC_WIDTH = 360;
+
     public static final String DERIVATIVE_SYSTEM_USE_CASE_SYSTEM = "system";
-    // DFD相关常量
+
+    /**
+     * DFD相关常量
+     */
     public static final String TEXT_PREFIX = "Text_";
     public static final int DFD_EXTERNAL_ENTITY_X = 50;
     public static final int DFD_PROCESS_START_X = 120;
@@ -45,7 +53,9 @@ public class DrawioConstants {
     public static final String DFD_PROCESS_NAME = "P";
     public static final String DFD_EXTERNAL_ENTITIES = "EE";
 
-    // 用例图连线名
+    /**
+     * 用例图连线名
+     */
     public static final String EDGE_EXCLUSION       = "排除";
     public static final String EDGE_MERGE           = "合并";
     public static final String EDGE_Abstract        = "抽象";
@@ -53,5 +63,16 @@ public class DrawioConstants {
     public static final String EDGE_SPLIT           = "拆分";
     public static final String EDGE_Interpretation  = "演绎";
     public static final String EDGE_MAPPING         = "映射";
+    public static final String EDGE_SPLIT_2         = "分解";
+
+    /**
+     * 泳道
+     */
+    public static final int SWIMMINGLANE_WIDTH = 150;
+    public static final int SWIMMING_LANE_COLUMN_START_X = 160;
+    public static final int SWIMMING_LANE_START_Y = 150;
+    public static final String SWIMMING_LANE_ID_PREFIX = "SwimmingLane_";
+    public static final String SWIMMING_LANE_ELEMENT_ID_PREFIX = "SwimmingLaneElement_";
+    public static final String SWIMMING_LANE_TITLE_ID_PREFIX = "SwimmingLaneTitle";
 
 }

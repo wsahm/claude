@@ -1,20 +1,25 @@
 package com.sunsheen.mom.design.service.impl;
 
-import com.sunsheen.mom.design.pojo.entity.BusinessObject;
-import com.sunsheen.mom.design.pojo.entity.Role;
-import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
-import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.BusinessObjectService;
 import com.sunsheen.mom.design.service.RoleService;
+import com.sunsheen.mom.design.uml.FragmentIdExtractor;
+import com.sunsheen.mom.design.uml.MxGraphToUmlConverter;
+import com.sunsheen.mom.design.uml.SystemInteractionRuleGenerator;
+import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
+import static com.sunsheen.mom.design.uml.MxGraphToUmlConverter.s1;
 
 @Component
 public class GenerateSystem {
@@ -28,6 +33,18 @@ public class GenerateSystem {
     @Autowired
     private BusinessObjectService businessObjectService;
 
+    @Autowired
+    private UmlDataRepository umlDataRepository;
+
+    @Autowired
+    private SceneUnitRepository sceneUnitRepository;
+
+    @Autowired
+    private BusinessUseCaseRepository businessUseCaseRepository;
+
+    @Resource
+    private SystemInteractiveTimeDiagramRepository systemInteractiveTimeDiagramRepository;
+
     // 生成ID的辅助方法
     private String generateId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
@@ -39,7 +56,8 @@ public class GenerateSystem {
     // 缓存系统用户信息
     private List<SystemUser> systemUsers = new ArrayList<>();
     // 生成系统交互图（UML Package）
-    public String generateSystemInteractionPackage(String confirmUseCaseId) {
+    String interactionId = "_SystemInteraction_" + generateId();
+    public String generateSystemInteractionPackage(String confirmUseCaseId,String sceneId) {
         // 1. 获取系统用例确认信息
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
@@ -52,7 +70,7 @@ public class GenerateSystem {
         xmlBuilder.append("      <packagedElement xmi:type=\"uml:Package\" xmi:id=\"_SystemInteractionPackage\" name=\"SystemInteraction\">\n");
 
         // 3. 系统交互图（Interaction）
-        String interactionId = "_SystemInteraction_" + generateId();
+
         xmlBuilder.append("        <packagedElement xmi:type=\"uml:Interaction\" xmi:id=\"").append(interactionId)
                 .append("\" name=\"").append(confirmSystemUseCase.getName()).append("交互图\">\n");
 
@@ -79,15 +97,37 @@ public class GenerateSystem {
 
         // 8. 生成执行规约（对应完整的系统交互流程）
         //generateExecutionSpecifications(xmlBuilder, lifelineInfos);
-
+//查询数据
+        //根据场景id查询场景单元
+        List<SceneUnit> sceneUnits = sceneUnitRepository.findBySceneId(sceneId);
+        //场景单元的id集合
+        List<String> sceneUnitIds = sceneUnits.stream().map(SceneUnit::getId).collect(Collectors.toList());
+        //根据场景单元查询business_use_case的code
+        List<BusinessUseCase> bySceneUnitIdIn = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIds);
+        //根据code去查询system_use_case_confirm
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
+        //根据systemUseCaseConfirms的ID去查询system_interactive_time_diagram
+        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+            String systemUseCaseId = systemUseCaseConfirm.getId();
+            SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
+            if (systemInteractiveTimeDiagrams == null) {
+                continue;
+            }
+            String content = systemInteractiveTimeDiagrams.getContent();
+            //系统交互组合片段
+            String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
+            xmlBuilder.append(mxCells);
+        }
         xmlBuilder.append("        </packagedElement>\n");
         xmlBuilder.append("      </packagedElement>\n");
+
 
         return xmlBuilder.toString();
     }
     String entityLifelineId = "_Lifeline_Entity_" + generateId();
+    String s5 = null;
     // 生成系统交互Profile定义
-    public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId) {
+    public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId,String sceneId) {
         systemUsers.clear();
         List<Role> roleS = roleService.getRolesByProjectId(projectId);
         if (!roleS.isEmpty()){
@@ -151,7 +191,7 @@ public class GenerateSystem {
         xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
         xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
 
-        xmlBuilder.append("associatedEntity=\"").append(entities.get(0).getUmlEntityId()).append("\"/>\n");
+        xmlBuilder.append("associatedEntity=\"").append(escapeXml(entities.get(0).getProfileId())).append("\"/>\n");
 
         //xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
         systemInteractionObjects.add(entityProfileId);
@@ -180,52 +220,117 @@ public class GenerateSystem {
                 entityProfileId, opSteps, systemUsecaseName, tbObjectName));
 
         // 8. 生成组合片段Profile
-        generateCombinedFragmentProfiles(xmlBuilder);
+        generateCombinedFragmentProfiles(xmlBuilder,sceneId);
 
         // 9. 生成系统交互图Profile定义 (SystemInteractionDiagram)
         String diagramId = "_SystemInteractionDiagram_" + generateId();
-        String interactionId = "_SystemInteraction_" + generateId(); // 需要与generateSystemInteractionPackage方法中保持一致
+        //String interactionId = "_SystemInteraction_" + generateId(); // 需要与generateSystemInteractionPackage方法中保持一致
         xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram xmi:id=\"").append(diagramId).append("\" ");
         xmlBuilder.append("name=\"").append(cleanHtmlTags(systemUsecaseName)).append("交互图\" ");
         xmlBuilder.append("systemInteractionObjects=\"").append(String.join(" ", systemInteractionObjects)).append("\" ");
         xmlBuilder.append("interactionMessages=\"").append(String.join(" ", interactionMessages)).append("\" ");
         xmlBuilder.append("base_Interaction=\"").append(interactionId).append("\" ");
         // TODO: 需要添加 relatedModule 和 belongedScenario 属性
-        xmlBuilder.append("relatedModule=\"\" belongedScenario=\"\"/>\n");
-
+        //用confirmSystemUseCase的code去查询
+        String code = confirmSystemUseCase.getCode();
+        BusinessUseCase byCode = businessUseCaseRepository.findByCode(code);
+        String sceneUnitId = byCode.getSceneUnitId();
+        Optional<SceneUnit> byId = sceneUnitRepository.findById(sceneUnitId);
+        SceneUnit sceneUnit = byId.orElse(null);
+        String name = sceneUnit.getName();
+        //拼接成这种格式：_SystemModule_AOxxx_ModuleId
+        xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + name  + "_ModuleId\" ");
+        xmlBuilder.append("systemInteractionCombinedFragments=\"").append(s5).append("\" ");
+        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        String s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
+        xmlBuilder.append("belongedScenario=\"").append(s3).append("\" ");
+        xmlBuilder.append("/>\n");
         return xmlBuilder.toString();
     }
 
+    /**
+     * XML特殊字符转义（避免生成非法XML）
+     * 处理：& < > " ' 五种特殊字符
+     */
+    private String escapeXml(String content) {
+        if (content == null || content.isEmpty()) {
+            return "";
+        }
+        return content.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
+    }
+
     // 生成组合片段Profile
-    private List<String> generateCombinedFragmentProfiles(StringBuilder xmlBuilder) {
-        List<String> combinedFragmentProfileIds = new ArrayList<>();
+    private void generateCombinedFragmentProfiles(StringBuilder xmlBuilder,String sceneId) {
+        //查询数据
+        //根据场景id查询场景单元
+        List<SceneUnit> sceneUnits = sceneUnitRepository.findBySceneId(sceneId);
+        //场景单元的id集合
+        List<String> sceneUnitIds = sceneUnits.stream().map(SceneUnit::getId).collect(Collectors.toList());
+        //根据场景单元查询business_use_case的code
+        List<BusinessUseCase> bySceneUnitIdIn = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIds);
+        //根据code去查询system_use_case_confirm
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
+        //根据systemUseCaseConfirms的ID去查询system_interactive_time_diagram
+        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+            String systemUseCaseId = systemUseCaseConfirm.getId();
+            SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
+            if (systemInteractiveTimeDiagrams == null) {
+                continue;
+            }
+            String content = systemInteractiveTimeDiagrams.getContent();
+            //系统交互组合片段
+            String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
+            //xmlBuilder.append(mxCells);
+            //System.out.println(systemInteractiveTimeDiagrams);
+            //生成系统交互操作
+            String s = FragmentIdExtractor.extractFragmentIds(mxCells);
+            String strings = FragmentIdExtractor.extractInteractionOperandId(mxCells);
+            s5 = FragmentIdExtractor.extractSystemInteractionCombinedFragmentId(mxCells);
+            String maps = SystemInteractionRuleGenerator.generateSystemInteractionRules(content,s,strings);
+            xmlBuilder.append(maps);
+            String s2 = FragmentIdExtractor.extractXmiIds(maps);
+            // 添加Profile部分 - 修正：添加缺失的空格和引号
+            xmlBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
+                    .append("xmi:id=\"").append(generateId()).append("\" ")
+                    .append("base_CombinedFragment=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
+                    .append("systemInteractOperand=\"").append(s2).append("\" />\n"); // 修正：添加缺失的空格
+        }
 
-        // 生成组合片段Profile (示例实现)
-        String combinedFragmentProfileId = "_SystemInteractionCombinedFragment_" + generateId();
-        String combinedFragmentId = "_CombinedFragment_" + generateId(); // 对应的UML CombinedFragment ID
-        List<String> operandIds = new ArrayList<>();
 
-        // 生成操作数(operand)的示例ID
-        String operandId1 = "_SystemInteractionOperand_" + generateId();
-        String operandId2 = "_SystemInteractionOperand_" + generateId();
-        operandIds.add(operandId1);
-        operandIds.add(operandId2);
 
-        // 生成SystemInteractionOperand Profile示例
-        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
-                .append(operandId1).append("\" name=\"主要流程\"/>\n");
-        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
-                .append(operandId2).append("\" name=\"异常处理\"/>\n");
 
-        // 生成组合片段Profile
-        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionCombinedFragment xmi:id=\"")
-                .append(combinedFragmentProfileId).append("\" base_CombinedFragment=\"")
-                .append(combinedFragmentId).append("\" systemInteractOperand=\"")
-                .append(String.join(" ", operandIds)).append("\"/>\n");
-
-        combinedFragmentProfileIds.add(combinedFragmentProfileId);
-
-        return combinedFragmentProfileIds;
+//        List<String> combinedFragmentProfileIds = new ArrayList<>();
+//
+//        // 生成组合片段Profile (示例实现)
+//        String combinedFragmentProfileId = "_SystemInteractionCombinedFragment_" + generateId();
+//        String combinedFragmentId = "_CombinedFragment_" + generateId(); // 对应的UML CombinedFragment ID
+//        List<String> operandIds = new ArrayList<>();
+//
+//        // 生成操作数(operand)的示例ID
+//        String operandId1 = "_SystemInteractionOperand_" + generateId();
+//        String operandId2 = "_SystemInteractionOperand_" + generateId();
+//        operandIds.add(operandId1);
+//        operandIds.add(operandId2);
+//
+//        // 生成SystemInteractionOperand Profile示例
+//        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
+//                .append(operandId1).append("\" name=\"主要流程\"/>\n");
+//        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionOperand xmi:id=\"")
+//                .append(operandId2).append("\" name=\"异常处理\"/>\n");
+//
+//        // 生成组合片段Profile
+//        xmlBuilder.append("  <SystemInteractionControl:SystemInteractionCombinedFragment xmi:id=\"")
+//                .append(combinedFragmentProfileId).append("\" base_CombinedFragment=\"")
+//                .append(combinedFragmentId).append("\" systemInteractOperand=\"")
+//                .append(String.join(" ", operandIds)).append("\"/>\n");
+//
+//        combinedFragmentProfileIds.add(combinedFragmentProfileId);
+//
+//        return combinedFragmentProfileIds;
     }
 
 

@@ -428,7 +428,7 @@ public class XmlModelServiceImpl{
     private Map<Integer, SystemUser> systemUserMap = new HashMap<>();
 
     // 系统用户数据结构
-    private static class SystemUser {
+    static class SystemUser {
         private int roleId;         // 角色ID
         private String roleName;    // 角色名称
         private String umlActorId;  // UML Actor的xmi:id（预生成）

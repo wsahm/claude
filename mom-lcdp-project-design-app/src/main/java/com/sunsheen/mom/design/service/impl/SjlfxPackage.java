@@ -3,8 +3,11 @@ package com.sunsheen.mom.design.service.impl;
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
 import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
 import com.sunsheen.mom.design.pojo.entity.Scene;
+import com.sunsheen.mom.design.pojo.entity.UmlData;
 import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
 import com.sunsheen.mom.design.repository.FlowDiagramTotalRepository;
+import com.sunsheen.mom.design.repository.UmlDataRepository;
+import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
@@ -40,7 +43,8 @@ public class SjlfxPackage {
     private FlowDiagramTotalRepository flowDiagramTotalRepository;
     @Autowired
     private DataFlowDiagramRepository dataFlowDiagramRepository;
-
+    @Autowired
+    private UmlDataRepository umlDataRepository;
     List<String> opaqueAction_xml_list = new ArrayList<>();
 
 
@@ -759,7 +763,7 @@ public class SjlfxPackage {
     }
 
 
-    public String generateDataFlowProfileDefinition() {
+    public String generateDataFlowProfileDefinition(String sceneId) {
 
         // 先处理所有节点的incomings和outgoings计算
         for (DataFlowDiagramInfo diagramInfo : dataFlowDiagramInfos) {
@@ -996,11 +1000,21 @@ public class SjlfxPackage {
                 String s = removeDataNodePrefix2(flow.getProId());
                 flowProIds.add(s);
             }
+            UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+            String s2 = null;
+            if (umlData1 != null){
+                String content = umlData1.getContent();
+                String s = FragmentIdExtractor.extractBusinessScenarioNodeId(content);
+                s2 = FragmentIdExtractor.extractBusinessDataflowDiagramDataflowNodeId(content);
+            }else {
+                s2 = null;
+            }
+
             // 生成DataflowOneDiagram标签
             xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
                     .append("nodes=\"").append(String.join(" ", nodeProIds)).append("\" ")
                     .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
-                    .append("refinedDfd0Node=\"\" ") // 根据实际需求填入关联的DFD0节点ID
+                    .append("refinedDfd0Node=\"").append(s2).append("\" ") // 根据实际需求填入关联的DFD0节点ID
                     .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
 
         }

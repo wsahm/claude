@@ -20,6 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import javax.imageio.ImageIO;
+import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -27,6 +30,7 @@ import java.io.IOException;
 import java.math.BigInteger;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.List;
 
 /**
  * 文档生成服务实现类
@@ -777,14 +781,12 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             Role role = roleRepository.findById((int) systemRoleModuleRelation.getRoleId()).orElse(null);
             UseCaseDiagram useCaseDiagram = useCaseDiagramRepository.findById(systemRoleModuleRelation.getModuleId()).orElse(null);
             SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(systemRoleModuleRelation.getFunctionId());
-            if (role != null) {
+            if(role != null && useCaseDiagram != null && systemUseCaseConfirm != null){
                 roleRelationDto.setName(role.getName());
-            }
-            if (useCaseDiagram != null) {
                 roleRelationDto.setModule(useCaseDiagram.getName());
+                roleRelationDto.setFunction(systemUseCaseConfirm.getName());
+                roleRelationDtos.add(roleRelationDto);
             }
-            roleRelationDto.setFunction(systemUseCaseConfirm.getName());
-            roleRelationDtos.add(roleRelationDto);
         });
         return roleRelationDtos;
     }
@@ -1137,7 +1139,7 @@ public class GenerateDocServiceImpl implements GenerateDocService {
     }
 
     /**
-     * 改进的图片添加方法，支持更多图片格式
+     * 图片添加方法
      */
     private void addImageToDocument(XWPFDocument document, byte[] imageData, String caption) {
         try {
@@ -1145,17 +1147,24 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             String imageFormat = detectImageFormat(imageData);
             int pictureType = getPictureType(imageFormat);
 
+            // 获取图片原始尺寸
+            Dimension originalSize = getImageDimensions(imageData, imageFormat);
+
+            // 使用紧凑缩放
+            Dimension compactSize = compactScale(originalSize);
+
             // 添加图片
             XWPFParagraph paragraph = document.createParagraph();
             paragraph.setAlignment(ParagraphAlignment.CENTER);
             XWPFRun run = paragraph.createRun();
 
-            String filename = "er_diagram_" + System.currentTimeMillis() + "." + imageFormat;
+            String filename = "image_" + System.currentTimeMillis() + "." + imageFormat;
+
             run.addPicture(new ByteArrayInputStream(imageData),
                     pictureType,
                     filename,
-                    Units.toEMU(400),  // 宽度
-                    Units.toEMU(300)); // 高度
+                    Units.toEMU(compactSize.getWidth()),
+                    Units.toEMU(compactSize.getHeight()));
 
             // 添加图片标题
             XWPFParagraph captionParagraph = document.createParagraph();
@@ -1165,16 +1174,64 @@ public class GenerateDocServiceImpl implements GenerateDocService {
             captionRun.setFontSize(10);
             captionRun.setItalic(true);
 
-            log.debug("成功添加图片到文档: {}", caption);
-
         } catch (Exception e) {
             log.error("添加图片失败", e);
-            // 添加错误提示
-            XWPFParagraph errorParagraph = document.createParagraph();
-            XWPFRun errorRun = errorParagraph.createRun();
-            errorRun.setText("【错误】图片加载失败: " + e.getMessage());
-            errorRun.setColor("FF0000");
+            // 错误处理...
         }
+    }
+
+    /**
+     * 获取图片原始尺寸
+     */
+    private Dimension getImageDimensions(byte[] imageData, String imageFormat) {
+        try (ByteArrayInputStream bis = new ByteArrayInputStream(imageData)) {
+            BufferedImage image = ImageIO.read(bis);
+            if (image != null) {
+                return new Dimension(image.getWidth(), image.getHeight());
+            }
+        } catch (IOException e) {
+            log.warn("无法获取图片尺寸，使用默认尺寸", e);
+        }
+
+        // 如果无法获取图片尺寸，使用适合页面的默认尺寸
+        return new Dimension(400, 300);
+    }
+
+    /**
+     * 紧凑缩放
+     */
+    private Dimension compactScale(Dimension originalSize) {
+        int originalWidth = originalSize.width;
+        int originalHeight = originalSize.height;
+
+        // 设置限制尺寸
+        int maxWidth = 380;   // 约10cm
+        int maxHeight = 450;  // 约12cm
+
+        if (originalWidth <= maxWidth && originalHeight <= maxHeight) {
+            // 如果图片已经很小，保持原尺寸或轻微缩小
+            if (originalWidth > 300) {
+                double scaleRatio = 0.85;
+                return new Dimension(
+                        (int) (originalWidth * scaleRatio),
+                        (int) (originalHeight * scaleRatio)
+                );
+            }
+            return originalSize;
+        }
+
+        // 计算缩放比例
+        double widthRatio = (double) maxWidth / originalWidth;
+        double heightRatio = (double) maxHeight / originalHeight;
+        double scaleRatio = Math.min(widthRatio, heightRatio);
+
+        // 手动调整缩放比例
+        scaleRatio = scaleRatio * 1.1;
+
+        int scaledWidth = (int) (originalWidth * scaleRatio);
+        int scaledHeight = (int) (originalHeight * scaleRatio);
+
+        return new Dimension(scaledWidth, scaledHeight);
     }
 
     /**

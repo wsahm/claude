@@ -5,6 +5,10 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 
+        <#list document.rectangles as rectangle>
+            <#include "rectangle.ftl">
+        </#list>
+
         <!-- 连接线 -->
         <#list document.connections as connection>
             <#include "connection.ftl" />
@@ -33,10 +37,6 @@
         <!-- 泳道标题 -->
         <#list document.swimmingLaneTitles as swimmingLaneTitle>
             <#include "swimmingLaneTitle.ftl" />
-        </#list>
-
-        <#list document.rectangles as rectangle>
-            <#include "rectangle.ftl">
         </#list>
 
         <!-- 文本 -->

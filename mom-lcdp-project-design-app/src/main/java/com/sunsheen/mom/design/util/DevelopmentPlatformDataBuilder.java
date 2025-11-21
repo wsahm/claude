@@ -171,7 +171,7 @@ public class DevelopmentPlatformDataBuilder {
             // 构建工厂流程图内容
             if (designDataDto.getType().equals(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR)){
                 String businessDiagramId = designDataDto.getCode().replace(Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR, "");
-                String metaJson = ProgressDiagramConvertUtil.getMetaJson(businessProcessDiagramRepository.findById(businessDiagramId).get().getProcessDiagram(), designDataDto.getCode(), designDataDto.getName());
+                String metaJson = ProgressDiagramConvertUtil.getMetaJson(businessProcessDiagramRepository.findById(businessDiagramId).get().getProcessDiagram(), designDataDto.getCode(), designDataDto.getName(),designDataDto.getBelong().replaceAll(Constants.PRO_FACTORY_CODE_PREFIX_PROF,""));
                 result.add(new DesignDataOutputDto(designDataDto.getCode(),metaJson));
             }
 

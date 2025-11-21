@@ -36,19 +36,22 @@ public class DataFlowDFD1SubDrawioBuildUtil {
             JsonNode nodes = root.get("nodes");
             JsonNode edges = root.get("edges");
 
-            // 查找指定的ProcessModel节点
-            JsonNode targetProcessNode = null;
-            String targetProcessNodeId = null;
             Map<String, JsonNode> nodeMap = new HashMap<>();
 
             // 构建节点映射并查找目标ProcessModel
             for (JsonNode node : nodes) {
                 String code = node.get("code").asText();
                 nodeMap.put(code, node);
+            }
 
-                if ("ProcessModel".equals(node.get("type").asText()) && processName.equals(node.get("name").asText().replaceAll("【[^】]*】", ""))) {
+            // 查找目标 ProcessModel
+            JsonNode targetProcessNode = null;
+            String targetProcessNodeId = null;
+            for (JsonNode node : nodes) {
+                if ("ProcessModel".equals(node.get("type").asText())
+                        && processName.equals(node.get("name").asText().replaceAll("【[^】]*】", ""))) {
                     targetProcessNode = node;
-                    targetProcessNodeId = code;
+                    targetProcessNodeId = node.get("code").asText();
                     break;
                 }
             }
@@ -84,11 +87,7 @@ public class DataFlowDFD1SubDrawioBuildUtil {
             for (String nodeId : relatedNodeIds) {
                 JsonNode node = nodeMap.get(nodeId);
                 if (node != null && !node.equals(targetProcessNode)) {
-                    // 限只添加 DataStoreModel 或 TerminatorModel 类型的节点
-                    String nodeType = node.get("type").asText();
-                    if ("DataStoreModel".equals(nodeType) || "TerminatorModel".equals(nodeType)) {
-                        processGroups.get(targetProcessNodeId).add(node);
-                    }
+                    processGroups.get(targetProcessNodeId).add(node);
                 }
             }
 
@@ -321,8 +320,7 @@ public class DataFlowDFD1SubDrawioBuildUtil {
         }
     }
 
-    private void placeNode(JsonNode node, int x, int y,
-                           Map<String, String> nodePositions, Set<String> usedIds) {
+    private void placeNode(JsonNode node, int x, int y, Map<String, String> nodePositions, Set<String> usedIds) {
         String nodeId = node.get("code").asText();
         String name = node.get("name").asText();
         String type = node.get("type").asText();
