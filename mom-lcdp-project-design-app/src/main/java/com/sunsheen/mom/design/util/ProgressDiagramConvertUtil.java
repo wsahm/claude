@@ -266,4 +266,59 @@ public class ProgressDiagramConvertUtil {
         return edge;
     }
 
+    /**
+     *转换为 JSON 数据结构 ObjectNode
+     */
+    public static ObjectNode convertToJsonNode(String inputJson, String factoryId) throws IOException {
+        ObjectNode root0 = (ObjectNode) mapper.readTree(inputJson);
+        ArrayNode nodes0 = (ArrayNode) root0.get("nodes");
+
+        // 构建输出结构
+        ObjectNode output = mapper.createObjectNode();
+        output.put("original", "create");
+        ArrayNode cells = mapper.createArrayNode();
+        output.set("flow", mapper.createObjectNode().set("cells", cells));
+
+        // 创建泳道 lane
+        Map<String, String> laneIdMap = new HashMap<>();
+        for (int i = 0; i < LANES.size(); i++) {
+            String laneName = LANES.get(i);
+            ObjectNode lane = createLane(laneName, i);
+            cells.add(lane);
+            laneIdMap.put(laneName, lane.get("id").asText());
+        }
+
+        // 提取所有 ActionModel 节点
+        List<ObjectNode> actionNodes = new ArrayList<>();
+        extractActionNodes(nodes0, actionNodes);
+        if (actionNodes.isEmpty()) {
+            throw new IllegalArgumentException("No ActionModel found in input.");
+        }
+
+        // 创建开始节点
+        ObjectNode startNode = createStartNode(130, 109);
+        cells.add(startNode);
+        String prevNodeId = startNode.get("id").asText();
+
+        // 默认放入"质量"泳道（y=369）
+        int baseY = 369;
+        int startX = 236;
+        for (int i = 0; i < actionNodes.size(); i++) {
+            ObjectNode action = actionNodes.get(i);
+            String name = action.get("name").asText();
+            int x = startX + i * 150;
+            int y = baseY;
+            ObjectNode taskNode = createTaskNode(name, x, y, factoryId);
+            cells.add(taskNode);
+            cells.add(createEdge(prevNodeId, taskNode.get("id").asText()));
+            prevNodeId = taskNode.get("id").asText();
+        }
+
+        // 创建结束节点
+        ObjectNode endNode = createEndNode(1102, 629);
+        cells.add(endNode);
+        cells.add(createEdge(prevNodeId, endNode.get("id").asText()));
+        return output;
+    }
+
 }

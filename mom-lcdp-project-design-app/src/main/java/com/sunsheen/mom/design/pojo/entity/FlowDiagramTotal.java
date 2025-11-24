@@ -21,4 +21,7 @@ public class FlowDiagramTotal {
 
     @Column(name = "scene_id")
     private String sceneId;
+
+    @Column(name = "is_need_update")
+    private Integer isNeedUpdate = 0;
 }

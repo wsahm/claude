@@ -33,6 +33,12 @@ public class FlowDiagramController {
         return flowDiagramService.saveFlowDiagramTotal(flowDiagramTotalSaveDto);
     }
 
+    @Operation(summary = "重置流程总图")
+    @GetMapping("/reset/{sceneId}")
+    public Restful resetGeneralFlowDiagramTotl(@PathVariable("sceneId")String sceneId){
+        return flowDiagramService.resetFlowTotalDiagram(sceneId);
+    }
+
     @Operation(summary = "获取流程图")
     @GetMapping("/get/{useCaseDiagramId}")
     public Restful getGeneralFlowDiagram(@PathVariable("useCaseDiagramId")String useCaseDiagramId){

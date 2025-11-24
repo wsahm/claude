@@ -18,4 +18,6 @@ public interface FlowDiagramService {
     Restful saveFlowDiagramTotal(FlowDiagramTotalSaveDto flowDiagramTotalSaveDto);
 
     Restful deleteFlowDiagram(String usecaseDiagramId);
+
+    Restful resetFlowTotalDiagram(String sceneId);
 }

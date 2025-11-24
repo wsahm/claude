@@ -185,6 +185,7 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
         flowDiagramTotal.setId(flowDiagramTotalSaveDto.getTotalFlowDiagramId());
         flowDiagramTotal.setContent(flowDiagramTotalSaveDto.getContent());
         flowDiagramTotal.setSceneId(flowDiagramTotalSaveDto.getSceneId());
+        flowDiagramTotal.setIsNeedUpdate(0);
         FlowDiagramTotal save = flowDiagramTotalRepository.save(flowDiagramTotal);
         return Restful.builder().data(save).build();
     }
@@ -193,6 +194,14 @@ public class FlowDiagramServiceImpl implements FlowDiagramService {
     public Restful deleteFlowDiagram(String usecaseDiagramId) {
         flowDiagramRepository.deleteByUseCaseDiagramId(usecaseDiagramId);
         return null;
+    }
+
+    @Override
+    @Transactional
+    public Restful resetFlowTotalDiagram(String sceneId) {
+        deleteFlowTotalDiagram(sceneId);
+        FlowDiagramTotal flowDiagramTotal = getFlowDiagramTotal(sceneId);
+        return Restful.builder().data(flowDiagramTotal).build();
     }
 
     private boolean isExlusionElement(Element ds, String diagramContent) {

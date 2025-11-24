@@ -2,7 +2,10 @@ package com.sunsheen.mom.design.event.observer;
 
 import com.sunsheen.mom.design.event.UseCaseDiagramUpdateEvent;
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
+import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
 import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
+import com.sunsheen.mom.design.repository.FlowDiagramRepository;
+import com.sunsheen.mom.design.repository.FlowDiagramTotalRepository;
 import com.sunsheen.mom.design.service.FlowDiagramService;
 import jakarta.annotation.Resource;
 import jakarta.transaction.Transactional;
@@ -16,12 +19,18 @@ public class UseCaseDiagramUpdateEventObserver {
     FlowDiagramService flowDiagramService;
     @Resource
     private DataFlowDiagramRepository dataFlowDiagramRepository;
+    @Autowired
+    private FlowDiagramRepository flowDiagramRepository;
+    @Autowired
+    private FlowDiagramTotalRepository flowDiagramTotalRepository;
 
     @EventListener
     @Transactional
     public void handleDeleteFlowDiagramTotal(UseCaseDiagramUpdateEvent useCaseDiagramUpdateEvent){
         if (useCaseDiagramUpdateEvent.getSceneId()!=null){
-            flowDiagramService.deleteFlowTotalDiagram(useCaseDiagramUpdateEvent.getSceneId());
+            FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(useCaseDiagramUpdateEvent.getSceneId());
+            flowDiagramTotal.setIsNeedUpdate(1);
+            flowDiagramTotalRepository.save(flowDiagramTotal);
         }
     }
 
@@ -33,16 +42,4 @@ public class UseCaseDiagramUpdateEventObserver {
         }
     }
 
-//    @EventListener
-//    @Transactional
-//    public void handleDeleteDFD1(UseCaseDiagramUpdateEvent useCaseDiagramUpdateEvent){
-//        if (useCaseDiagramUpdateEvent.getSceneId()!=null){
-//            DataFlowDiagram bySceneId = dataFlowDiagramRepository.findBySceneId(useCaseDiagramUpdateEvent.getSceneId());
-//            if (bySceneId!=null){
-//                bySceneId.setDfd1DrawioContent(null);
-//                dataFlowDiagramRepository.save(bySceneId);
-//            }
-//
-//        }
-//    }
 }
