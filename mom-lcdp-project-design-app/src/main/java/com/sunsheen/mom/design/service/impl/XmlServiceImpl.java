@@ -867,9 +867,11 @@ public class XmlServiceImpl implements XmlModelService {
             //把v3的xmi:XMI命命空间换为stringBuilder1
             String v4 = FragmentIdExtractor.replaceXmiNamespaceDeclaration(v3, stringBuilder1.toString());
             return v4;
+        }else {
+            return null;
         }
         //return string;
-        return xmlBuilder.toString();
+        //return xmlBuilder.toString();
     }
 
     // 在类中添加一个内部类来保存Association信息
