@@ -787,7 +787,7 @@ public class SjlfxPackage {
         for (DataFlowDiagramInfo diagramInfo : dataFlowDiagramInfos) {
             xmlBuilder.append("  <!-- 数据源 Profile -->\n");
             for (XmlNode node : diagramInfo.getInputPins()) {
-                xmlBuilder.append("  <DataflowOneNode：DataSource xmi:id=\"").append(node.getProId()).append("\" ");
+                xmlBuilder.append("  <DataflowOneNode:DataSource xmi:id=\"").append(node.getProId()).append("\" ");
                 // 如果不存在业务对象的id值，则不生成relatedObject属性
                 String relatedObjectId = getIdByTagNameAndName("BusinessObjectNode:BusinessObject",node.getName());
                 if (relatedObjectId != null) {
@@ -1108,8 +1108,8 @@ public class SjlfxPackage {
                                 type = "process"; // 处理过程节点
                             } else if (style.contains("shape=partialRectangle")) {
                                 type = "datastore"; // 数据存储节点
-                            } else if (style.contains("html=1;dashed=0;whiteSpace=wrap")) {
-                                type = "externalEntity"; // 外部实体节点
+                            } else if (style.contains("html=1") && style.contains("whiteSpace=wrap") && !style.contains("shape=")) {
+                                type = "externalEntity"; // 外部实体节点（没有shape属性）
                             }
                         }
                         
