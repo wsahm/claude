@@ -47,6 +47,20 @@ public class GeneratePackage {
             for (UseCaseDiagram useCaseDiagram : useCaseDiagramList) {
                 String moduleId = useCaseDiagram.getName() + "_ModuleId";
                 String moduleName = useCaseDiagram.getName();
+                String diagramContent = useCaseDiagram.getDiagramContent();
+                
+                // 从diagramContent中解析角色信息
+                String roleId = null;
+                String roleName = null;
+                List<com.sunsheen.mom.design.pojo.entity.drawio.Actor> actors = drawioParser.getActors(diagramContent);
+                if (actors != null && !actors.isEmpty()) {
+                    // 取第一个角色（如果需要支持多角色，可以修改FunctionModule结构）
+                    com.sunsheen.mom.design.pojo.entity.drawio.Actor firstActor = actors.get(0);
+                    roleId = firstActor.getId();
+                    roleName = firstActor.getName();
+                    System.out.println("解析到角色: " + roleName + ", ID: " + roleId);
+                }
+                
                 List<FunctionPoint> functionPointList = new ArrayList<>();
                 List<org.jdom2.Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
                 for (org.jdom2.Element derivativeSystemUseCase : derivativeSystemUseCaseList) {
@@ -56,12 +70,13 @@ public class GeneratePackage {
                     String useCaseName = derivativeSystemUseCase.getAttributeValue("value");
                     functionPointList.add(new FunctionPoint(useCaseId, useCaseName));
                 }
-                FunctionModule functionModule = new FunctionModule(moduleId, moduleName);
+                FunctionModule functionModule = new FunctionModule(moduleId, moduleName, roleName, roleId);
                 functionModule.setFunctionPoints(functionPointList);
                 functionModules.add(functionModule);
             }
         } catch (Exception e) {
             System.out.println("初始化功能模块信息失败:" + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -161,7 +176,7 @@ public class GeneratePackage {
                     .map(SystemUser::getUmlActorId)
                     .collect(Collectors.toList());
             String executers = String.join(" ", executerIds);
-
+            String roleId = module.getRoleId();
             // isfunction：功能点模块（如果包含功能点则为true）
             boolean isFunction = !module.getFunctionPoints().isEmpty();
 
@@ -171,7 +186,7 @@ public class GeneratePackage {
             // 暂时没有模块描述，先注释掉
             // xmlBuilder.append(String.format("description=\"%s\" ",module.getDescription()));
             xmlBuilder.append(String.format("executer=\"%s\" isfunction=\"%s\"/>\n",
-                    executers, isFunction));
+                    roleId, isFunction));
         }
 
         // 3. 模块层级关系Profile（hasSubModule）
@@ -242,11 +257,15 @@ public class GeneratePackage {
         private String name;                   // 模块名称（关联用例图名称）
         private List<FunctionPoint> functionPoints = new ArrayList<>(); // 功能点列表
         private String umlPackageId;           // 预生成UML模块ID（全局唯一）
+        private String roleId;
+        private String roleName;
 
         // 构造函数：初始化UML唯一ID（格式统一：_Module_+模块ID）
-        public FunctionModule(String id, String name) {
+        public FunctionModule(String id, String name,String roleName,String roleId) {
             this.id = id;
             this.name = name;
+            this.roleId = roleId;
+            this.roleName = roleName;
             this.umlPackageId = "_Module_" + id; // 预生成UML ID，避免重复
         }
 
@@ -271,6 +290,14 @@ public class GeneratePackage {
         public String getUmlPackageId() {
             return umlPackageId;
         } // 对外提供UML ID
+
+        public String getRoleId() {
+            return roleId;
+        }
+        public String getRoleName() {
+            return roleName;
+        }
+
     }
 
     private static class FunctionPoint {
