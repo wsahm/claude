@@ -1091,24 +1091,36 @@ public class SjlfxPackage {
                         Element element = (Element) node;
                         // 获取节点ID
                         String id = element.getAttribute("id");
-                        // 获取节点类型（externalEntity/process/datastore）
-                        String type = element.getAttribute("type");
                         // 获取节点名称（value属性）
                         String name = element.getAttribute("value");
                         //获取style
                         String style = element.getAttribute("style");
-                        // 根据类型创建对应的XmlNode并添加到相应列表
-                        XmlNode xmlNode = new XmlNode(id, name, type);
-                        if ("html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.start".equals(style)){
-                            diagramInfo.getOpaqueActions().add(xmlNode);
+                        
+                        // 跳过无名称的无效节点
+                        if (name == null || name.isEmpty()) {
+                            continue;
                         }
-
-                        // 跳过无类型或无名称的无效节点
-                        if (type == null || type.isEmpty() || name == null || name.isEmpty()) {
+                        
+                        // 根据style属性推断节点类型（因为XML中没有type属性）
+                        String type = "";
+                        if (style != null) {
+                            if (style.contains("shape=mxgraph.dfd.start")) {
+                                type = "process"; // 处理过程节点
+                            } else if (style.contains("shape=partialRectangle")) {
+                                type = "datastore"; // 数据存储节点
+                            } else if (style.contains("html=1;dashed=0;whiteSpace=wrap")) {
+                                type = "externalEntity"; // 外部实体节点
+                            }
+                        }
+                        
+                        // 跳过无类型的无效节点
+                        if (type.isEmpty()) {
+                            System.out.println("无法识别节点类型: style=" + style + ", ID: " + id + ", name: " + name);
                             continue;
                         }
 
-
+                        // 根据类型创建对应的XmlNode并添加到相应列表
+                        XmlNode xmlNode = new XmlNode(id, name, type);
                         switch (type) {
                             case "externalEntity":
                                 diagramInfo.getInputPins().add(xmlNode); // 数据源节点
