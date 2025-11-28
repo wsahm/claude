@@ -78,6 +78,12 @@ public class GeneratePackage {
                 for (UseCase useCase : derivativeUseCases) {
                     functionModules.add(new FunctionModule(useCase.getId(), useCase.getName(),null,null,moduleId));
                 }
+                List<org.jdom2.Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
+                for (org.jdom2.Element derivativeSystemUseCase : derivativeSystemUseCaseList){
+                    String useCaseId = derivativeSystemUseCase.getAttributeValue("id");
+                    String useCaseName = derivativeSystemUseCase.getAttributeValue("value");
+                    functionPointList.add(new FunctionPoint(useCaseId, useCaseName));
+                }
                 FunctionModule functionModule = new FunctionModule(moduleId, moduleName, roleName, roleId,null);
                 functionModule.setFunctionPoints(functionPointList);
                 functionModules.add(functionModule);
