@@ -663,8 +663,15 @@ public class XmlServiceImpl implements XmlModelService {
         //生成统用例与业务用例精化关系（8.18更新）Profile
         //<SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id="_O5I1cPQLEe-7wbFJdx1nvg" systemUseCase="_HijCYPQLEe-7wbFJdx1nvg" businessUseCase="_14KscMaFEe-GiosJiOFyEw" base_Class="_tMYAAMaQEe-jR_wgJuOUKA"/>
         //- `base_Class`：指定该Profile元素关联的UML Class元素节点，值为`<packagedElement xmi:type="uml:Class" />`元素节点的`xmi:id`
-        //- ***`businessUseCase`：存在对应关系的业务用例，其值为UML 用例节点`<packagedElement xmi:type="uml:UseCase" />`的`xmi:id` （8.18更新）***
+        //- ***`businessUseCase`：存在对应关系的业务用例，其值为系统用例图Package节点`<packagedElement xmi:type="uml:Package" />`的`xmi:id` （8.18更新）***
         //- `systemUseCase`：与指定活动对应的用例，其值为UML Profile节点`<SystemUseCaseNode:SystemUseCase />`的`xmi:id`数组，至少存在一个值
+        
+        // 先建立 useCaseDiagram.getName() 到 useCaseDiagram.getId() 的映射
+        Map<String, String> useCaseDiagramNameToIdMap = new HashMap<>();
+        for (UseCaseDiagram useCaseDiagram : allBySceneId) {
+            useCaseDiagramNameToIdMap.put(useCaseDiagram.getName(), useCaseDiagram.getId());
+        }
+        
         xmlBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         stringBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         if (systemUseCaseConfirms != null){
@@ -674,6 +681,12 @@ public class XmlServiceImpl implements XmlModelService {
                         String businessUseCaseName = businessUseCase.getName();
                         // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
                         if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
+                            // 从name获取对应的Package ID
+                            String businessUseCasePackageId = useCaseDiagramNameToIdMap.get(businessUseCaseName);
+                            if (businessUseCasePackageId == null) {
+                                continue; // 如果找不到对应的Package ID，跳过
+                            }
+                            
                             //用业务用例id查询确认用例：system_use_case_confirm
                             //systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
                             if (!systemUseCaseConfirms.isEmpty()){
@@ -692,7 +705,7 @@ public class XmlServiceImpl implements XmlModelService {
                                             .append("\" systemUseCase=\"")
                                             .append("_SystemUseCase_"+umlUseCase)
                                             .append("\" businessUseCase=\"")
-                                            .append(umlUseCase)
+                                            .append(businessUseCasePackageId)  // 使用Package的ID
                                             .append("\" base_Class=\"")
                                             .append(base_Class)
                                             .append("\"/>\n");
@@ -701,7 +714,7 @@ public class XmlServiceImpl implements XmlModelService {
                                             .append("\" systemUseCase=\"")
                                             .append("_SystemUseCase_"+umlUseCase)
                                             .append("\" businessUseCase=\"")
-                                            .append(umlUseCase)
+                                            .append(businessUseCasePackageId)  // 使用Package的ID
                                             .append("\" base_Class=\"")
                                             .append(base_Class)
                                             .append("\"/>\n");
