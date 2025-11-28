@@ -91,7 +91,7 @@ public class XmlServiceImpl implements XmlModelService {
         //场景单元的id集合
         ArrayList<String> sceneUnitIds = new ArrayList<>();
         //确认系统用例
-        List<SystemUseCaseConfirm> systemUseCaseConfirms = null;
+        List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
         List<XmlModelServiceImpl.SystemUser> systemUsers = new ArrayList<>();
         String umlUseCase = null;
 
@@ -250,8 +250,8 @@ public class XmlServiceImpl implements XmlModelService {
                                 for (BusinessUseCase businessUseCase : businessUseCaseList) {
                                     if (businessUseCase.getName() != null &&
                                             businessUseCase.getName().equals(useCaseDiagram.getName())) {
-                                        systemUseCaseConfirms =
-                                                systemUseCaseConfirmRepository.findByCode(businessUseCase.getCode());
+                                        List<SystemUseCaseConfirm> byCode = systemUseCaseConfirmRepository.findByCode(businessUseCase.getCode());
+                                        systemUseCaseConfirms.addAll(byCode);
 
                                         if (!derivativeSystemUseCase.isEmpty()) {
                                             for (org.jdom2.Element element : derivativeSystemUseCase) {
@@ -675,7 +675,7 @@ public class XmlServiceImpl implements XmlModelService {
                         // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
                         if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
                             //用业务用例id查询确认用例：system_use_case_confirm
-                            systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
+                            //systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
                             if (!systemUseCaseConfirms.isEmpty()){
                                 for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
                                     String base_Class = systemUseCaseConfirm.getId()+"JH";
