@@ -1,11 +1,11 @@
 package com.sunsheen.mom.design.service.impl;
 
-import com.sunsheen.mom.design.pojo.entity.UmlData;
-import com.sunsheen.mom.design.pojo.entity.UseCaseDiagram;
-import com.sunsheen.mom.design.repository.UmlDataRepository;
-import com.sunsheen.mom.design.repository.UseCaseDiagramRepository;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import com.sunsheen.mom.design.util.DrawioParser;
+import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +24,16 @@ public class GeneratePackage {
 
     @Autowired
     private DrawioParser drawioParser;
+
+    @Autowired
+    private RoleService roleService;
+
+    @Resource
+    private SceneRepository sceneRepository;
+    @Resource
+    private FactoryRepository factoryRepository;
+    @Resource
+    private MajorRepository majorRepository;
 
     // 缓存功能模块信息
     private List<FunctionModule> functionModules = new ArrayList<>();
@@ -176,17 +186,32 @@ public class GeneratePackage {
                     .map(SystemUser::getUmlActorId)
                     .collect(Collectors.toList());
             String executers = String.join(" ", executerIds);
-            String roleId = module.getRoleId();
+            String roleName = module.getRoleName();
             // isfunction：功能点模块（如果包含功能点则为true）
             boolean isFunction = !module.getFunctionPoints().isEmpty();
 
+            String executer = null;
+            // 通过场景id获取工厂id
+            Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
+            Scene scene2 = sceneOptional.get();
+            // 通过工厂id获取专业id
+            Factory factory = factoryRepository.findById(scene2.getFactoryId()).get();
+            // 通过专业id获取工程id
+            Major major = majorRepository.findById(factory.getMajorId()).get();
+            String projectId = major.getProjectId();
+            List<Role> role = roleService.getRolesByProjectId(projectId);
+            for (Role role1 : role) {
+                if (role1.getName().equals(roleName)){
+                    executer = "_Role_" + role1.getId();
+                }
+            }
             xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
                     moduleProfileId, module.getUmlPackageId()));
             xmlBuilder.append(String.format("name=\"%s\" ",module.getName()));
             // 暂时没有模块描述，先注释掉
             // xmlBuilder.append(String.format("description=\"%s\" ",module.getDescription()));
             xmlBuilder.append(String.format("executer=\"%s\" isfunction=\"%s\"/>\n",
-                    roleId, isFunction));
+                    executer, isFunction));
         }
 
         // 3. 模块层级关系Profile（hasSubModule）
