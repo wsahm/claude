@@ -21,26 +21,38 @@ public class MxGraphToUmlConverter {
      */
     public static String convertToUmlTags(String xmlContent) {
         StringBuilder result = new StringBuilder();
-
+        String s = generateId();
+        String s1 = "_CF_Reset_Operation"+ s;
         try {
             // 解析XML
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document document = builder.parse(new InputSource(new StringReader(xmlContent)));
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            String mainActionName = null;
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                if ("1".equals(cellElement.getAttribute("edge"))) {
+                    mainActionName = cellElement.getAttribute("value");
+                }
+                continue;
+            }
 
             // 构建基础CombinedFragment结构 - 修正：添加缺失的">"
             result.append("<fragment xmi:type=\"uml:CombinedFragment\" ")
                     .append("xmi:id=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
-                    .append("name=\"重置操作组合片段\" ")
+                    .append("name=\"").append(mainActionName+"组合片段").append("\" ")
                     .append("interactionOperator=\"seq\">\n");
-            String s2 = "_OP_Reset_Success" + s;
+            //String s2 = "_OP_Reset_Success" + s;
             // 创建操作数(operand)
+            String s3 = generateId();
+            String s4 = "_CF_Reset_Operation"+ s3;
             result.append("  <operand xmi:type=\"uml:InteractionOperand\" ")
-                    .append("xmi:id=\"").append(s2).append("\" ")
+                    .append("xmi:id=\"").append(s4).append("\" ")
                     .append("name=\"重置成功\">\n");
 
             // 获取所有消息边
-            NodeList cellNodes = document.getElementsByTagName("mxCell");
+
             Map<String, String> cellValues = new HashMap<>();
 
             // 先收集所有cell的value
