@@ -1,6 +1,7 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
@@ -72,13 +73,10 @@ public class GeneratePackage {
                 }
                 
                 List<FunctionPoint> functionPointList = new ArrayList<>();
-                List<org.jdom2.Element> derivativeSystemUseCaseList = drawioParser.getDerivativeSystemUseCase(useCaseDiagram.getDiagramContent());
-                for (org.jdom2.Element derivativeSystemUseCase : derivativeSystemUseCaseList) {
-                    if (derivativeSystemUseCase.isRootElement())
-                        continue;
-                    String useCaseId = derivativeSystemUseCase.getAttributeValue("id");
-                    String useCaseName = derivativeSystemUseCase.getAttributeValue("value");
-                    functionPointList.add(new FunctionPoint(useCaseId, useCaseName));
+                // 使用通用方法解析派生系统用例
+                List<UseCase> derivativeUseCases = drawioParser.parseDerivativeSystemUseCases(useCaseDiagram.getDiagramContent());
+                for (UseCase useCase : derivativeUseCases) {
+                    functionModules.add(new FunctionModule(useCase.getId(), useCase.getName(),null,null));
                 }
                 FunctionModule functionModule = new FunctionModule(moduleId, moduleName, roleName, roleId);
                 functionModule.setFunctionPoints(functionPointList);

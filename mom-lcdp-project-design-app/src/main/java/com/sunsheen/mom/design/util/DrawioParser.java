@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.design.constants.DrawioConstants;
 import com.sunsheen.mom.design.pojo.entity.drawio.Actor;
+import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
 import org.jdom2.Document;
 import org.jdom2.Element;
 import org.jdom2.JDOMException;
@@ -614,5 +615,128 @@ public class DrawioParser {
         }
 
         return connectedEdges;
+    }
+
+    /**
+     * 通用方法：解析派生系统用例（derivative_system_use_case），返回结构化对象列表
+     * 示例XML格式：
+     * <mxCell id="yEhjWA2ZyEfg6FfWo0pk-1" parent="1" style="ellipse;whiteSpace=wrap;html=1;" 
+     *         type="derivative_system_use_case" value="重置" vertex="1" belong="actor">
+     *     <mxGeometry as="geometry" height="80" width="120" x="640" y="90"/>
+     * </mxCell>
+     * 
+     * @param diagramContent 用例图XML内容
+     * @return 派生系统用例列表，每个用例包含id和name属性
+     */
+    public List<UseCase> parseDerivativeSystemUseCases(String diagramContent) {
+        List<UseCase> useCaseList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        if (mxCellList == null) {
+            return useCaseList;
+        }
+        
+        // 获取需要排除的用例（合并用例和排除用例）
+        List<Element> derivativeMergeUseCaseList = new ArrayList<>();
+        getMergeUseCaseElements(mxCellList, derivativeMergeUseCaseList);
+        List<Element> exclusionUseCaseList = getExclusionUseCaseElements(mxCellList);
+        
+        for (Element mxCell : mxCellList) {
+            String cellType = mxCell.getAttributeValue("type");
+            String cellClass = mxCell.getAttributeValue("class");
+            
+            // 跳过排除项
+            if (cellClass != null && cellClass.equals("exclusion")) {
+                continue;
+            }
+            
+            // 检查是否为派生系统用例类型
+            if ("derivative_system_use_case".equals(cellType)) {
+                // 排除合并用例和排除用例
+                if (!exclusionUseCaseList.contains(mxCell) && !derivativeMergeUseCaseList.contains(mxCell)) {
+                    String id = mxCell.getAttributeValue("id");
+                    String name = mxCell.getAttributeValue("value");
+                    
+                    UseCase useCase = new UseCase();
+                    useCase.setId(id);
+                    useCase.setName(name);
+                    useCase.setType(cellType);
+                    
+                    // 可选：解析坐标和尺寸信息
+                    Element geometryElement = mxCell.getChild("mxGeometry");
+                    if (geometryElement != null) {
+                        Integer x = parseIntSafe(geometryElement.getAttributeValue("x"));
+                        Integer y = parseIntSafe(geometryElement.getAttributeValue("y"));
+                        Integer width = parseIntSafe(geometryElement.getAttributeValue("width"));
+                        Integer height = parseIntSafe(geometryElement.getAttributeValue("height"));
+                        
+                        if (x != null) useCase.setX(x);
+                        if (y != null) useCase.setY(y);
+                        if (width != null) useCase.setWidth(width);
+                        if (height != null) useCase.setHeight(height);
+                    }
+                    
+                    useCaseList.add(useCase);
+                }
+            }
+        }
+        
+        return useCaseList;
+    }
+
+    /**
+     * 通用方法：根据belong属性解析派生系统用例
+     * 
+     * @param diagramContent 用例图XML内容
+     * @param belong belong属性值，用于筛选特定归属的用例（如"actor"）
+     * @return 符合条件的派生系统用例列表
+     */
+    public List<UseCase> parseDerivativeSystemUseCasesByBelong(String diagramContent, String belong) {
+        List<UseCase> useCaseList = new ArrayList<>();
+        List<Element> mxCellList = getMxCellElements(diagramContent);
+        if (mxCellList == null) {
+            return useCaseList;
+        }
+        
+        // 获取需要排除的用例
+        List<Element> derivativeMergeUseCaseList = new ArrayList<>();
+        getMergeUseCaseElements(mxCellList, derivativeMergeUseCaseList);
+        List<Element> exclusionUseCaseList = getExclusionUseCaseElements(mxCellList);
+        
+        for (Element mxCell : mxCellList) {
+            String cellType = mxCell.getAttributeValue("type");
+            String cellBelong = mxCell.getAttributeValue("belong");
+            
+            // 检查类型和belong属性
+            if ("derivative_system_use_case".equals(cellType) && belong.equals(cellBelong)) {
+                // 排除合并用例和排除用例
+                if (!exclusionUseCaseList.contains(mxCell) && !derivativeMergeUseCaseList.contains(mxCell)) {
+                    String id = mxCell.getAttributeValue("id");
+                    String name = mxCell.getAttributeValue("value");
+                    
+                    UseCase useCase = new UseCase();
+                    useCase.setId(id);
+                    useCase.setName(name);
+                    useCase.setType(cellType);
+                    
+                    // 可选：解析坐标和尺寸信息
+                    Element geometryElement = mxCell.getChild("mxGeometry");
+                    if (geometryElement != null) {
+                        Integer x = parseIntSafe(geometryElement.getAttributeValue("x"));
+                        Integer y = parseIntSafe(geometryElement.getAttributeValue("y"));
+                        Integer width = parseIntSafe(geometryElement.getAttributeValue("width"));
+                        Integer height = parseIntSafe(geometryElement.getAttributeValue("height"));
+                        
+                        if (x != null) useCase.setX(x);
+                        if (y != null) useCase.setY(y);
+                        if (width != null) useCase.setWidth(width);
+                        if (height != null) useCase.setHeight(height);
+                    }
+                    
+                    useCaseList.add(useCase);
+                }
+            }
+        }
+        
+        return useCaseList;
     }
 }
