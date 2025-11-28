@@ -238,8 +238,18 @@ public class GenerateSystem {
         Optional<SceneUnit> byId = sceneUnitRepository.findById(sceneUnitId);
         SceneUnit sceneUnit = byId.orElse(null);
         String name = sceneUnit.getName();
+        String id = null;
         //拼接成这种格式：_SystemModule_AOxxx_ModuleId
-        xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + name  + "_ModuleId\" ");
+        List<GeneratePackage.FunctionModule> functionModules = GeneratePackage.functionModules;
+        for (GeneratePackage.FunctionModule functionModule : functionModules) {
+            String part = functionModule.getPart();
+            String name1 = functionModule.getName();
+            if (name.equals(part) || systemUsecaseName.equals(name1)){
+                //那么找出
+                id = functionModule.getId();
+            }
+        }
+        xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + id  + "\" ");
         xmlBuilder.append("systemInteractionCombinedFragments=\"").append(s5).append("\" ");
         UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
         String s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());

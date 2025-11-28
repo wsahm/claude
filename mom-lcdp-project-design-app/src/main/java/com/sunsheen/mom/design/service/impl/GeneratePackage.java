@@ -37,7 +37,7 @@ public class GeneratePackage {
     private MajorRepository majorRepository;
 
     // 缓存功能模块信息
-    private List<FunctionModule> functionModules = new ArrayList<>();
+    static List<FunctionModule> functionModules = new ArrayList<>();
 
     //relatedModuleId
     String moduleProfileId = null;
@@ -290,7 +290,7 @@ public class GeneratePackage {
 
 
     // 功能模块结构，一个模块包含多个功能点
-    private static class FunctionModule {
+    static class FunctionModule {
         private String id;                        // 模块ID（关联用例图ID，确保唯一）
         private String name;                   // 模块名称（关联用例图名称）
         private List<FunctionPoint> functionPoints = new ArrayList<>(); // 功能点列表
