@@ -76,9 +76,9 @@ public class GeneratePackage {
                 // 使用通用方法解析派生系统用例
                 List<UseCase> derivativeUseCases = drawioParser.parseDerivativeSystemUseCases(useCaseDiagram.getDiagramContent());
                 for (UseCase useCase : derivativeUseCases) {
-                    functionModules.add(new FunctionModule(useCase.getId(), useCase.getName(),null,null));
+                    functionModules.add(new FunctionModule(useCase.getId(), useCase.getName(),null,null,moduleId));
                 }
-                FunctionModule functionModule = new FunctionModule(moduleId, moduleName, roleName, roleId);
+                FunctionModule functionModule = new FunctionModule(moduleId, moduleName, roleName, roleId,null);
                 functionModule.setFunctionPoints(functionPointList);
                 functionModules.add(functionModule);
             }
@@ -214,17 +214,26 @@ public class GeneratePackage {
 
         // 3. 模块层级关系Profile（hasSubModule）
         if (functionModules.size() > 1) {
-            FunctionModule parentModule = functionModules.get(0);
-            String parentProfileId = moduleToProfileIdMap.get(parentModule.getId());
+            //FunctionModule parentModule = functionModules.get(0);
+            //String parentProfileId = moduleToProfileIdMap.get(parentModule.getId());
             for (int i = 1; i < functionModules.size(); i++) {
                 FunctionModule childModule = functionModules.get(i);
-                String childProfileId = moduleToProfileIdMap.get(childModule.getId());
-                String associationId = "_Association_" + parentModule.getId() + "_" + childModule.getId();
-                String hasSubModuleId = "_hasSubModule_" + parentModule.getId() + "_" + childModule.getId();
-                hierarchyIds.add(hasSubModuleId);
+                if (childModule.getPart() == null){
+                    String id = childModule.getId();
+                    String childProfileId = moduleToProfileIdMap.get(childModule.getId());
+                    String associationId = "_Association_" + childModule.getId() + "_" + childModule.getId();
+                    //String hasSubModuleId = "_hasSubModule_" + parentModule.getId() + "_" + childModule.getId();
+                    String hasSubModuleId = "_hasSubModule_" + id + "_" + childModule.getId();
+                    hierarchyIds.add(hasSubModuleId);
+                    //在functionModules中查询出part=id的，把id取出来用空格分隔
+                    String moduleIds = functionModules.stream()
+                            .filter(m -> id.equals(m.getPart()))
+                            .map(FunctionModule::getId)
+                            .collect(Collectors.joining(" "));
+                    xmlBuilder.append(String.format("  <SystemModuleRelationships:hasSubModule xmi:id=\"%s\" superModule=\"%s\" subModule=\"%s\" base_Association=\"%s\"/>\n",
+                            hasSubModuleId, "_SystemModule_"+id, moduleIds, associationId));
+                }
 
-                xmlBuilder.append(String.format("  <SystemModuleRelationships:hasSubModule xmi:id=\"%s\" superModule=\"%s\" subModule=\"%s\" base_Association=\"%s\"/>\n",
-                        hasSubModuleId, parentProfileId, childProfileId, associationId));
             }
         }
 
@@ -282,10 +291,12 @@ public class GeneratePackage {
         private String umlPackageId;           // 预生成UML模块ID（全局唯一）
         private String roleId;
         private String roleName;
+        private String part;
 
         // 构造函数：初始化UML唯一ID（格式统一：_Module_+模块ID）
-        public FunctionModule(String id, String name,String roleName,String roleId) {
+        public FunctionModule(String id, String name,String roleName,String roleId,String part) {
             this.id = id;
+            this.part = part;
             this.name = name;
             this.roleId = roleId;
             this.roleName = roleName;
@@ -319,6 +330,9 @@ public class GeneratePackage {
         }
         public String getRoleName() {
             return roleName;
+        }
+        public String getPart() {
+            return part;
         }
 
     }
