@@ -217,7 +217,7 @@ public class GenerateSystem {
         // 7. 生成系统交互消息Profile（基于实际业务步骤）
         interactionMessages.addAll(generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
                 middleServiceProfileId, backendServiceProfileId,
-                entityProfileId, opSteps, systemUsecaseName, tbObjectName));
+                entityProfileId, opSteps, systemUsecaseName, tbObjectName, messageIds));
 
         // 8. 生成组合片段Profile
         generateCombinedFragmentProfiles(xmlBuilder,sceneId);
@@ -343,7 +343,8 @@ public class GenerateSystem {
 //        return combinedFragmentProfileIds;
     }
 
-
+    // 存储所有消息ID，用于后续生成执行规约
+    List<String> messageIds = new ArrayList<>();
 
     /**
      * 提取操作步骤
@@ -408,91 +409,102 @@ public class GenerateSystem {
     private List<String> generateInteractionMessageProfiles(StringBuilder xmlBuilder, String userProfileId,
                                                             String uiPageProfileId, String middleServiceProfileId,
                                                             String backendServiceProfileId, String entityProfileId,
-                                                            List<String> opSteps, String systemUsecaseName, String tbObjectName) {
+                                                            List<String> opSteps, String systemUsecaseName, String tbObjectName,
+                                                            List<String> messageIds) {
         List<String> messageProfileIds = new ArrayList<>();
         int sequence = 1;
         String preMessageId = "";
+        int messageIndex = 0;
 
         // 1. 生成用户到UI页面的消息Profile（基于操作步骤）
         for (String opStep : opSteps) {
             String messageProfileId = "_Profile_Message_" + generateId();
             messageProfileIds.add(messageProfileId);
+            // 从messageIds列表中获取对应的base_Message
+            String baseMessage = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
 
             xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(messageProfileId).append("\" ");
             xmlBuilder.append("source=\"").append(userProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
-            xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+            xmlBuilder.append("base_Message=\"").append(baseMessage).append("\" sequence=\"").append(sequence).append("\" ");
             xmlBuilder.append("messageType=\"userInteract\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
             preMessageId = messageProfileId;
             sequence++;
+            messageIndex++;
         }
 
         // 2. UI页面到中台服务的消息Profile
         String ui2middleMsgProfileId = "_Profile_Message_" + generateId();
         messageProfileIds.add(ui2middleMsgProfileId);
+        String baseMessage2 = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(ui2middleMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(uiPageProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(baseMessage2).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"page2middleRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = ui2middleMsgProfileId;
         sequence++;
+        messageIndex++;
 
         // 3. 中台服务到后台服务的消息Profile
         String middle2backendMsgProfileId = "_Profile_Message_" + generateId();
         messageProfileIds.add(middle2backendMsgProfileId);
-        String middle2backendMsgId = "_Message_" + generateId();
+        String baseMessage3 = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(middle2backendMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(baseMessage3).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"middle2backendRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = middle2backendMsgProfileId;
         sequence++;
+        messageIndex++;
 
         // 4. 后台服务到实体的消息Profile
         String backend2entityMsgProfileId = "_Profile_Message_" + generateId();
         messageProfileIds.add(backend2entityMsgProfileId);
-        String backend2entityMsgId = "_Message_" + generateId();
+        String baseMessage4 = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(backend2entityMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(entityProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(baseMessage4).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"backend2entityRequest\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = backend2entityMsgProfileId;
         sequence++;
+        messageIndex++;
 
         // 5. 实体到后台服务的返回消息Profile
         String entity2backendMsgProfileId = "_Profile_Message_" + generateId();
         messageProfileIds.add(entity2backendMsgProfileId);
-        String entity2backendMsgId = "_Message_" + generateId();
+        String baseMessage5 = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(entity2backendMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(entityProfileId).append("\" target=\"").append(backendServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(baseMessage5).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"entity2backendReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = entity2backendMsgProfileId;
         sequence++;
+        messageIndex++;
 
         // 6. 后台服务到中台服务的返回消息Profile
         String backend2middleMsgProfileId = "_Profile_Message_" + generateId();
         messageProfileIds.add(backend2middleMsgProfileId);
-        String backend2middleMsgId = "_Message_" + generateId();
+        String baseMessage6 = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(backend2middleMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(backendServiceProfileId).append("\" target=\"").append(middleServiceProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(baseMessage6).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"backend2middleReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         preMessageId = backend2middleMsgProfileId;
         sequence++;
+        messageIndex++;
 
         // 7. 中台服务到UI页面的返回消息Profile
         String middle2uiMsgProfileId = "_Profile_Message_" + generateId();
         messageProfileIds.add(middle2uiMsgProfileId);
-        String middle2uiMsgId = "_Message_" + generateId();
+        String baseMessage7 = messageIndex < messageIds.size() ? messageIds.get(messageIndex) : "";
         xmlBuilder.append("  <SystemInteractTransition:SystemInteractionMessage xmi:id=\"").append(middle2uiMsgProfileId).append("\" ");
         xmlBuilder.append("source=\"").append(middleServiceProfileId).append("\" target=\"").append(uiPageProfileId).append("\" ");
-        xmlBuilder.append("base_Message=\"").append(messageId).append("\" sequence=\"").append(sequence).append("\" ");
+        xmlBuilder.append("base_Message=\"").append(baseMessage7).append("\" sequence=\"").append(sequence).append("\" ");
         xmlBuilder.append("messageType=\"middle2pageReply\" preMessage=\"").append(preMessageId).append("\" postMessage=\"\"/>\n");
 
         return messageProfileIds;
@@ -629,8 +641,7 @@ public class GenerateSystem {
             throw new IllegalStateException("无法找到必要的Lifeline信息");
         }
 
-        // 存储所有消息ID，用于后续生成执行规约
-        List<String> messageIds = new ArrayList<>();
+
 
         // 1. 生成用户到UI页面的消息（基于操作步骤）
         int stepNumber = 1;
