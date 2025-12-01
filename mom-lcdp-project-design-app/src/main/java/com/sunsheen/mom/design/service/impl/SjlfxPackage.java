@@ -10,10 +10,7 @@ import com.sunsheen.mom.design.repository.UmlDataRepository;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
+import org.w3c.dom.*;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
@@ -28,14 +25,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static cn.hutool.core.text.CharSequenceUtil.removeSuffix;
-import static com.sunsheen.mom.design.service.impl.XmlModelServiceImpl.parseLaneInnerCells;
+
 @Component
 public class SjlfxPackage {
 
@@ -1216,6 +1210,64 @@ public class SjlfxPackage {
             System.out.println("初始化数据流信息失败: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * 在xml字符串中 找所有的 type="SwimmingLaneElement" 的节点
+     *
+     * @param content XML字符串
+     * @return 节点ListMap
+     */
+    public static List<Map<String, Object>> parseLaneInnerCells(String content) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try (InputStream in = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8))) {
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            // 基础安全&兼容设置
+            dbf.setNamespaceAware(false);
+            dbf.setIgnoringComments(true);       // 不需要依赖注释了
+            dbf.setCoalescing(true);
+            dbf.setIgnoringElementContentWhitespace(true);
+
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            Document doc = db.parse(in);
+
+            XPathFactory xpf = XPathFactory.newInstance();
+            XPath xp = xpf.newXPath();
+
+            // 直接选取所有泳道内元素
+            NodeList nodes = (NodeList) xp.evaluate("//mxCell[@type='SwimmingLaneElement']",
+                    doc, XPathConstants.NODESET);
+
+            for (int i = 0; i < nodes.getLength(); i++) {
+                Element el = (Element) nodes.item(i);
+                Map<String, Object> map = new LinkedHashMap<>();
+
+                // 收集 mxCell 的所有属性
+                NamedNodeMap attrs = el.getAttributes();
+                for (int j = 0; j < attrs.getLength(); j++) {
+                    Node a = attrs.item(j);
+                    map.put(a.getNodeName(), a.getNodeValue());
+                }
+
+                // 收集第一个 mxGeometry 的属性（若存在）
+                NodeList geos = el.getElementsByTagName("mxGeometry");
+                if (geos.getLength() > 0) {
+                    Element geo = (Element) geos.item(0);
+                    Map<String, String> geoMap = new LinkedHashMap<>();
+                    NamedNodeMap gattrs = geo.getAttributes();
+                    for (int k = 0; k < gattrs.getLength(); k++) {
+                        Node ga = gattrs.item(k);
+                        geoMap.put(ga.getNodeName(), ga.getNodeValue());
+                    }
+                    map.put("geometry", geoMap);
+                }
+
+                result.add(map);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result;
     }
 
 }
