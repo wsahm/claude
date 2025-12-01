@@ -206,7 +206,7 @@ public class GeneratePackage {
             List<Role> role = roleService.getRolesByProjectId(projectId);
             for (Role role1 : role) {
                 if (role1.getName().equals(roleName)){
-                    executer = "_Role_" + role1.getId();
+                    executer = "_SystemUser_" + role1.getId();
                 }
             }
             xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
