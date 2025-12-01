@@ -698,10 +698,13 @@ public class SjlfxPackage {
 
     // 需求UML存储缓存
     private Map<String, String> tagIdCache = new HashMap<>();
+
+    
     public String getIdByTagNameAndName(String tagName, String name) {
         String key = tagName + ":" + name;
         return tagIdCache.get(key);
     }
+
 
     /**
      * 查找匹配的流XMI ID
@@ -809,6 +812,13 @@ public class SjlfxPackage {
                     xmlBuilder.append(proId); // 或者使用默认值
                 }
                 xmlBuilder.append("\" ");
+
+                // 添加relatedEntity属性，值为对应实体Entity:Entity标签的xmi:id
+                Map<String, String> entityCache = GenerateConceptEntityPackage.entityCache;
+                String s = entityCache.get(node.getName());
+                if (s != null) {
+                    xmlBuilder.append("relatedEntity=\"").append(s).append("\" ");
+                }
 
                 String incomingsStr = node.getIncomings().stream().collect(Collectors.joining(" "));
                 // 修改 incomings 处理逻辑
@@ -1214,6 +1224,7 @@ public class SjlfxPackage {
             e.printStackTrace();
         }
     }
+
 
     /**
      * 在xml字符串中 找所有的 type="SwimmingLaneElement" 的节点
