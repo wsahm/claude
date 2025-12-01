@@ -108,17 +108,17 @@ public class GenerateSystem {
         List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
         //根据systemUseCaseConfirms的ID去查询system_interactive_time_diagram
         MxGraphToUmlConverter.operandList.clear();
-        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-            String systemUseCaseId = systemUseCaseConfirm.getId();
-            SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
-            if (systemInteractiveTimeDiagrams == null) {
-                continue;
-            }
-            String content = systemInteractiveTimeDiagrams.getContent();
-            //系统交互组合片段
-            String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
-            xmlBuilder.append(mxCells);
-        }
+//        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+//            String systemUseCaseId = systemUseCaseConfirm.getId();
+//            SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
+//            if (systemInteractiveTimeDiagrams == null) {
+//                continue;
+//            }
+//            String content = systemInteractiveTimeDiagrams.getContent();
+//            //系统交互组合片段
+//            String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
+//            xmlBuilder.append(mxCells);
+//        }
         xmlBuilder.append("        </packagedElement>\n");
         xmlBuilder.append("      </packagedElement>\n");
 

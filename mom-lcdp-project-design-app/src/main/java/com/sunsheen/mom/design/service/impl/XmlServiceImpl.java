@@ -366,12 +366,12 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 实体Package -->\n");
         String s3 = generateConceptEntityPackage.generateConceptEntityPackage(sceneId);
         xmlBuilder.append(s3);
-        if (systemUseCaseConfirms != null){
-            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId(),sceneId);
-                xmlBuilder.append(s);
-            }
-        }
+//        if (systemUseCaseConfirms != null){
+//            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+//                String s = generateSystem.generateSystemInteractionPackage(systemUseCaseConfirm.getId(),sceneId);
+//                xmlBuilder.append(s);
+//            }
+//        }
 
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
@@ -841,13 +841,13 @@ public class XmlServiceImpl implements XmlModelService {
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
         xmlBuilder.append(s4);
         stringBuilder.append(s4);
-        if (systemUseCaseConfirms != null){
-            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
-                xmlBuilder.append(s5);
-                stringBuilder.append(s5);
-            }
-        }
+//        if (systemUseCaseConfirms != null){
+//            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+//                String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
+//                xmlBuilder.append(s5);
+//                stringBuilder.append(s5);
+//            }
+//        }
         //系统交互组合片段
         List<String> operandList = MxGraphToUmlConverter.operandList;
         for (String s12 : operandList) {
