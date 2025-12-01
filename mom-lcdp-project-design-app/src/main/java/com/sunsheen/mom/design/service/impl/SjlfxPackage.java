@@ -212,7 +212,7 @@ public class SjlfxPackage {
             //截取掉_DataNode_0
             String umlId = node.getUmlId();
             String result2 = removeSuffix(umlId, "_DataNode_0");
-            packageBuilder.append("        <node xmi:type=\"uml:InputPin\" xmi:id=\"").append(result2).append("\" name=\"").append(escapeXml(node.getName())).append("\"/>\n");
+            packageBuilder.append("        <node xmi:type=\"uml:DataStoreNode\" xmi:id=\"").append(result2).append("\" name=\"").append(escapeXml(node.getName())).append("\"/>\n");
         }
 
         packageBuilder.append("      <!-- 数据流节点 -->\n");
