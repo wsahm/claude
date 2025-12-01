@@ -375,19 +375,26 @@ public class XmlServiceImpl implements XmlModelService {
         //base_Actor为"_Role_" + role1.getId()
         xmlBuilder.append("      <!-- 系统用户Profile -->\n");
         stringBuilder.append("      <!-- 系统用户Profile -->\n");
+        systemUserCache.clear(); // 清空缓存
         if(!role.isEmpty()){
             for (Role role1 : role) {
-                xmlBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"_SystemUser_")
-                        .append(role1.getId())
+                String xmiId = "_SystemUser_" + role1.getId();
+                String name = role1.getName();
+                
+                // 缓存name和xmi:id的映射关系
+                systemUserCache.put(name, xmiId);
+                
+                xmlBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"")
+                        .append(xmiId)
                         .append("\" name=\"")
-                        .append(role1.getName())
+                        .append(name)
                         .append("\" base_Actor=\"_Role_")
                         .append(role1.getId())
                         .append("\"/>\n");
-                stringBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"_SystemUser_")
-                        .append(role1.getId())
+                stringBuilder.append("    <SystemUserNode:SystemUser xmi:id=\"")
+                        .append(xmiId)
                         .append("\" name=\"")
-                        .append(role1.getName())
+                        .append(name)
                         .append("\" base_Actor=\"_Role_")
                         .append(role1.getId())
                         .append("\"/>\n");
@@ -1225,5 +1232,16 @@ public class XmlServiceImpl implements XmlModelService {
         }
     }
 
+    // 缓存SystemUserNode:SystemUser的name和xmi:id映射关系
+    static Map<String, String> systemUserCache = new HashMap<>();
+    
+    /**
+     * 根据用户角色名称获取对应的SystemUserNode:SystemUser的xmi:id
+     * @param roleName 用户角色名称
+     * @return 对应的xmi:id，如果未找到则返回null
+     */
+    public String getSystemUserIdByName(String roleName) {
+        return systemUserCache.get(roleName);
+    }
 
 }

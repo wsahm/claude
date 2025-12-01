@@ -7,6 +7,7 @@ import com.sunsheen.mom.design.pojo.entity.UmlData;
 import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
 import com.sunsheen.mom.design.repository.FlowDiagramTotalRepository;
 import com.sunsheen.mom.design.repository.UmlDataRepository;
+import com.sunsheen.mom.design.service.XmlModelService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -788,12 +789,14 @@ public class SjlfxPackage {
                     xmlBuilder.append("relatedObject=\"").append(relatedObjectId).append("\" ");
                 }
                 // 如果不存在角色的id值，则不生成relatedRole属性
-                String relatedRoleId = getIdByTagNameAndName("BusinessRoleNode:BusinessRole",node.getName());
-                if (relatedRoleId != null) {
-                    xmlBuilder.append("relatedRole=\"").append(relatedRoleId).append("\" ");
+                //String relatedRoleId = getIdByTagNameAndName("BusinessRoleNode:BusinessRole",node.getName());
+                Map<String, String> systemUserCache = XmlServiceImpl.systemUserCache;
+                String s = systemUserCache.get(node.getName());
+                if (s != null) {
+                    xmlBuilder.append("relatedRole=\"").append(s).append("\" ");
                 }
 
-                xmlBuilder.append("base_ObjectNode=\"").append(node.getUmlId()).append("\"/>\n");
+                xmlBuilder.append("base_DataStoreNode=\"").append(node.getUmlId()).append("\"/>\n");
             }
 
             xmlBuilder.append("  <!-- 数据存储 Profile -->\n");
