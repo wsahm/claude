@@ -807,11 +807,11 @@ public class SjlfxPackage {
                 xmlBuilder.append("  <DataflowOneNode:DataStore xmi:id=\"");
                 String proId = node.getProId();
                 if (proId != null && proId.length() > 15) {
-                    xmlBuilder.append(proId.substring(15));
-                    dataStorexmiid = dataStorexmiid + proId.substring(15) + " ";
+                    xmlBuilder.append("DataStore"+proId.substring(15));
+                    dataStorexmiid = dataStorexmiid + "DataStore"+proId.substring(15) + " ";
                 } else {
                     xmlBuilder.append(proId); // 或者使用默认值
-                    dataStorexmiid = dataStorexmiid + proId + " ";
+                    dataStorexmiid = dataStorexmiid + "DataStore"+proId + " ";
                 }
                 xmlBuilder.append("\" ");
 
@@ -849,9 +849,9 @@ public class SjlfxPackage {
                 String umlId = node.getUmlId();
                 xmlBuilder.append("base_DataStoreNode=\"");
                 if (umlId != null && umlId.length() > 11) {
-                    xmlBuilder.append("base_DataStoreNode"+removeDataNodeSuffix(umlId));
+                    xmlBuilder.append(removeDataNodeSuffix(umlId));
                 } else {
-                    xmlBuilder.append("base_DataStoreNode"+removeDataNodeSuffix(umlId));
+                    xmlBuilder.append(removeDataNodeSuffix(umlId));
                 }
                 xmlBuilder.append("\"");
 
