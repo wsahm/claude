@@ -7,6 +7,7 @@ import com.sunsheen.mom.design.service.XmlModelService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import com.sunsheen.mom.design.uml.MxGraphToUmlConverter;
 import com.sunsheen.mom.design.util.DrawioParser;
+import com.sunsheen.mom.design.util.Xtjh;
 import jakarta.annotation.Resource;
 import org.apache.poi.hssf.record.DVALRecord;
 import org.apache.xmlbeans.impl.xb.xsdschema.Public;
@@ -74,6 +75,8 @@ public class XmlServiceImpl implements XmlModelService {
     private GenerateConceptEntityPackage generateConceptEntityPackage;
     @Autowired
     private UmlDataRepository umlDataRepository;
+    @Autowired
+    private Xtjh xtjh;
     // 生成ID的辅助方法
     private String generateId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
@@ -372,7 +375,8 @@ public class XmlServiceImpl implements XmlModelService {
 //                xmlBuilder.append(s);
 //            }
 //        }
-
+        String xtjh1 = xtjh.xtjh(sceneId);
+        xmlBuilder.append(xtjh1);
         xmlBuilder.append("    </uml:Model>\n");
         //生成系统用户的Profile
         //<SystemUserNode:SystemUser xmi:id="_OLCOwPQKEe-7wbFJdx1nvg" name="计划员" base_Actor="_ucedUMaNEe-AKMMoUTzQMA"/>
@@ -926,6 +930,8 @@ public class XmlServiceImpl implements XmlModelService {
                     .append("/>\n");
         }
 
+        StringBuilder stringBuilder2 = xtjh.stringBuilderP;
+        stringBuilder.append(stringBuilder2);
         xmlBuilder.append("</xmi:XMI>");
 
         //return xmlBuilder.toString();
