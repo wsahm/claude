@@ -14,6 +14,7 @@ import org.xml.sax.InputSource;
 public class MxGraphToUmlConverter {
     static String s = generateId();
     public static String s1 = "_CF_Reset_Operation"+ s;
+    public static List<String> operandList = new ArrayList<>();
     /**
      * 转换mxGraph XML为UML CombinedFragment标签
      * @param xmlContent mxGraph XML内容
@@ -43,6 +44,7 @@ public class MxGraphToUmlConverter {
                     .append("xmi:id=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
                     .append("name=\"").append(mainActionName+"组合片段").append("\" ")
                     .append("interactionOperator=\"seq\">\n");
+            operandList.add(s1);
             //String s2 = "_OP_Reset_Success" + s;
             // 创建操作数(operand)
             String s3 = generateId();

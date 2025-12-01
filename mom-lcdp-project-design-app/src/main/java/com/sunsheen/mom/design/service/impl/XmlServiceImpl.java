@@ -5,6 +5,7 @@ import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.service.XmlModelService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
+import com.sunsheen.mom.design.uml.MxGraphToUmlConverter;
 import com.sunsheen.mom.design.util.DrawioParser;
 import jakarta.annotation.Resource;
 import org.apache.poi.hssf.record.DVALRecord;
@@ -73,7 +74,10 @@ public class XmlServiceImpl implements XmlModelService {
     private GenerateConceptEntityPackage generateConceptEntityPackage;
     @Autowired
     private UmlDataRepository umlDataRepository;
-
+    // 生成ID的辅助方法
+    private String generateId() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
     public String generateXmlModel() {
         return "";
     }
@@ -843,6 +847,18 @@ public class XmlServiceImpl implements XmlModelService {
                 xmlBuilder.append(s5);
                 stringBuilder.append(s5);
             }
+        }
+        //系统交互组合片段
+        List<String> operandList = MxGraphToUmlConverter.operandList;
+        for (String s12 : operandList) {
+            xmlBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
+                    .append("xmi:id=\"").append(generateId()).append("\" ")
+                    .append("base_CombinedFragment=\"").append(s12).append("\" ") // 修正：添加缺失的引号和空格
+                    .append("systemInteractOperand=\"").append("").append("\" />\n"); // 修正：添加缺失的空格
+            stringBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
+                    .append("xmi:id=\"").append(generateId()).append("\" ")
+                    .append("base_CombinedFragment=\"").append(s12).append("\" ") // 修正：添加缺失的引号和空格
+                    .append("systemInteractOperand=\"").append("").append("\" />\n"); // 修正：添加缺失的空格
         }
 
         xmlBuilder.append("\n  <!-- 角色与用户映射Profile：关联业务角色与系统用户 -->\n");

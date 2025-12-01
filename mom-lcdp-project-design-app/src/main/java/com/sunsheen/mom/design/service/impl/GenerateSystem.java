@@ -107,6 +107,7 @@ public class GenerateSystem {
         //根据code去查询system_use_case_confirm
         List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
         //根据systemUseCaseConfirms的ID去查询system_interactive_time_diagram
+        MxGraphToUmlConverter.operandList.clear();
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
             String systemUseCaseId = systemUseCaseConfirm.getId();
             SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
@@ -285,6 +286,7 @@ public class GenerateSystem {
         //根据code去查询system_use_case_confirm
         List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
         //根据systemUseCaseConfirms的ID去查询system_interactive_time_diagram
+        //MxGraphToUmlConverter.operandList.clear();
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
             String systemUseCaseId = systemUseCaseConfirm.getId();
             SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
@@ -292,23 +294,22 @@ public class GenerateSystem {
                 continue;
             }
             String content = systemInteractiveTimeDiagrams.getContent();
-            //系统交互组合片段
-            String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
+
+            //String mxCells = MxGraphToUmlConverter.convertToUmlTags(content);
             //xmlBuilder.append(mxCells);
             //System.out.println(systemInteractiveTimeDiagrams);
             //生成系统交互操作
-            String s = FragmentIdExtractor.extractFragmentIds(mxCells);
-            String strings = FragmentIdExtractor.extractInteractionOperandId(mxCells);
-            s5 = FragmentIdExtractor.extractSystemInteractionCombinedFragmentId(mxCells);
-            String maps = SystemInteractionRuleGenerator.generateSystemInteractionRules(content,s,strings);
-            xmlBuilder.append(maps);
-            String s2 = FragmentIdExtractor.extractXmiIds(maps);
+            //String s = FragmentIdExtractor.extractFragmentIds(mxCells);
+            //String strings = FragmentIdExtractor.extractInteractionOperandId(mxCells);
+            //s5 = FragmentIdExtractor.extractSystemInteractionCombinedFragmentId(mxCells);
+            //String maps = SystemInteractionRuleGenerator.generateSystemInteractionRules(content,s,strings);
+            //xmlBuilder.append(maps);
+            //String s2 = FragmentIdExtractor.extractXmiIds(maps);
             // 添加Profile部分 - 修正：添加缺失的空格和引号
-            xmlBuilder.append("<SystemInteractionControl:SystemInteractionCombinedFragment ")
-                    .append("xmi:id=\"").append(generateId()).append("\" ")
-                    .append("base_CombinedFragment=\"").append(s1).append("\" ") // 修正：添加缺失的引号和空格
-                    .append("systemInteractOperand=\"").append(s2).append("\" />\n"); // 修正：添加缺失的空格
+
         }
+
+
 
 
 
