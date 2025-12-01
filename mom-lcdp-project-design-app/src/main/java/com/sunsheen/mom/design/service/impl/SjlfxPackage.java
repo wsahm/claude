@@ -849,9 +849,9 @@ public class SjlfxPackage {
                 String umlId = node.getUmlId();
                 xmlBuilder.append("base_DataStoreNode=\"");
                 if (umlId != null && umlId.length() > 11) {
-                    xmlBuilder.append(removeDataNodeSuffix(umlId));
+                    xmlBuilder.append("base_DataStoreNode"+removeDataNodeSuffix(umlId));
                 } else {
-                    xmlBuilder.append(removeDataNodeSuffix(umlId));
+                    xmlBuilder.append("base_DataStoreNode"+removeDataNodeSuffix(umlId));
                 }
                 xmlBuilder.append("\"");
 

@@ -163,6 +163,14 @@ public class GeneratePackage {
 
     // 生成系统模块相关的profile定义
     public String generateSystemModuleProfileDefinition(String sceneId) {
+        // 通过场景id获取工厂id
+        Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
+        Scene scene2 = sceneOptional.get();
+        // 通过工厂id获取专业id
+        Factory factory = factoryRepository.findById(scene2.getFactoryId()).get();
+        // 通过专业id获取工程id
+        Major major = majorRepository.findById(factory.getMajorId()).get();
+        String projectId = major.getProjectId();
         StringBuilder xmlBuilder = new StringBuilder();
 
         xmlBuilder.append("  <!-- 系统模块Profile定义 -->\n");
@@ -195,14 +203,7 @@ public class GeneratePackage {
             boolean isFunction = !module.getFunctionPoints().isEmpty();
 
             String executer = null;
-            // 通过场景id获取工厂id
-            Optional<Scene> sceneOptional = sceneRepository.findById(sceneId);
-            Scene scene2 = sceneOptional.get();
-            // 通过工厂id获取专业id
-            Factory factory = factoryRepository.findById(scene2.getFactoryId()).get();
-            // 通过专业id获取工程id
-            Major major = majorRepository.findById(factory.getMajorId()).get();
-            String projectId = major.getProjectId();
+
             List<Role> role = roleService.getRolesByProjectId(projectId);
             for (Role role1 : role) {
                 if (role1.getName().equals(roleName)){
@@ -283,7 +284,7 @@ public class GeneratePackage {
         //String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Class=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"默认业务场景\"/>\n",
         //        systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr);
         String updatedDiagramTag = String.format("  <SystemModule:SystemModuleDiagram xmi:id=\"%s\" base_Package=\"%s\" name=\"%s\" modules=\"%s\" hierarchy=\"%s\" businessScenario=\"%s\"/>\n",
-                systemModuleDiagramId, systemModuleDiagramClassId,modulesStr, modulesStr, hierarchyStr,s3);
+                systemModuleDiagramId, systemModuleDiagramClassId,scene2.getName(), modulesStr, hierarchyStr,s3);
         return xmlBuilder.toString().replaceFirst("<SystemModule:SystemModuleDiagram.*?>", updatedDiagramTag);
     }
 
