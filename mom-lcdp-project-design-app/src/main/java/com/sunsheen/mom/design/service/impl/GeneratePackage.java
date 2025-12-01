@@ -223,24 +223,24 @@ public class GeneratePackage {
         if (functionModules.size() > 1) {
             //FunctionModule parentModule = functionModules.get(0);
             //String parentProfileId = moduleToProfileIdMap.get(parentModule.getId());
-            for (int i = 1; i < functionModules.size(); i++) {
-                FunctionModule childModule = functionModules.get(i);
-                if (childModule.getPart() == null){
-                    String id = childModule.getId();
-                    String childProfileId = moduleToProfileIdMap.get(childModule.getId());
-                    String associationId = "_Association_" + childModule.getId() + "_" + childModule.getId();
-                    //String hasSubModuleId = "_hasSubModule_" + parentModule.getId() + "_" + childModule.getId();
-                    String hasSubModuleId = "_hasSubModule_" + id + "_" + childModule.getId();
+            for (int i = 0; i < functionModules.size(); i++) {
+                FunctionModule parentModule = functionModules.get(i);
+                // 查找具有part属性的子模块（part指向父模块的id）
+                List<FunctionModule> childModules = functionModules.stream()
+                        .filter(m -> parentModule.getId().equals(m.getPart()))
+                        .collect(Collectors.toList());
+                
+                // 为每个子模块生成单独的hasSubModule标签
+                for (FunctionModule childModule : childModules) {
+                    String parentId = parentModule.getId();
+                    String childId = childModule.getId();
+                    String associationId = "_Association_" + parentId + "_" + childId;
+                    String hasSubModuleId = "_hasSubModule_" + parentId + "_" + childId;
                     hierarchyIds.add(hasSubModuleId);
-                    //在functionModules中查询出part=id的，把id取出来用空格分隔
-                    String moduleIds = functionModules.stream()
-                            .filter(m -> id.equals(m.getPart()))
-                            .map(FunctionModule::getId)
-                            .collect(Collectors.joining(" "));
+                    
                     xmlBuilder.append(String.format("  <SystemModuleRelationships:hasSubModule xmi:id=\"%s\" superModule=\"%s\" subModule=\"%s\" base_Association=\"%s\"/>\n",
-                            hasSubModuleId, "_SystemModule_"+id, moduleIds, associationId));
+                            hasSubModuleId, "_SystemModule_"+parentId, "_SystemModule_"+childId, associationId));
                 }
-
             }
         }
 
