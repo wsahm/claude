@@ -692,6 +692,25 @@ public class XmlServiceImpl implements XmlModelService {
                                 continue; // 如果找不到对应的Package ID，跳过
                             }
                             
+                            // 收集该业务用例对应的所有SystemUseCaseNode:SystemUseCase的xmi:id
+                            List<String> systemUseCaseIds = new ArrayList<>();
+                            String diagramContent = useCaseDiagram.getDiagramContent();
+                            List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
+                            if (derivativeSystemUseCase != null){
+                                for (org.jdom2.Element element : derivativeSystemUseCase) {
+                                    String id = element.getAttributeValue("id");
+                                    systemUseCaseIds.add("_SystemUseCase_" + id);
+                                }
+                            }
+                            
+                            // 如果没有系统用例，跳过
+                            if (systemUseCaseIds.isEmpty()) {
+                                continue;
+                            }
+                            
+                            // 将系统用例id用空格连接
+                            String systemUseCaseIdsStr = String.join(" ", systemUseCaseIds);
+                            
                             //用业务用例id查询确认用例：system_use_case_confirm
                             //systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
                             if (!systemUseCaseConfirms.isEmpty()){
@@ -708,7 +727,7 @@ public class XmlServiceImpl implements XmlModelService {
                                     xmlBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
                                             .append(UUID.randomUUID())
                                             .append("\" systemUseCase=\"")
-                                            .append("_SystemUseCase_"+umlUseCase)
+                                            .append(systemUseCaseIdsStr)  // 使用收集的所有系统用例id
                                             .append("\" businessUseCase=\"")
                                             .append(businessUseCaseXmiId)  // 使用Package的ID
                                             .append("\" base_Class=\"")
@@ -717,7 +736,7 @@ public class XmlServiceImpl implements XmlModelService {
                                     stringBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
                                             .append(UUID.randomUUID())
                                             .append("\" systemUseCase=\"")
-                                            .append("_SystemUseCase_"+umlUseCase)
+                                            .append(systemUseCaseIdsStr)  // 使用收集的所有系统用例id
                                             .append("\" businessUseCase=\"")
                                             .append(businessUseCaseXmiId)  // 使用Package的ID
                                             .append("\" base_Class=\"")
