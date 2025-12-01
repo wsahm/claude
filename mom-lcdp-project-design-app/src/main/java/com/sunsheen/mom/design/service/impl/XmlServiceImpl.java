@@ -92,7 +92,7 @@ public class XmlServiceImpl implements XmlModelService {
         ArrayList<String> sceneUnitIds = new ArrayList<>();
         //确认系统用例
         List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
-        List<XmlModelServiceImpl.SystemUser> systemUsers = new ArrayList<>();
+        List<SystemUser> systemUsers = new ArrayList<>();
         String umlUseCase = null;
 
         //查询场景单元的id集合
@@ -163,7 +163,7 @@ public class XmlServiceImpl implements XmlModelService {
                         .append("\" name=\"")
                         .append(role1.getName())
                         .append("\"/>\n");
-                XmlModelServiceImpl.SystemUser user = new XmlModelServiceImpl.SystemUser(role1.getId(), role1.getName());
+                SystemUser user = new SystemUser(role1.getId(), role1.getName());
                 systemUsers.add(user);
             }
         }
@@ -850,7 +850,7 @@ public class XmlServiceImpl implements XmlModelService {
         }
 
         // 遍历系统用户，为每个用户生成映射关系
-        for (XmlModelServiceImpl.SystemUser systemUser : systemUsers) {
+        for (SystemUser systemUser : systemUsers) {
             // 生成唯一的Profile ID
             String profileId = generateUniqueId();
             String businessRoleId = null;
@@ -1198,7 +1198,32 @@ public class XmlServiceImpl implements XmlModelService {
     }
 
 
+    // 系统用户数据结构
+    static class SystemUser {
+        private int roleId;         // 角色ID
+        private String roleName;    // 角色名称
+        private String umlActorId;  // UML Actor的xmi:id（预生成）
 
+        public SystemUser(int roleId, String roleName) {
+            this.roleId = roleId;
+            this.roleName = roleName;
+            // 预生成UML Actor的ID（固定格式）
+            this.umlActorId = "_SystemUser_" + roleId;
+        }
+
+        // Getter方法
+        public int getRoleId() {
+            return roleId;
+        }
+
+        public String getRoleName() {
+            return roleName;
+        }
+
+        public String getUmlActorId() {
+            return umlActorId;
+        }
+    }
 
 
 }
