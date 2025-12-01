@@ -760,7 +760,7 @@ public class SjlfxPackage {
         return str.replace("Pro__DataFlow_0", "");
     }
 
-
+    String dataStorexmiid = "";
     public String generateDataFlowProfileDefinition(String sceneId) {
 
         // 先处理所有节点的incomings和outgoings计算
@@ -808,8 +808,10 @@ public class SjlfxPackage {
                 String proId = node.getProId();
                 if (proId != null && proId.length() > 15) {
                     xmlBuilder.append(proId.substring(15));
+                    dataStorexmiid = dataStorexmiid + proId.substring(15) + " ";
                 } else {
                     xmlBuilder.append(proId); // 或者使用默认值
+                    dataStorexmiid = dataStorexmiid + proId + " ";
                 }
                 xmlBuilder.append("\" ");
 
@@ -847,9 +849,9 @@ public class SjlfxPackage {
                 String umlId = node.getUmlId();
                 xmlBuilder.append("base_DataStoreNode=\"");
                 if (umlId != null && umlId.length() > 11) {
-                    xmlBuilder.append(umlId.substring(11));
+                    xmlBuilder.append("base_DataStoreNode"+umlId.substring(11));
                 } else {
-                    xmlBuilder.append(umlId);
+                    xmlBuilder.append("base_DataStoreNode"+umlId);
                 }
                 xmlBuilder.append("\"");
 
@@ -1019,7 +1021,7 @@ public class SjlfxPackage {
 
             // 生成DataflowOneDiagram标签
             xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
-                    .append("nodes=\"").append(String.join(" ", nodeProIds)).append("\" ")
+                    .append("nodes=\"").append(dataStorexmiid).append("\" ")
                     .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
                     .append("refinedDfd0Node=\"").append(s2).append("\" ") // 根据实际需求填入关联的DFD0节点ID
                     .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
