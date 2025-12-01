@@ -645,6 +645,68 @@ public class FragmentIdExtractor {
 
 
 
+    /**
+     * 从XML内容中提取packagedElement标签中xmi:type="uml:UseCase"且name匹配指定值的xmi:id
+     *
+     * @param xmlContent XML内容字符串
+     * @param useCaseName 需要匹配的UseCase名称
+     * @return 匹配的UseCase的xmi:id，如果未找到则返回空字符串
+     */
+    public static String extractUseCaseIdByName(String xmlContent, String useCaseName) {
+        if (xmlContent == null || xmlContent.isEmpty() || useCaseName == null || useCaseName.isEmpty()) {
+            return "";
+        }
+
+        try {
+            // 清理XML内容，移除可能存在的XML声明
+            String cleanedXml = xmlContent.trim();
+            if (cleanedXml.startsWith("<?xml") || cleanedXml.startsWith("<?XML")) {
+                int endOfDeclaration = cleanedXml.indexOf("?>");
+                if (endOfDeclaration > 0) {
+                    cleanedXml = cleanedXml.substring(endOfDeclaration + 2).trim();
+                }
+            }
+
+            // 包装XML内容以确保有根元素
+            String wrappedXml = "<root>" + cleanedXml + "</root>";
+
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
+
+            // 获取所有packagedElement元素
+            NodeList packagedElements = document.getElementsByTagName("packagedElement");
+
+            // 遍历所有packagedElement节点
+            for (int i = 0; i < packagedElements.getLength(); i++) {
+                Node node = packagedElements.item(i);
+                if (node.getNodeType() == Node.ELEMENT_NODE) {
+                    Element element = (Element) node;
+                    String xmiType = element.getAttribute("xmi:type");
+                    String name = element.getAttribute("name");
+
+                    // 检查是否为uml:UseCase类型且name匹配
+                    if ("uml:UseCase".equals(xmiType) && useCaseName.equals(name)) {
+                        String xmiId = element.getAttribute("xmi:id");
+                        if (xmiId != null && !xmiId.isEmpty()) {
+                            return xmiId;
+                        }
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return "";
+    }
+
+
+
+
+
     // 使用示例
     public static void main(String[] args) {
         // 示例XML内容

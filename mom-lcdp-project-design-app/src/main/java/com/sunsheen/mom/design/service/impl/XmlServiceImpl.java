@@ -679,6 +679,11 @@ public class XmlServiceImpl implements XmlModelService {
                 if (!businessUseCaseList.isEmpty()){
                     for (BusinessUseCase businessUseCase : businessUseCaseList) {
                         String businessUseCaseName = businessUseCase.getName();
+                        //查询需求的xml
+                        UmlData umlData2 = umlDataRepository.findBySceneId(sceneId);
+                        String content = umlData2.getContent();
+                        //查询出需求packagedElement xmi:type="uml:UseCase"标签name等于businessUseCaseName的xmi:id
+                        String businessUseCaseXmiId = FragmentIdExtractor.extractUseCaseIdByName(content, businessUseCaseName);
                         // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
                         if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
                             // 从name获取对应的Package ID
@@ -705,7 +710,7 @@ public class XmlServiceImpl implements XmlModelService {
                                             .append("\" systemUseCase=\"")
                                             .append("_SystemUseCase_"+umlUseCase)
                                             .append("\" businessUseCase=\"")
-                                            .append(businessUseCasePackageId)  // 使用Package的ID
+                                            .append(businessUseCaseXmiId)  // 使用Package的ID
                                             .append("\" base_Class=\"")
                                             .append(base_Class)
                                             .append("\"/>\n");
@@ -714,7 +719,7 @@ public class XmlServiceImpl implements XmlModelService {
                                             .append("\" systemUseCase=\"")
                                             .append("_SystemUseCase_"+umlUseCase)
                                             .append("\" businessUseCase=\"")
-                                            .append(businessUseCasePackageId)  // 使用Package的ID
+                                            .append(businessUseCaseXmiId)  // 使用Package的ID
                                             .append("\" base_Class=\"")
                                             .append(base_Class)
                                             .append("\"/>\n");
