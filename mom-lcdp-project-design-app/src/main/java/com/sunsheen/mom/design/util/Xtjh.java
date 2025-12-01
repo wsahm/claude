@@ -20,10 +20,7 @@ import org.xml.sax.InputSource;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.StringReader;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 // ... existing code ...
@@ -68,17 +65,56 @@ public class Xtjh {
                     .append("\" name=\"")
                     .append(name)
                     .append("\">\n");
+            Map<String, String> lifelineInfo = getLifelineInfo(content);
             //用户的UML Lifeline：<lifeline xmi:type="uml:Lifeline" xmi:id="_laRrMCyiEfCq7ahkgbv2Vg" name="计划员"/>
             String user = UmlLifelineGenerator.generateLifelineTags(content);
             xmlBuilder.append(user);
             //用户的UML Profile：<SystemInteractObject:User xmi:id="_fJplMCyjEfCq7ahkgbv2Vg" name="计划员" base_Lifeline="_laRrMCyiEfCq7ahkgbv2Vg" associatedSystemUser="_1dG70CyFEfCol-aOgumWrw"/>
-            stringBuilderP.append(generateSystemInteractObjectUserTags(content, interactionId));
-            //UI页面的UML Profile：<SystemInteractObject:BackendService xmi:id="_pV0eQCyjEfCq7ahkgbv2Vg" name="后台服务" base_Lifeline="_5oWHACyiEfCq7ahkgbv2Vg" displayName="后台服务"/>
-
+            String s = generateSystemInteractObjectUserTags(content, interactionId);
+            stringBuilderP.append(s);
+            //UI页面的UML Profile：<SystemInteractObject:UIPage xmi:id="_hZe50CyjEfCq7ahkgbv2Vg" name="物料需求计划页面" base_Lifeline="_ygTGQCyiEfCq7ahkgbv2Vg" associatedPage="" associatedComponent=""/>
+            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, lifelineInfo));
             xmlBuilder.append("            </packagedElement>\n");
 
         }
         return xmlBuilder.toString();
+    }
+
+    // 获取lifeline信息的方法
+    private Map<String, String> getLifelineInfo(String content) {
+        Map<String, String> lifelineInfo = new HashMap<>();
+
+        try {
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+
+            // 获取所有mxCell节点
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+
+            // 遍历所有节点查找lifeline
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                // 检查是否为lifeline节点（包含umlLifeline样式且有值）
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty()) {
+
+                    // 生成lifeline的xmi:id
+                    String lifelineId = "_Lifeline_" + UmlLifelineGenerator.generateId();
+                    lifelineInfo.put(value, lifelineId);
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return lifelineInfo;
     }
 
     // 生成SystemInteractObject:User标签的方法
@@ -135,7 +171,59 @@ public class Xtjh {
         return result.toString();
     }
 
+    // 生成SystemInteractObject:UIPage标签的方法
+    private String generateSystemInteractObjectUIPageTags(String content, Map<String, String> lifelineInfo) {
+        StringBuilder result = new StringBuilder();
 
+        try {
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+
+            // 获取所有mxCell节点
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+
+            // 用于存储已处理的lifeline名称，避免重复
+            List<String> processedLifelines = new ArrayList<>();
+
+            // 遍历所有节点查找lifeline
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                // 检查是否为lifeline节点（包含umlLifeline样式且有值）
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+
+                    // 只处理包含"页面"关键字的lifeline
+                    if (value.contains("页面")) {
+                        // 获取UI页面的xmi:id
+                        String uiPageLifelineId = lifelineInfo.getOrDefault(value, "_Lifeline_" + UmlLifelineGenerator.generateId());
+
+                        // 生成SystemInteractObject:UIPage标签
+                        result.append("                <packagedElement xmi:type=\"SystemInteractObject:UIPage\" xmi:id=\"")
+                                .append("_" + generateId())
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(uiPageLifelineId)
+                                .append("\" associatedPage=\"\" associatedComponent=\"\"/>\n");
+
+                        // 记录已处理的lifeline名称
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return result.toString();
+    }
 
     // 判断是否为非人员实体
     private boolean isNonPersonEntity(String value) {
