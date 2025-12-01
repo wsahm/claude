@@ -112,16 +112,13 @@ public class Xtjh {
 
                     // 进一步过滤，排除明显不是人员的项
                     if (!isNonPersonEntity(value)) {
-                        // 生成随机ID
-                        String lifelineId = "_Lifeline_" + UmlLifelineGenerator.generateId();
-
                         // 生成SystemInteractObject:User标签
                         result.append("                <packagedElement xmi:type=\"SystemInteractObject:User\" xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
-                                .append(lifelineId)
+                                .append(interactionId)
                                 .append("\" associatedSystemUser=\"")
                                 .append("\"/>\n");
 
