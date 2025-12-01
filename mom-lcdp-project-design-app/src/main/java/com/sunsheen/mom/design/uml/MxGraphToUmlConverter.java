@@ -15,7 +15,7 @@ public class MxGraphToUmlConverter {
     static String s = generateId();
     public static String s1 = "_CF_Reset_Operation"+ s;
     public static List<String> operandList = new ArrayList<>();
-    public static HashMap<String,String> InteractionOperand = new HashMap<>();
+    public static HashMap<String,ArrayList<String>> InteractionOperand = new HashMap<>();
     /**
      * 转换mxGraph XML为UML CombinedFragment标签
      * @param xmlContent mxGraph XML内容
@@ -53,7 +53,7 @@ public class MxGraphToUmlConverter {
             result.append("  <operand xmi:type=\"uml:InteractionOperand\" ")
                     .append("xmi:id=\"").append(s4).append("\" ")
                     .append("name=\"重置成功\">\n");
-            InteractionOperand.put(s4,s1);
+
             // 获取所有消息边
 
             Map<String, String> cellValues = new HashMap<>();
@@ -67,7 +67,7 @@ public class MxGraphToUmlConverter {
                     cellValues.put(id, value);
                 }
             }
-
+            ArrayList<String> MessageOccurrenceSpecification = new ArrayList<>();
             // 处理边元素（消息）
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
@@ -83,9 +83,11 @@ public class MxGraphToUmlConverter {
                                 .append("xmi:id=\"_MSG_").append(id).append("\" ")
                                 .append("name=\"").append(value).append("\" ")
                                 .append("message=\"").append(id).append("\"/>\n");
+                        MessageOccurrenceSpecification.add("_MSG_"+id);
                     }
                 }
             }
+            InteractionOperand.put(s4,MessageOccurrenceSpecification);
 
             // 添加约束条件
             result.append("    <guard xmi:type=\"uml:InteractionConstraint\" ")
