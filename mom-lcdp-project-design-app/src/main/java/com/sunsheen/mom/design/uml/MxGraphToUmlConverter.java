@@ -15,6 +15,7 @@ public class MxGraphToUmlConverter {
     static String s = generateId();
     public static String s1 = "_CF_Reset_Operation"+ s;
     public static List<String> operandList = new ArrayList<>();
+    public static HashMap<String,String> InteractionOperand = new HashMap<>();
     /**
      * 转换mxGraph XML为UML CombinedFragment标签
      * @param xmlContent mxGraph XML内容
@@ -52,7 +53,7 @@ public class MxGraphToUmlConverter {
             result.append("  <operand xmi:type=\"uml:InteractionOperand\" ")
                     .append("xmi:id=\"").append(s4).append("\" ")
                     .append("name=\"重置成功\">\n");
-
+            InteractionOperand.put(s4,s1);
             // 获取所有消息边
 
             Map<String, String> cellValues = new HashMap<>();

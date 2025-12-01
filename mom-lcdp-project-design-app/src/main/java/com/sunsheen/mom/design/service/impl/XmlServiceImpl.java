@@ -860,6 +860,20 @@ public class XmlServiceImpl implements XmlModelService {
                     .append("base_CombinedFragment=\"").append(s12).append("\" ") // 修正：添加缺失的引号和空格
                     .append("systemInteractOperand=\"").append("").append("\" />\n"); // 修正：添加缺失的空格
         }
+        HashMap<String, String> interactionOperand = MxGraphToUmlConverter.InteractionOperand;
+        
+        // 根据interactionOperand map的key生成SystemInteractionControl:SystemInteractionOperand标签
+        for (String key : interactionOperand.keySet()) {
+            xmlBuilder.append("<SystemInteractionControl:SystemInteractionOperand ")
+                    .append("xmi:id=\"").append(generateId()).append("\" ")
+                    .append("base_InteractionOperand=\"").append(key).append("\" ")
+                    .append("/>\n");
+            stringBuilder.append("<SystemInteractionControl:SystemInteractionOperand ")
+                    .append("xmi:id=\"").append(generateId()).append("\" ")
+                    .append("base_InteractionOperand=\"").append(key).append("\" ")
+                    .append("/>\n");
+        }
+
 
         xmlBuilder.append("\n  <!-- 角色与用户映射Profile：关联业务角色与系统用户 -->\n");
         // 缓存系统用户信息
