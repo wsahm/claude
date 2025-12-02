@@ -1,13 +1,8 @@
 package com.sunsheen.mom.design.util;
 
-import com.sunsheen.mom.design.pojo.entity.BusinessUseCase;
-import com.sunsheen.mom.design.pojo.entity.SceneUnit;
-import com.sunsheen.mom.design.pojo.entity.SystemInteractiveTimeDiagram;
-import com.sunsheen.mom.design.pojo.entity.SystemUseCaseConfirm;
-import com.sunsheen.mom.design.repository.BusinessUseCaseRepository;
-import com.sunsheen.mom.design.repository.SceneUnitRepository;
-import com.sunsheen.mom.design.repository.SystemInteractiveTimeDiagramRepository;
-import com.sunsheen.mom.design.repository.SystemUseCaseConfirmRepository;
+import com.sunsheen.mom.design.pojo.entity.*;
+import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.util.UmlLifelineGenerator;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,19 +32,34 @@ public class Xtjh {
     private SystemInteractiveTimeDiagramRepository systemInteractiveTimeDiagramRepository;
 
     @Autowired
+    private UseCaseDiagramRepository useCaseDiagramRepository;
+
+    @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     public StringBuilder stringBuilderP = new StringBuilder();
     public String xtjh(String sceneId){
         StringBuilder xmlBuilder = new StringBuilder();
-        //根据场景id查询场景单元
-        List<SceneUnit> sceneUnits = sceneUnitRepository.findBySceneId(sceneId);
-        //场景单元的id集合
-        List<String> sceneUnitIds = sceneUnits.stream().map(SceneUnit::getId).collect(Collectors.toList());
-        //根据场景单元查询business_use_case的code
-        List<BusinessUseCase> bySceneUnitIdIn = businessUseCaseRepository.findBySceneUnitIdIn(sceneUnitIds);
-        //根据code去查询system_use_case_confirm
-        List<SystemUseCaseConfirm> systemUseCaseConfirms = systemUseCaseConfirmRepository.findByCodeIn(bySceneUnitIdIn.stream().map(BusinessUseCase::getCode).collect(Collectors.toList()));
+        //用场景id查询出系统用例图
+        List<String> useCaseIds = new ArrayList<>();
+        List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+        for (UseCaseDiagram useCaseDiagram : bySceneId) {
+            String diagramContent = useCaseDiagram.getDiagramContent();
+            // 提取用例ID
+            List<String> extractedUseCaseIds = extractUseCaseIdsFromXml(diagramContent);
+            useCaseIds.addAll(extractedUseCaseIds);
+        }
+
+        ArrayList<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
+        for (String useCaseId : useCaseIds) {
+            SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(useCaseId);
+            systemUseCaseConfirms.add(byItemId);
+        }
+
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+            // 添加null检查，防止空指针异常
+            if (systemUseCaseConfirm == null) {
+                continue; // 如果当前元素为null，则跳过当前循环
+            }
             String systemUseCaseId = systemUseCaseConfirm.getId();
             String name = systemUseCaseConfirm.getName();
             SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
@@ -350,6 +360,40 @@ public class Xtjh {
     // 生成ID的辅助方法
     private String generateId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+
+    // 新增方法：从XML中提取用例ID
+    private List<String> extractUseCaseIdsFromXml(String diagramContent) {
+        List<String> useCaseIds = new ArrayList<>();
+
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(diagramContent)));
+
+            // 查找所有mxCell节点
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String style = cellElement.getAttribute("style");
+                String parentId = cellElement.getAttribute("parent");
+
+                // 检查是否为用例元素（通常具有ellipse样式且parent为1）
+                if (style != null && style.contains("ellipse") &&
+                        style.contains("whiteSpace=wrap") && "1".equals(parentId)) {
+
+                    String useCaseId = cellElement.getAttribute("id");
+                    if (useCaseId != null && !useCaseId.isEmpty()) {
+                        useCaseIds.add(useCaseId);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return useCaseIds;
     }
 
 }
