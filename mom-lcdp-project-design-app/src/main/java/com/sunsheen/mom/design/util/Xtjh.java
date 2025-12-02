@@ -529,6 +529,8 @@ public class Xtjh {
         StringBuilder result = new StringBuilder();
         Map<String, String> lifelineIdMap = new HashMap<>(); // 存储生命线ID映射
         Map<String, String> messageIdMap = new HashMap<>(); // 存储消息ID映射
+        Map<String, String> sendEventIdMap = new HashMap<>(); // 存储发送事件ID映射
+        Map<String, String> receiveEventIdMap = new HashMap<>(); // 存储接收事件ID映射
         List<MessageInfo> messageInfos = new ArrayList<>(); // 存储消息信息
         
         try {
@@ -538,16 +540,20 @@ public class Xtjh {
             
             // 先收集所有生命线信息
             NodeList lifelineNodes = document.getElementsByTagName("mxCell");
+            Map<String, String> lifelineValueMap = new HashMap<>(); // 存储生命线ID到名称的映射
+            
             for (int i = 0; i < lifelineNodes.getLength(); i++) {
                 Element element = (Element) lifelineNodes.item(i);
                 String id = element.getAttribute("id");
                 String style = element.getAttribute("style");
                 String vertex = element.getAttribute("vertex");
+                String value = element.getAttribute("value");
                 
                 if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline")) {
                     // 为每个生命线生成唯一ID
                     String lifelineUmlId = "_Lifeline_" + generateId();
                     lifelineIdMap.put(id, lifelineUmlId);
+                    lifelineValueMap.put(id, value);
                 }
             }
             
@@ -574,13 +580,19 @@ public class Xtjh {
                     // 生成消息的UML ID
                     String messageUmlId = "_Message_" + generateId();
                     messageIdMap.put(id, messageUmlId);
+                    
+                    // 生成发送和接收事件的ID
+                    String sendEventId = "_MessageSendEvent_" + generateId();
+                    String receiveEventId = "_MessageReceiveEvent_" + generateId();
+                    sendEventIdMap.put(id, sendEventId);
+                    receiveEventIdMap.put(id, receiveEventId);
                 }
             }
             
             // 生成fragment标签（MessageOccurrenceSpecification）
             for (MessageInfo messageInfo : messageInfos) {
                 // 发送事件
-                String sendEventId = "_MessageSend_" + generateId();
+                String sendEventId = sendEventIdMap.get(messageInfo.id);
                 result.append("              <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"")
                       .append(sendEventId)
                       .append("\" name=\"")
@@ -592,7 +604,7 @@ public class Xtjh {
                       .append("\"/>\n");
                 
                 // 接收事件
-                String receiveEventId = "_MessageReceive_" + generateId();
+                String receiveEventId = receiveEventIdMap.get(messageInfo.id);
                 result.append("              <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"")
                       .append(receiveEventId)
                       .append("\" name=\"")
@@ -606,8 +618,8 @@ public class Xtjh {
             
             // 生成message标签（uml:Message）
             for (MessageInfo messageInfo : messageInfos) {
-                String sendEventId = "_MessageSend_" + messageIdMap.get(messageInfo.id);
-                String receiveEventId = "_MessageReceive_" + messageIdMap.get(messageInfo.id);
+                String sendEventId = sendEventIdMap.get(messageInfo.id);
+                String receiveEventId = receiveEventIdMap.get(messageInfo.id);
                 
                 result.append("              <message xmi:type=\"uml:Message\" xmi:id=\"")
                       .append(messageIdMap.get(messageInfo.id))
@@ -618,12 +630,12 @@ public class Xtjh {
                       .append("\" sendEvent=\"")
                       .append(sendEventId)
                       .append("\"/>\n");
-                      
-                // 生成SystemInteractTransition:SystemInteractionMessage标签
+            }
+            
+            // 生成SystemInteractTransition:SystemInteractionMessage标签
+            for (MessageInfo messageInfo : messageInfos) {
                 stringBuilderP.append("    <SystemInteractTransition:SystemInteractionMessage xmi:id=\"_")
                       .append(generateId())
-                      .append("\" name=\"")
-                      .append(messageInfo.value)
                       .append("\" source=\"")
                       .append(lifelineIdMap.getOrDefault(messageInfo.source, messageInfo.source))
                       .append("\" target=\"")
