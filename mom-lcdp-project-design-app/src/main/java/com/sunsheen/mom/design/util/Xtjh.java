@@ -153,7 +153,7 @@ public class Xtjh {
                     // 进一步过滤，排除明显不是人员的项
                     if (!isNonPersonEntity(value)) {
                         // 生成SystemInteractObject:User标签
-                        result.append("                <packagedElement xmi:type=\"SystemInteractObject:User\" xmi:id=\"")
+                        result.append("                <SystemInteractObject:User xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
@@ -207,7 +207,7 @@ public class Xtjh {
 
 
                         // 生成SystemInteractObject:UIPage标签
-                        result.append("                <packagedElement xmi:type=\"SystemInteractObject:UIPage\" xmi:id=\"")
+                        result.append("                <SystemInteractObject:UIPage xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
@@ -259,7 +259,7 @@ public class Xtjh {
                     if (value.contains("中台服务")) {
 
                         // 生成SystemInteractObject:MiddleService标签
-                        result.append("                <packagedElement xmi:type=\"SystemInteractObject:MiddleService\" xmi:id=\"")
+                        result.append("                <SystemInteractObject:MiddleService xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
@@ -312,7 +312,7 @@ public class Xtjh {
 
 
                         // 生成SystemInteractObject:EntityObject标签
-                        result.append("                <packagedElement xmi:type=\"SystemInteractObject:EntityObject\" xmi:id=\"")
+                        result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
