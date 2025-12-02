@@ -956,7 +956,7 @@ public class SjlfxPackage {
                 String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
 
-                xmlBuilder.append("  <DataflowOneNode:LevelOneControlFlow xmi:id=\"").append(flow.getProId()).append("\" ");
+                xmlBuilder.append("  <DataflowOneFlow:LevelOneControlFlow xmi:id=\"").append(flow.getProId()).append("\" ");
 
                 // 安全处理srcProId
                 if (srcProId.length() > 0) {
