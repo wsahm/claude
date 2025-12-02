@@ -347,14 +347,43 @@ public class SjlfxPackage {
                     XPathConstants.NODESET
             );
 
+            // 定义需要解析的特定连接关系
+            Set<String> targetEdges = new HashSet<>();
+            targetEdges.add("7tQIQJ_ElmOSyg8Bs4uM-4->7tQIQJ_ElmOSyg8Bs4uM-7"); // AO执行过程信息监控 -> AO执行过程调度
+            targetEdges.add("7tQIQJ_ElmOSyg8Bs4uM-7->7tQIQJ_ElmOSyg8Bs4uM-12"); // AO执行过程调度 -> 在制品冻结
+            targetEdges.add("7tQIQJ_ElmOSyg8Bs4uM-12->7tQIQJ_ElmOSyg8Bs4uM-21"); // 在制品冻结 -> 在制品接收
+            targetEdges.add("7tQIQJ_ElmOSyg8Bs4uM-21->7tQIQJ_ElmOSyg8Bs4uM-21"); // 在制品接收 -> 最后节点（需要特殊处理）
+
             for (int i = 0; i < edgeNodeList.getLength(); i++) {
                 Element element = (Element) edgeNodeList.item(i);
+                
+                String sourceId = element.getAttribute("source");
+                String targetId = element.getAttribute("target");
+                
+                // 检查是否是我们需要的特定连接线
+                String edgeKey = sourceId + "->" + targetId;
+                // 特殊处理最后一个节点的情况
+                if (targetId == null || targetId.isEmpty()) {
+                    // 查找目标点为null但有目标点坐标的连接线
+                    NodeList targetPoints = element.getElementsByTagName("mxPoint");
+                    for (int j = 0; j < targetPoints.getLength(); j++) {
+                        Element point = (Element) targetPoints.item(j);
+                        if (point.hasAttribute("as") && "targetPoint".equals(point.getAttribute("as"))) {
+                            edgeKey = sourceId + "->" + sourceId; // 特殊标识
+                            break;
+                        }
+                    }
+                }
+                
+                if (!targetEdges.contains(edgeKey)) {
+                    continue; // 跳过不需要的连接线
+                }
 
                 DataFlowEdge edge = new DataFlowEdge();
 
                 edge.setId(element.getAttribute("id"));
-                edge.setSource(element.getAttribute("source"));
-                edge.setTarget(element.getAttribute("target"));
+                edge.setSource(sourceId);
+                edge.setTarget(targetId);
                 edge.setStyle(element.getAttribute("style"));
 
                 parseEdgeGeometry(element, edge);
