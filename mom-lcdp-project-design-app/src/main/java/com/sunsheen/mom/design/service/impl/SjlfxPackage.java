@@ -211,7 +211,7 @@ public class SjlfxPackage {
         for (XmlNode node : diagramInfo.getInputPins()) {
             //截取掉_DataNode_0
             String umlId = node.getUmlId();
-            String result2 = removeSuffix(umlId, "_DataNode_0");
+            String result2 = removeSuffix(umlId, "tQIQJ_");
             packageBuilder.append("        <node xmi:type=\"uml:DataStoreNode\" xmi:id=\"").append(result2).append("\" name=\"").append(escapeXml(node.getName())).append("\"/>\n");
         }
 
@@ -253,9 +253,9 @@ public class SjlfxPackage {
                 packageBuilder.append("        <edge xmi:type=\"uml:ControlFlow\" xmi:id=\"")
                         .append(edgeId)
                         .append("\" source=\"")
-                        .append(edgeSource)
+                        .append(edgeSource.replaceAll("-(\\d+)$", "_$1"))
                         .append("\" target=\"")
-                        .append(edgeTarget)
+                        .append(edgeTarget.replaceAll("-(\\d+)$", "_$1"))
                         .append("\"/>\n");
             }
         }
