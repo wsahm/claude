@@ -333,7 +333,7 @@ public class Xtjh {
 
 
                         // 生成SystemInteractObject:EntityObject标签
-                        result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
+                        result.append("                <SystemInteractObject:BackendService xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
