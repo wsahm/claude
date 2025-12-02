@@ -29,8 +29,13 @@ public class UmlLifelineGenerator {
      * @param xmlContent 用例.xml格式的XML内容
      * @return UML Lifeline标签字符串
      */
-    public static String generateLifelineTags(String xmlContent) {
+    public static Map<String, Object> generateLifelineTags(String xmlContent) {
+        Map<String, Object> resultMap = new HashMap<>();
         StringBuilder result = new StringBuilder();
+        Map<String, String> personnelMap = new HashMap<>();
+        Map<String, String> uiMap = new HashMap<>();
+        Map<String, String> middleServiceMap = new HashMap<>();
+        Map<String, String> backendServiceMap = new HashMap<>();
 
         try {
             // 解析XML内容
@@ -65,6 +70,17 @@ public class UmlLifelineGenerator {
                             .append(value)
                             .append("\"/>\n");
 
+                    // 根据名称特征分类存储不同类型的lifeline ID
+                    if (isPersonnel(value)) {
+                        personnelMap.put(value, lifelineId);
+                    } else if (value.contains("页面")) {
+                        uiMap.put(value, lifelineId);
+                    } else if (value.contains("中台服务")) {
+                        middleServiceMap.put(value, lifelineId);
+                    } else if (value.contains("后台服务")) {
+                        backendServiceMap.put(value, lifelineId);
+                    }
+
                     // 记录已处理的lifeline名称
                     processedLifelines.add(value);
                 }
@@ -74,8 +90,36 @@ public class UmlLifelineGenerator {
             e.printStackTrace();
         }
 
-        return result.toString();
+        // 将结果放入返回Map中
+        resultMap.put("xml", result.toString());
+        resultMap.put("人员", personnelMap);
+        resultMap.put("ui", uiMap);
+        resultMap.put("中台服务", middleServiceMap);
+        resultMap.put("后台服务", backendServiceMap);
+
+        return resultMap;
     }
+
+    /**
+     * 判断是否为人员类型
+     * @param value lifeline名称
+     * @return 是否为人员
+     */
+    private static boolean isPersonnel(String value) {
+        // 定义明显的非人员实体关键词
+        String[] nonPersonKeywords = {"页面", "服务", "接口", "数据库", "系统", "模块", "组件", "中台", "后台"};
+
+        // 如果包含非人员关键词，则不是人员
+        for (String keyword : nonPersonKeywords) {
+            if (value.contains(keyword)) {
+                return false;
+            }
+        }
+
+        // 不包含非人员关键词，认为是人员
+        return true;
+    }
+
 
 
 

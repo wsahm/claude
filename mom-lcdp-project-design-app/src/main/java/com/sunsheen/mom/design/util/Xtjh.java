@@ -77,18 +77,23 @@ public class Xtjh {
                     .append(name)
                     .append("\">\n");
             //Map<String, String> lifelineInfo = getLifelineInfo(content);
-            //用户的UML Lifeline：<lifeline xmi:type="uml:Lifeline" xmi:id="_laRrMCyiEfCq7ahkgbv2Vg" name="计划员"/>
-            String user = UmlLifelineGenerator.generateLifelineTags(content);
-            xmlBuilder.append(user);
+            //基础对象定义
+            Map<String, Object> user = UmlLifelineGenerator.generateLifelineTags(content);
+            Object xml = user.get("xml");
+            xmlBuilder.append(xml.toString());
             //用户的UML Profile：<SystemInteractObject:User xmi:id="_fJplMCyjEfCq7ahkgbv2Vg" name="计划员" base_Lifeline="_laRrMCyiEfCq7ahkgbv2Vg" associatedSystemUser="_1dG70CyFEfCol-aOgumWrw"/>
-            String s = generateSystemInteractObjectUserTags(content, interactionId);
+            Object userId = user.get("人员");
+            String s = generateSystemInteractObjectUserTags(content, userId.toString());
             stringBuilderP.append(s);
             //UI页面的UML Profile：<SystemInteractObject:UIPage xmi:id="_hZe50CyjEfCq7ahkgbv2Vg" name="物料需求计划页面" base_Lifeline="_ygTGQCyiEfCq7ahkgbv2Vg" associatedPage="" associatedComponent=""/>
-            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, interactionId));
+            Object ui = user.get("ui");
+            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui.toString()));
             //中台服务的UML Profile：<SystemInteractObject:MiddlePlatformService xmi:id="_m3WQsCyjEfCq7ahkgbv2Vg" name="中台服务" base_Lifeline="_2CnWcCyiEfCq7ahkgbv2Vg" displayName="中台服务"/>
-            stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, interactionId));
+            String ztid = user.get("中台服务").toString();
+            stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid));
             //后台服务的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
-            stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, interactionId));
+            String htid = user.get("后台服务").toString();
+            stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid));
             xmlBuilder.append("            </packagedElement>\n");
 
         }
