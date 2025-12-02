@@ -83,7 +83,14 @@ public class Xtjh {
                     .append("\">\n");
             //Map<String, String> lifelineInfo = getLifelineInfo(content);
             //基础对象定义
-            Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content);
+            
+            // 预处理：收集coveredBy映射，并清空预生成的事件ID
+            preGeneratedSendEventIds.clear();
+            preGeneratedReceiveEventIds.clear();
+            Map<String, List<String>> mxCellToCoveredByMap = preCollectCoveredByMapping(content);
+            
+            // 生成lifeline标签（带coveredBy属性）
+            Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content, mxCellToCoveredByMap);
             // 获取mxCell id到lifeline xmi:id的映射
             Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
             String xml = user.get("xml");
@@ -579,6 +586,86 @@ public class Xtjh {
     private static final String TYPE_BACKEND = "BackendService";
     private static final String TYPE_ENTITY = "EntityObject";
     
+    /**
+     * 预处理消息信息，收集mxCell id到fragment xmi:id列表的映射
+     * 用于生成lifeline标签的coveredBy属性
+     */
+    private Map<String, List<String>> preCollectCoveredByMapping(String content) {
+        Map<String, List<String>> mxCellToCoveredByMap = new HashMap<>();
+        Map<String, String> childToParentLifelineMap = new HashMap<>();
+        Set<String> lifelineIds = new HashSet<>();
+        
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            
+            // 第一次遍历：收集所有生命线ID
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element element = (Element) cellNodes.item(i);
+                String id = element.getAttribute("id");
+                String style = element.getAttribute("style");
+                String vertex = element.getAttribute("vertex");
+                
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline")) {
+                    lifelineIds.add(id);
+                }
+            }
+            
+            // 第二次遍历：收集子元素到父生命线的映射
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element element = (Element) cellNodes.item(i);
+                String id = element.getAttribute("id");
+                String parent = element.getAttribute("parent");
+                
+                if (parent != null && lifelineIds.contains(parent)) {
+                    childToParentLifelineMap.put(id, parent);
+                }
+            }
+            
+            // 第三次遍历：收集消息信息并生成fragment ID映射
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element element = (Element) cellNodes.item(i);
+                String edge = element.getAttribute("edge");
+                String source = element.getAttribute("source");
+                String target = element.getAttribute("target");
+                String value = element.getAttribute("value");
+                String id = element.getAttribute("id");
+                
+                if ("1".equals(edge) && value != null && !value.isEmpty()) {
+                    // 解析source和target到生命线
+                    String sourceLifeline = resolveToLifeline(source, childToParentLifelineMap, lifelineIds);
+                    String targetLifeline = resolveToLifeline(target, childToParentLifelineMap, lifelineIds);
+                    
+                    // 生成发送和接收事件的ID
+                    String sendEventId = "_MessageSendEvent_" + generateId();
+                    String receiveEventId = "_MessageReceiveEvent_" + generateId();
+                    
+                    // 将sendEventId添加到source生命线的coveredBy列表
+                    mxCellToCoveredByMap.computeIfAbsent(sourceLifeline, k -> new ArrayList<>()).add(sendEventId);
+                    
+                    // 将receiveEventId添加到target生命线的coveredBy列表
+                    mxCellToCoveredByMap.computeIfAbsent(targetLifeline, k -> new ArrayList<>()).add(receiveEventId);
+                    
+                    // 存储生成的ID以便后续使用
+                    preGeneratedSendEventIds.put(id, sendEventId);
+                    preGeneratedReceiveEventIds.put(id, receiveEventId);
+                }
+            }
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
+        return mxCellToCoveredByMap;
+    }
+    
+    // 存储预先生成的事件ID
+    private Map<String, String> preGeneratedSendEventIds = new HashMap<>();
+    private Map<String, String> preGeneratedReceiveEventIds = new HashMap<>();
+    
     // 新增方法：生成消息相关标签（Message、MessageOccurrenceSpecification、SystemInteractionMessage）
     private String generateMessageTags(String content, String interactionId, Map<String, String> mxCellToSystemInteractObjectIdMap, Map<String, String> mxCellToLifelineIdMap) {
         StringBuilder result = new StringBuilder();
@@ -653,9 +740,9 @@ public class Xtjh {
                     String messageUmlId = "_Message_" + generateId();
                     messageIdMap.put(id, messageUmlId);
                     
-                    // 生成发送和接收事件的ID
-                    String sendEventId = "_MessageSendEvent_" + generateId();
-                    String receiveEventId = "_MessageReceiveEvent_" + generateId();
+                    // 使用预先生成的发送和接收事件ID，以保持与coveredBy一致
+                    String sendEventId = preGeneratedSendEventIds.getOrDefault(id, "_MessageSendEvent_" + generateId());
+                    String receiveEventId = preGeneratedReceiveEventIds.getOrDefault(id, "_MessageReceiveEvent_" + generateId());
                     sendEventIdMap.put(id, sendEventId);
                     receiveEventIdMap.put(id, receiveEventId);
                 }

@@ -41,6 +41,16 @@ public class UmlLifelineGenerator {
      * @return UML Lifeline标签字符串
      */
     public static Map<String, String> generateLifelineTags(String xmlContent) {
+        return generateLifelineTags(xmlContent, null);
+    }
+    
+    /**
+     * 解析XML内容并生成UML Lifeline标签（带coveredBy属性）
+     * @param xmlContent 用例.xml格式的XML内容
+     * @param mxCellToCoveredByMap mxCell id到fragment xmi:id列表的映射
+     * @return UML Lifeline标签字符串
+     */
+    public static Map<String, String> generateLifelineTags(String xmlContent, Map<String, List<String>> mxCellToCoveredByMap) {
         Map<String, String> resultMap = new HashMap<>();
         StringBuilder result = new StringBuilder();
         String personnelId = ""; // 修改为单个String而非StringBuilder
@@ -84,12 +94,24 @@ public class UmlLifelineGenerator {
                     // 记录mxCell id到lifeline xmi:id的映射
                     mxCellToLifelineIdMap.put(mxCellId, lifelineId);
 
-                    // 生成Lifeline标签
+                    // 生成Lifeline标签（包含coveredBy属性）
                     result.append("<lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"")
                             .append(lifelineId)
                             .append("\" name=\"")
                             .append(value)
-                            .append("\"/>\n");
+                            .append("\"");
+                    
+                    // 添加coveredBy属性（使用mxCell id查找）
+                    if (mxCellToCoveredByMap != null && mxCellToCoveredByMap.containsKey(mxCellId)) {
+                        List<String> coveredByIds = mxCellToCoveredByMap.get(mxCellId);
+                        if (coveredByIds != null && !coveredByIds.isEmpty()) {
+                            result.append(" coveredBy=\"")
+                                  .append(String.join(" ", coveredByIds))
+                                  .append("\"");
+                        }
+                    }
+                    
+                    result.append("/>\n");
 
                     // 根据名称特征分类存储不同类型的lifeline ID
                     if (isPersonnel(value)) {
