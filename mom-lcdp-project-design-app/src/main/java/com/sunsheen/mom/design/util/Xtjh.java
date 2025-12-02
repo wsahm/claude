@@ -3,6 +3,7 @@ package com.sunsheen.mom.design.util;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.impl.XmlServiceImpl;
 import com.sunsheen.mom.design.util.UmlLifelineGenerator;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,7 +135,7 @@ public class Xtjh {
     // 生成SystemInteractObject:User标签的方法
     private String generateSystemInteractObjectUserTags(String content, String interactionId) {
         StringBuilder result = new StringBuilder();
-
+        Map<String, String> systemUserCache = XmlServiceImpl.systemUserCache;
         try {
             // 解析XML内容
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -159,7 +160,7 @@ public class Xtjh {
                 if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
                         style.contains("participant=umlActor") && // 只处理人员类型（umlActor）
                         value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
-
+                    String s = systemUserCache.get(value);
                     // 进一步过滤，排除明显不是人员的项
                     if (!isNonPersonEntity(value)) {
                         // 生成SystemInteractObject:User标签
@@ -170,6 +171,7 @@ public class Xtjh {
                                 .append("\" base_Lifeline=\"")
                                 .append(interactionId)
                                 .append("\" associatedSystemUser=\"")
+                                .append(s)
                                 .append("\"/>\n");
 
                         // 记录已处理的lifeline名称

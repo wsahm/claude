@@ -1274,7 +1274,7 @@ public class XmlServiceImpl implements XmlModelService {
     }
 
     // 缓存SystemUserNode:SystemUser的name和xmi:id映射关系
-    static Map<String, String> systemUserCache = new HashMap<>();
+    public static Map<String, String> systemUserCache = new HashMap<>();
     
     /**
      * 根据用户角色名称获取对应的SystemUserNode:SystemUser的xmi:id
