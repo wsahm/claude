@@ -105,9 +105,12 @@ public class Xtjh {
             //中台服务的UML Profile：<SystemInteractObject:MiddlePlatformService xmi:id="_m3WQsCyjEfCq7ahkgbv2Vg" name="中台服务" base_Lifeline="_2CnWcCyiEfCq7ahkgbv2Vg" displayName="中台服务"/>
             String ztid = user.get("中台服务");
             stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid, mxCellToSystemInteractObjectIdMap));
-            //后台服务的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
+            //后台服务的UML Profile：<SystemInteractObject:BackendService xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
             String htid = user.get("后台服务");
             stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid, mxCellToSystemInteractObjectIdMap));
+            //实体对象的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
+            String entityId = user.get("实体");
+            stringBuilderP.append(generateSystemInteractObjectEntityTags(content, entityId, mxCellToSystemInteractObjectIdMap));
             
             // 生成消息相关的标签，传入lifeline ID映射
             String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap, mxCellToLifelineIdMap);
@@ -372,8 +375,67 @@ public class Xtjh {
                         // 记录mxCell id到SystemInteractObject xmi:id的映射
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
 
-                        // 生成SystemInteractObject:EntityObject标签
+                        // 生成SystemInteractObject:BackendService标签
                         result.append("                <SystemInteractObject:BackendService xmi:id=\"")
+                                .append(systemInteractObjectId)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(lifelineInfo)
+                                .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
+
+                        // 记录已处理的lifeline名称
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return result.toString();
+    }
+    
+    // 生成SystemInteractObject:EntityObject标签的方法（实体对象）
+    private String generateSystemInteractObjectEntityTags(String content, String lifelineInfo, Map<String, String> mxCellIdMap) {
+        StringBuilder result = new StringBuilder();
+
+        try {
+            // 解析XML内容
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+
+            // 获取所有mxCell节点
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+
+            // 用于存储已处理的lifeline名称，避免重复
+            List<String> processedLifelines = new ArrayList<>();
+
+            // 遍历所有节点查找lifeline
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id"); // 获取原始mxCell id
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                // 检查是否为lifeline节点（包含umlLifeline样式且有值）
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+
+                    // 只处理包含"实体"关键字的lifeline（排除已处理的其他类型）
+                    if (value.contains("实体") && !value.contains("后台服务") && 
+                        !value.contains("中台服务") && !value.contains("页面")) {
+                        // 生成唯一的SystemInteractObject xmi:id
+                        String systemInteractObjectId = "_" + generateId();
+                        
+                        // 记录mxCell id到SystemInteractObject xmi:id的映射
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+
+                        // 生成SystemInteractObject:EntityObject标签
+                        result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
                                 .append(systemInteractObjectId)
                                 .append("\" name=\"")
                                 .append(value)
@@ -397,7 +459,7 @@ public class Xtjh {
     // 判断是否为非人员实体
     private boolean isNonPersonEntity(String value) {
         // 定义明显的非人员实体关键词
-        String[] nonPersonKeywords = {"页面", "服务", "接口", "数据库", "系统", "模块", "组件"};
+        String[] nonPersonKeywords = {"页面", "服务", "接口", "数据库", "系统", "模块", "组件", "实体"};
 
         for (String keyword : nonPersonKeywords) {
             if (value.contains(keyword)) {

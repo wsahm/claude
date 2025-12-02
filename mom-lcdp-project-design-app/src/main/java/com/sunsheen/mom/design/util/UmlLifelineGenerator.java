@@ -57,6 +57,7 @@ public class UmlLifelineGenerator {
         StringBuilder uiIds = new StringBuilder();
         StringBuilder middleServiceIds = new StringBuilder();
         StringBuilder backendServiceIds = new StringBuilder();
+        StringBuilder entityIds = new StringBuilder(); // 实体对象类型
         
         // 清空并重新构建映射
         mxCellToLifelineIdMap.clear();
@@ -135,6 +136,12 @@ public class UmlLifelineGenerator {
                             backendServiceIds.append(",");
                         }
                         backendServiceIds.append(lifelineId);
+                    } else if (value.contains("实体")) {
+                        // 实体对象类型
+                        if (entityIds.length() > 0) {
+                            entityIds.append(",");
+                        }
+                        entityIds.append(lifelineId);
                     }
 
                     // 记录已处理的lifeline名称
@@ -152,6 +159,7 @@ public class UmlLifelineGenerator {
         resultMap.put("ui", uiIds.toString());
         resultMap.put("中台服务", middleServiceIds.toString());
         resultMap.put("后台服务", backendServiceIds.toString());
+        resultMap.put("实体", entityIds.toString());
 
         return resultMap;
     }
@@ -165,7 +173,7 @@ public class UmlLifelineGenerator {
      */
     private static boolean isPersonnel(String value) {
         // 定义明显的非人员实体关键词
-        String[] nonPersonKeywords = {"页面", "服务", "接口", "数据库", "系统", "模块", "组件", "中台", "后台"};
+        String[] nonPersonKeywords = {"页面", "服务", "接口", "数据库", "系统", "模块", "组件", "中台", "后台", "实体"};
 
         // 如果包含非人员关键词，则不是人员
         for (String keyword : nonPersonKeywords) {
