@@ -24,6 +24,17 @@ public class UmlLifelineGenerator {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
     }
 
+    // 存储mxCell id到lifeline xmi:id的映射（静态变量，供其他类使用）
+    private static Map<String, String> mxCellToLifelineIdMap = new HashMap<>();
+    
+    /**
+     * 获取mxCell id到lifeline xmi:id的映射
+     * @return mxCell id到lifeline xmi:id的映射
+     */
+    public static Map<String, String> getMxCellToLifelineIdMap() {
+        return new HashMap<>(mxCellToLifelineIdMap);
+    }
+    
     /**
      * 解析XML内容并生成UML Lifeline标签
      * @param xmlContent 用例.xml格式的XML内容
@@ -36,6 +47,9 @@ public class UmlLifelineGenerator {
         StringBuilder uiIds = new StringBuilder();
         StringBuilder middleServiceIds = new StringBuilder();
         StringBuilder backendServiceIds = new StringBuilder();
+        
+        // 清空并重新构建映射
+        mxCellToLifelineIdMap.clear();
 
         try {
             // 解析XML内容
@@ -55,6 +69,7 @@ public class UmlLifelineGenerator {
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id"); // 获取mxCell的id
                 String style = cellElement.getAttribute("style");
                 String value = cellElement.getAttribute("value");
                 String vertex = cellElement.getAttribute("vertex");
@@ -65,6 +80,9 @@ public class UmlLifelineGenerator {
 
                     // 生成随机ID
                     String lifelineId = "_Lifeline_" + generateId();
+                    
+                    // 记录mxCell id到lifeline xmi:id的映射
+                    mxCellToLifelineIdMap.put(mxCellId, lifelineId);
 
                     // 生成Lifeline标签
                     result.append("<lifeline xmi:type=\"uml:Lifeline\" xmi:id=\"")

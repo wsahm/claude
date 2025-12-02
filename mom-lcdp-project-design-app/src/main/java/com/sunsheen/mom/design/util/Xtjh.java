@@ -84,6 +84,8 @@ public class Xtjh {
             //Map<String, String> lifelineInfo = getLifelineInfo(content);
             //基础对象定义
             Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content);
+            // 获取mxCell id到lifeline xmi:id的映射
+            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
             String xml = user.get("xml");
             xmlBuilder.append(xml);
             //用户的UML Profile：<SystemInteractObject:User xmi:id="_fJplMCyjEfCq7ahkgbv2Vg" name="计划员" base_Lifeline="_laRrMCyiEfCq7ahkgbv2Vg" associatedSystemUser="_1dG70CyFEfCol-aOgumWrw"/>
@@ -100,8 +102,8 @@ public class Xtjh {
             String htid = user.get("后台服务");
             stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid, mxCellToSystemInteractObjectIdMap));
             
-            // 生成消息相关的标签
-            String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap);
+            // 生成消息相关的标签，传入lifeline ID映射
+            String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap, mxCellToLifelineIdMap);
             xmlBuilder.append(messageTags);
             
             xmlBuilder.append("            </packagedElement>\n");
@@ -578,9 +580,8 @@ public class Xtjh {
     private static final String TYPE_ENTITY = "EntityObject";
     
     // 新增方法：生成消息相关标签（Message、MessageOccurrenceSpecification、SystemInteractionMessage）
-    private String generateMessageTags(String content, String interactionId, Map<String, String> mxCellToSystemInteractObjectIdMap) {
+    private String generateMessageTags(String content, String interactionId, Map<String, String> mxCellToSystemInteractObjectIdMap, Map<String, String> mxCellToLifelineIdMap) {
         StringBuilder result = new StringBuilder();
-        Map<String, String> lifelineIdMap = new HashMap<>(); // 存储生命线ID映射
         Map<String, String> messageIdMap = new HashMap<>(); // 存储消息ID映射
         Map<String, String> sendEventIdMap = new HashMap<>(); // 存储发送事件ID映射
         Map<String, String> receiveEventIdMap = new HashMap<>(); // 存储接收事件ID映射
@@ -593,7 +594,7 @@ public class Xtjh {
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document document = builder.parse(new InputSource(new StringReader(content)));
             
-            // 先收集所有生命线信息
+            // 先收集所有生命线信息（使用传入的mxCellToLifelineIdMap）
             NodeList lifelineNodes = document.getElementsByTagName("mxCell");
             Map<String, String> lifelineValueMap = new HashMap<>(); // 存储生命线ID到名称的映射
             Set<String> lifelineIds = new HashSet<>(); // 存储所有生命线ID
@@ -606,9 +607,6 @@ public class Xtjh {
                 String value = element.getAttribute("value");
                 
                 if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline")) {
-                    // 为每个生命线生成唯一ID
-                    String lifelineUmlId = "_Lifeline_" + generateId();
-                    lifelineIdMap.put(id, lifelineUmlId);
                     lifelineValueMap.put(id, value);
                     lifelineIds.add(id);
                     
@@ -664,27 +662,30 @@ public class Xtjh {
             }
             
             // 生成fragment标签（MessageOccurrenceSpecification）
+            // covered属性使用UmlLifelineGenerator生成的lifeline xmi:id
             for (MessageInfo messageInfo : messageInfos) {
-                // 发送事件
+                // 发送事件 - covered是源生命线的xmi:id
                 String sendEventId = sendEventIdMap.get(messageInfo.id);
+                String sourceCovered = mxCellToLifelineIdMap.getOrDefault(messageInfo.source, messageInfo.source);
                 result.append("              <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"")
                       .append(sendEventId)
                       .append("\" name=\"")
                       .append(messageInfo.value)
                       .append("SendEvent\" covered=\"")
-                      .append(lifelineIdMap.getOrDefault(messageInfo.source, messageInfo.source))
+                      .append(sourceCovered)
                       .append("\" message=\"")
                       .append(messageIdMap.getOrDefault(messageInfo.id, messageInfo.id))
                       .append("\"/>\n");
                 
-                // 接收事件
+                // 接收事件 - covered是目标生命线的xmi:id
                 String receiveEventId = receiveEventIdMap.get(messageInfo.id);
+                String targetCovered = mxCellToLifelineIdMap.getOrDefault(messageInfo.target, messageInfo.target);
                 result.append("              <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"")
                       .append(receiveEventId)
                       .append("\" name=\"")
                       .append(messageInfo.value)
                       .append("ReceiveEvent\" covered=\"")
-                      .append(lifelineIdMap.getOrDefault(messageInfo.target, messageInfo.target))
+                      .append(targetCovered)
                       .append("\" message=\"")
                       .append(messageIdMap.get(messageInfo.id))
                       .append("\"/>\n");
