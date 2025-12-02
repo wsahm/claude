@@ -32,7 +32,7 @@ public class UmlLifelineGenerator {
     public static Map<String, String> generateLifelineTags(String xmlContent) {
         Map<String, String> resultMap = new HashMap<>();
         StringBuilder result = new StringBuilder();
-        StringBuilder personnelIds = new StringBuilder();
+        String personnelId = ""; // 修改为单个String而非StringBuilder
         StringBuilder uiIds = new StringBuilder();
         StringBuilder middleServiceIds = new StringBuilder();
         StringBuilder backendServiceIds = new StringBuilder();
@@ -48,6 +48,9 @@ public class UmlLifelineGenerator {
 
             // 用于存储已处理的lifeline名称，避免重复
             List<String> processedLifelines = new ArrayList<>();
+
+            // 标记是否已经找到第一个人员lifeline
+            boolean firstPersonnelFound = false;
 
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
@@ -72,10 +75,11 @@ public class UmlLifelineGenerator {
 
                     // 根据名称特征分类存储不同类型的lifeline ID
                     if (isPersonnel(value)) {
-                        if (personnelIds.length() > 0) {
-                            personnelIds.append(",");
+                        // 只取第一个人员lifeline ID
+                        if (!firstPersonnelFound) {
+                            personnelId = lifelineId;
+                            firstPersonnelFound = true;
                         }
-                        personnelIds.append(lifelineId);
                     } else if (value.contains("页面")) {
                         if (uiIds.length() > 0) {
                             uiIds.append(",");
@@ -104,13 +108,14 @@ public class UmlLifelineGenerator {
 
         // 将结果放入返回Map中，只存储xmi:id
         resultMap.put("xml", result.toString());
-        resultMap.put("人员", personnelIds.toString());
+        resultMap.put("人员", personnelId); // 直接放入单个ID
         resultMap.put("ui", uiIds.toString());
         resultMap.put("中台服务", middleServiceIds.toString());
         resultMap.put("后台服务", backendServiceIds.toString());
 
         return resultMap;
     }
+
 
 
     /**

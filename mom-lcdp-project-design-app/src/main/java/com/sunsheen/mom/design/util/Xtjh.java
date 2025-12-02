@@ -273,7 +273,7 @@ public class Xtjh {
                     if (value.contains("中台服务")) {
 
                         // 生成SystemInteractObject:MiddleService标签
-                        result.append("                <SystemInteractObject:MiddleService xmi:id=\"")
+                        result.append("                <SystemInteractObject:MiddlePlatformService xmi:id=\"")
                                 .append("_" + generateId())
                                 .append("\" name=\"")
                                 .append(value)
