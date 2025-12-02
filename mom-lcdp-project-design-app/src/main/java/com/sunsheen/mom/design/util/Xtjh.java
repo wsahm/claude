@@ -19,7 +19,6 @@ import java.io.StringReader;
 import java.util.*;
 import java.util.stream.Collectors;
 
-// ... existing code ...
 @Component
 public class Xtjh {
 
@@ -96,6 +95,11 @@ public class Xtjh {
             //后台服务的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
             String htid = user.get("后台服务");
             stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid));
+            
+            // 生成消息相关的标签
+            String messageTags = generateMessageTags(content, interactionId);
+            xmlBuilder.append(messageTags);
+            
             xmlBuilder.append("            </packagedElement>\n");
 
         }
@@ -407,6 +411,251 @@ public class Xtjh {
 
         return useCaseIds;
     }
-
-
+    
+    // 新增方法：解析时序交互图并生成SystemInteractObject标签
+    public String generateSystemInteractFromSequenceDiagram(String sequenceDiagramContent) {
+        StringBuilder result = new StringBuilder();
+        
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(sequenceDiagramContent)));
+            
+            // 解析所有生命线
+            NodeList lifelineNodes = document.getElementsByTagName("mxCell");
+            Map<String, String> lifelineMap = new HashMap<>();
+            
+            for (int i = 0; i < lifelineNodes.getLength(); i++) {
+                Element element = (Element) lifelineNodes.item(i);
+                String style = element.getAttribute("style");
+                String value = element.getAttribute("value");
+                String id = element.getAttribute("id");
+                String vertex = element.getAttribute("vertex");
+                
+                // 检查是否为生命线节点
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") && 
+                    value != null && !value.isEmpty()) {
+                    String lifelineId = "_Lifeline_" + generateId();
+                    lifelineMap.put(id, lifelineId);
+                    
+                    // 根据生命线名称确定类型并生成相应的SystemInteractObject标签
+                    if (style.contains("participant=umlActor")) {
+                        // 用户类型
+                        result.append("    <SystemInteractObject:User xmi:id=\"")
+                              .append("_" + generateId())
+                              .append("\" name=\"")
+                              .append(value)
+                              .append("\" base_Lifeline=\"")
+                              .append(lifelineId)
+                              .append("\" associatedSystemUser=\"")
+                              // 这里应该关联具体的系统用户ID
+                              .append("\"/>\n");
+                    } else if (value.contains("页面")) {
+                        // UI页面类型
+                        result.append("    <SystemInteractObject:UIPage xmi:id=\"")
+                              .append("_" + generateId())
+                              .append("\" name=\"")
+                              .append(value)
+                              .append("\" base_Lifeline=\"")
+                              .append(lifelineId)
+                              .append("\"/>\n");
+                    } else if (value.contains("中台服务")) {
+                        // 中台服务类型
+                        result.append("    <SystemInteractObject:MiddlePlatformService xmi:id=\"")
+                              .append("_" + generateId())
+                              .append("\" name=\"")
+                              .append(value)
+                              .append("\" base_Lifeline=\"")
+                              .append(lifelineId)
+                              .append("\"/>\n");
+                    } else if (value.contains("后台服务")) {
+                        // 后台服务类型
+                        result.append("    <SystemInteractObject:BackendService xmi:id=\"")
+                              .append("_" + generateId())
+                              .append("\" name=\"")
+                              .append(value)
+                              .append("\" base_Lifeline=\"")
+                              .append(lifelineId)
+                              .append("\"/>\n");
+                    } else {
+                        // 默认为实体对象
+                        result.append("    <SystemInteractObject:EntityObject xmi:id=\"")
+                              .append("_" + generateId())
+                              .append("\" name=\"")
+                              .append(value)
+                              .append("\" base_Lifeline=\"")
+                              .append(lifelineId)
+                              .append("\"/>\n");
+                    }
+                }
+            }
+            
+            // 解析所有消息
+            NodeList edgeNodes = document.getElementsByTagName("mxCell");
+            for (int i = 0; i < edgeNodes.getLength(); i++) {
+                Element element = (Element) edgeNodes.item(i);
+                String edge = element.getAttribute("edge");
+                String source = element.getAttribute("source");
+                String target = element.getAttribute("target");
+                String value = element.getAttribute("value");
+                
+                // 检查是否为消息连接线
+                if ("1".equals(edge) && source != null && target != null && value != null && !value.isEmpty()) {
+                    String messageId = "_Message_" + generateId();
+                    // 生成消息标签（SystemInteractTransition:SystemInteractionMessage）
+                    result.append("    <SystemInteractTransition:SystemInteractionMessage xmi:id=\"")
+                          .append(messageId)
+                          .append("\" name=\"")
+                          .append(value)
+                          .append("\" source=\"")
+                          // 需要根据source ID查找对应的lifeline ID
+                          .append(lifelineMap.getOrDefault(source, source))
+                          .append("\" target=\"")
+                          // 需要根据target ID查找对应的lifeline ID
+                          .append(lifelineMap.getOrDefault(target, target))
+                          .append("\"/>\n");
+                }
+            }
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
+        return result.toString();
+    }
+    
+    // 新增方法：生成消息相关标签（Message、MessageOccurrenceSpecification、SystemInteractionMessage）
+    private String generateMessageTags(String content, String interactionId) {
+        StringBuilder result = new StringBuilder();
+        Map<String, String> lifelineIdMap = new HashMap<>(); // 存储生命线ID映射
+        Map<String, String> messageIdMap = new HashMap<>(); // 存储消息ID映射
+        List<MessageInfo> messageInfos = new ArrayList<>(); // 存储消息信息
+        
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            
+            // 先收集所有生命线信息
+            NodeList lifelineNodes = document.getElementsByTagName("mxCell");
+            for (int i = 0; i < lifelineNodes.getLength(); i++) {
+                Element element = (Element) lifelineNodes.item(i);
+                String id = element.getAttribute("id");
+                String style = element.getAttribute("style");
+                String vertex = element.getAttribute("vertex");
+                
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline")) {
+                    // 为每个生命线生成唯一ID
+                    String lifelineUmlId = "_Lifeline_" + generateId();
+                    lifelineIdMap.put(id, lifelineUmlId);
+                }
+            }
+            
+            // 收集所有消息信息
+            NodeList edgeNodes = document.getElementsByTagName("mxCell");
+            int messageSequence = 1;
+            for (int i = 0; i < edgeNodes.getLength(); i++) {
+                Element element = (Element) edgeNodes.item(i);
+                String edge = element.getAttribute("edge");
+                String source = element.getAttribute("source");
+                String target = element.getAttribute("target");
+                String value = element.getAttribute("value");
+                String id = element.getAttribute("id");
+                
+                if ("1".equals(edge) && value != null && !value.isEmpty()) {
+                    MessageInfo messageInfo = new MessageInfo();
+                    messageInfo.id = id;
+                    messageInfo.source = source;
+                    messageInfo.target = target;
+                    messageInfo.value = value;
+                    messageInfo.sequence = messageSequence++;
+                    messageInfos.add(messageInfo);
+                    
+                    // 生成消息的UML ID
+                    String messageUmlId = "_Message_" + generateId();
+                    messageIdMap.put(id, messageUmlId);
+                }
+            }
+            
+            // 生成fragment标签（MessageOccurrenceSpecification）
+            for (MessageInfo messageInfo : messageInfos) {
+                // 发送事件
+                String sendEventId = "_MessageSend_" + generateId();
+                result.append("              <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"")
+                      .append(sendEventId)
+                      .append("\" name=\"")
+                      .append(messageInfo.value)
+                      .append("SendEvent\" covered=\"")
+                      .append(lifelineIdMap.getOrDefault(messageInfo.source, messageInfo.source))
+                      .append("\" message=\"")
+                      .append(messageIdMap.getOrDefault(messageInfo.id, messageInfo.id))
+                      .append("\"/>\n");
+                
+                // 接收事件
+                String receiveEventId = "_MessageReceive_" + generateId();
+                result.append("              <fragment xmi:type=\"uml:MessageOccurrenceSpecification\" xmi:id=\"")
+                      .append(receiveEventId)
+                      .append("\" name=\"")
+                      .append(messageInfo.value)
+                      .append("ReceiveEvent\" covered=\"")
+                      .append(lifelineIdMap.getOrDefault(messageInfo.target, messageInfo.target))
+                      .append("\" message=\"")
+                      .append(messageIdMap.getOrDefault(messageInfo.id, messageInfo.id))
+                      .append("\"/>\n");
+            }
+            
+            // 生成message标签（uml:Message）
+            for (MessageInfo messageInfo : messageInfos) {
+                String sendEventId = "_MessageSend_" + messageIdMap.get(messageInfo.id);
+                String receiveEventId = "_MessageReceive_" + messageIdMap.get(messageInfo.id);
+                
+                result.append("              <message xmi:type=\"uml:Message\" xmi:id=\"")
+                      .append(messageIdMap.get(messageInfo.id))
+                      .append("\" name=\"")
+                      .append(messageInfo.value)
+                      .append("\" receiveEvent=\"")
+                      .append(receiveEventId)
+                      .append("\" sendEvent=\"")
+                      .append(sendEventId)
+                      .append("\"/>\n");
+                      
+                // 生成SystemInteractTransition:SystemInteractionMessage标签
+                stringBuilderP.append("    <SystemInteractTransition:SystemInteractionMessage xmi:id=\"_")
+                      .append(generateId())
+                      .append("\" name=\"")
+                      .append(messageInfo.value)
+                      .append("\" source=\"")
+                      .append(lifelineIdMap.getOrDefault(messageInfo.source, messageInfo.source))
+                      .append("\" target=\"")
+                      .append(lifelineIdMap.getOrDefault(messageInfo.target, messageInfo.target))
+                      .append("\" base_Message=\"")
+                      .append(messageIdMap.get(messageInfo.id))
+                      .append("\"");
+                
+                // 添加序列号（如果不是第一个消息）
+                if (messageInfo.sequence > 1) {
+                    stringBuilderP.append(" sequence=\"")
+                          .append(messageInfo.sequence)
+                          .append("\"");
+                }
+                
+                stringBuilderP.append("/>\n");
+            }
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
+        return result.toString();
+    }
+    
+    // 内部类用于存储消息信息
+    private static class MessageInfo {
+        String id;
+        String source;
+        String target;
+        String value;
+        int sequence;
+    }
+    
 }
