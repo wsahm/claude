@@ -383,12 +383,13 @@ public class Xtjh {
 
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
+                String type = cellElement.getAttribute("type");
                 String style = cellElement.getAttribute("style");
-                String parentId = cellElement.getAttribute("parent");
 
-                // 检查是否为用例元素（通常具有ellipse样式且parent为1）
-                if (style != null && style.contains("ellipse") &&
-                        style.contains("whiteSpace=wrap") && "1".equals(parentId)) {
+                // 检查是否为衍生系统用例元素（type为derivative_system_use_case）
+                if ("derivative_system_use_case".equals(type) &&
+                        style != null && style.contains("ellipse") &&
+                        style.contains("whiteSpace=wrap")) {
 
                     String useCaseId = cellElement.getAttribute("id");
                     if (useCaseId != null && !useCaseId.isEmpty()) {
@@ -402,5 +403,6 @@ public class Xtjh {
 
         return useCaseIds;
     }
+
 
 }
