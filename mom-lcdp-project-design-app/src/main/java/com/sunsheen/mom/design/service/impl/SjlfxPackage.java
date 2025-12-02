@@ -159,7 +159,7 @@ public class SjlfxPackage {
     }
     // 缓存数据流图信息
     List<DataFlowDiagramInfo> dataFlowDiagramInfos = new ArrayList<>();
-
+    private Map<String, String> controlFlowIdMap = new HashMap<>();
     private String generateDataFlowPackage(String sceneId) {
 
         if (dataFlowDiagramInfos.isEmpty()) {
@@ -327,21 +327,19 @@ public class SjlfxPackage {
      */
     private List<DataFlowEdge> parseDataFlowEdges(String diagramContent) {
         List<DataFlowEdge> edges = new ArrayList<>();
+        controlFlowIdMap.clear(); // 清空旧数据
 
         if (diagramContent == null || diagramContent.isEmpty()) {
             return edges;
         }
 
         try {
-            // 创建DocumentBuilderFactory和DocumentBuilder
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             DocumentBuilder builder = factory.newDocumentBuilder();
 
-            // 解析XML内容
             Document document = builder.parse(new InputSource(new StringReader(diagramContent)));
             document.getDocumentElement().normalize();
 
-            // 使用XPath查找所有edge="1"的mxCell元素
             XPath xpath = XPathFactory.newInstance().newXPath();
             NodeList edgeNodeList = (NodeList) xpath.evaluate(
                     "//mxCell[@edge='1']",
@@ -349,25 +347,23 @@ public class SjlfxPackage {
                     XPathConstants.NODESET
             );
 
-            // 遍历找到的连线节点
             for (int i = 0; i < edgeNodeList.getLength(); i++) {
                 Element element = (Element) edgeNodeList.item(i);
 
-                // 创建连线对象
                 DataFlowEdge edge = new DataFlowEdge();
 
-                // 获取基本属性
                 edge.setId(element.getAttribute("id"));
                 edge.setSource(element.getAttribute("source"));
                 edge.setTarget(element.getAttribute("target"));
-
-                // 获取样式信息
                 edge.setStyle(element.getAttribute("style"));
 
-                // 解析连接点信息（如果存在）
                 parseEdgeGeometry(element, edge);
 
                 edges.add(edge);
+
+                // 构造 edgeId 并建立映射
+                String edgeId = edge.getId().length() > 1 ? edge.getId().substring(1) : edge.getId();
+                controlFlowIdMap.put(edge.getId(), edgeId); // 原始ID -> edgeId 映射
             }
 
         } catch (ParserConfigurationException | SAXException | IOException | javax.xml.xpath.XPathExpressionException e) {
@@ -953,32 +949,24 @@ public class SjlfxPackage {
 
             xmlBuilder.append("  <!-- 控制流 Profile -->\n");
             for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
-                // 确保流的源和目标UML ID已经设置
                 String sourceUmlId = flow.getSourceUmlId() != null ? flow.getSourceUmlId() : "";
                 String targetUmlId = flow.getTargetUmlId() != null ? flow.getTargetUmlId() : "";
 
-                // 根据源和目标UML ID获取对应的proId
                 String srcProId = getNodeProIdByUmlId(diagramInfo, sourceUmlId);
                 String dstProId = getNodeProIdByUmlId(diagramInfo, targetUmlId);
 
-                // 确保srcProId和dstProId不为空
                 srcProId = srcProId != null ? srcProId : "";
                 dstProId = dstProId != null ? dstProId : "";
 
                 xmlBuilder.append("  <DataflowOneFlow:LevelOneControlFlow xmi:id=\"").append(flow.getProId()).append("\" ");
-
-                // 设置src属性为源节点的proId
                 xmlBuilder.append("src=\"").append(escapeXml(srcProId)).append("\" ");
-
-                // 设置dst属性为目标节点的proId
                 xmlBuilder.append("dst=\"").append(escapeXml(dstProId)).append("\" ");
 
-                // 安全截取UmlId作为base_ControlFlow
-                String umlId = flow.getUmlId();
-                String baseControlFlowId = umlId;
-                if (umlId != null && umlId.length() > 11) {
-                    baseControlFlowId = umlId.substring(11);
-                }
+                // 使用映射获取正确的 edgeId 作为 base_ControlFlow 的值
+                String baseControlFlowId = controlFlowIdMap.getOrDefault(flow.getId(), flow.getUmlId());
+//                if (baseControlFlowId.length() > 11) {
+//                    baseControlFlowId = baseControlFlowId.substring(11);
+//                }
                 xmlBuilder.append("base_ControlFlow=\"").append(baseControlFlowId).append("\"/>\n");
             }
 
