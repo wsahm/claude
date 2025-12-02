@@ -57,10 +57,7 @@ public class Xtjh {
         }
 
         for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-            // 添加null检查，防止空指针异常
-            if (systemUseCaseConfirm == null) {
-                continue; // 如果当前元素为null，则跳过当前循环
-            }
+
             String systemUseCaseId = systemUseCaseConfirm.getId();
             String name = systemUseCaseConfirm.getName();
             SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
