@@ -37,8 +37,12 @@ public class Xtjh {
     @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     public StringBuilder stringBuilderP = new StringBuilder();
+    
+    // 存储原始mxCell id到SystemInteractObject xmi:id的映射
+    private Map<String, String> mxCellToSystemInteractObjectIdMap = new HashMap<>();
     public String xtjh(String sceneId){
         stringBuilderP.setLength(0);
+        mxCellToSystemInteractObjectIdMap.clear(); // 清空映射
 
         StringBuilder xmlBuilder = new StringBuilder();
         //用场景id查询出系统用例图
@@ -84,20 +88,20 @@ public class Xtjh {
             xmlBuilder.append(xml);
             //用户的UML Profile：<SystemInteractObject:User xmi:id="_fJplMCyjEfCq7ahkgbv2Vg" name="计划员" base_Lifeline="_laRrMCyiEfCq7ahkgbv2Vg" associatedSystemUser="_1dG70CyFEfCol-aOgumWrw"/>
             String userId = user.get("人员");
-            String s = generateSystemInteractObjectUserTags(content, userId);
+            String s = generateSystemInteractObjectUserTags(content, userId, mxCellToSystemInteractObjectIdMap);
             stringBuilderP.append(s);
             //UI页面的UML Profile：<SystemInteractObject:UIPage xmi:id="_hZe50CyjEfCq7ahkgbv2Vg" name="物料需求计划页面" base_Lifeline="_ygTGQCyiEfCq7ahkgbv2Vg" associatedPage="" associatedComponent=""/>
             String ui = user.get("ui");
-            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui));
+            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui, mxCellToSystemInteractObjectIdMap));
             //中台服务的UML Profile：<SystemInteractObject:MiddlePlatformService xmi:id="_m3WQsCyjEfCq7ahkgbv2Vg" name="中台服务" base_Lifeline="_2CnWcCyiEfCq7ahkgbv2Vg" displayName="中台服务"/>
             String ztid = user.get("中台服务");
-            stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid));
+            stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid, mxCellToSystemInteractObjectIdMap));
             //后台服务的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
             String htid = user.get("后台服务");
-            stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid));
+            stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid, mxCellToSystemInteractObjectIdMap));
             
             // 生成消息相关的标签
-            String messageTags = generateMessageTags(content, interactionId);
+            String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap);
             xmlBuilder.append(messageTags);
             
             xmlBuilder.append("            </packagedElement>\n");
@@ -146,7 +150,7 @@ public class Xtjh {
     }
 
     // 生成SystemInteractObject:User标签的方法
-    private String generateSystemInteractObjectUserTags(String content, String interactionId) {
+    private String generateSystemInteractObjectUserTags(String content, String interactionId, Map<String, String> mxCellIdMap) {
         StringBuilder result = new StringBuilder();
         Map<String, String> systemUserCache = XmlServiceImpl.systemUserCache;
         try {
@@ -164,6 +168,7 @@ public class Xtjh {
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id"); // 获取原始mxCell id
                 String style = cellElement.getAttribute("style");
                 String value = cellElement.getAttribute("value");
                 String vertex = cellElement.getAttribute("vertex");
@@ -176,9 +181,15 @@ public class Xtjh {
                     String s = systemUserCache.get(value);
                     // 进一步过滤，排除明显不是人员的项
                     if (!isNonPersonEntity(value)) {
+                        // 生成唯一的SystemInteractObject xmi:id
+                        String systemInteractObjectId = "_" + generateId();
+                        
+                        // 记录mxCell id到SystemInteractObject xmi:id的映射
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
                         // 生成SystemInteractObject:User标签
                         result.append("                <SystemInteractObject:User xmi:id=\"")
-                                .append("_" + generateId())
+                                .append(systemInteractObjectId)
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
@@ -201,7 +212,7 @@ public class Xtjh {
     }
 
     // 生成SystemInteractObject:UIPage标签的方法
-    private String generateSystemInteractObjectUIPageTags(String content, String lifelineInfo) {
+    private String generateSystemInteractObjectUIPageTags(String content, String lifelineInfo, Map<String, String> mxCellIdMap) {
         StringBuilder result = new StringBuilder();
 
         try {
@@ -219,6 +230,7 @@ public class Xtjh {
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id"); // 获取原始mxCell id
                 String style = cellElement.getAttribute("style");
                 String value = cellElement.getAttribute("value");
                 String vertex = cellElement.getAttribute("vertex");
@@ -229,11 +241,15 @@ public class Xtjh {
 
                     // 只处理包含"页面"关键字的lifeline
                     if (value.contains("页面")) {
-
+                        // 生成唯一的SystemInteractObject xmi:id
+                        String systemInteractObjectId = "_" + generateId();
+                        
+                        // 记录mxCell id到SystemInteractObject xmi:id的映射
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
 
                         // 生成SystemInteractObject:UIPage标签
                         result.append("                <SystemInteractObject:UIPage xmi:id=\"")
-                                .append("_" + generateId())
+                                .append(systemInteractObjectId)
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
@@ -254,7 +270,7 @@ public class Xtjh {
     }
 
     // 生成SystemInteractObject:MiddleService标签的方法
-    private String generateSystemInteractObjectMiddleServiceTags(String content, String lifelineInfo) {
+    private String generateSystemInteractObjectMiddleServiceTags(String content, String lifelineInfo, Map<String, String> mxCellIdMap) {
         StringBuilder result = new StringBuilder();
 
         try {
@@ -272,6 +288,7 @@ public class Xtjh {
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id"); // 获取原始mxCell id
                 String style = cellElement.getAttribute("style");
                 String value = cellElement.getAttribute("value");
                 String vertex = cellElement.getAttribute("vertex");
@@ -282,10 +299,15 @@ public class Xtjh {
 
                     // 只处理包含"中台服务"关键字的lifeline
                     if (value.contains("中台服务")) {
+                        // 生成唯一的SystemInteractObject xmi:id
+                        String systemInteractObjectId = "_" + generateId();
+                        
+                        // 记录mxCell id到SystemInteractObject xmi:id的映射
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
 
                         // 生成SystemInteractObject:MiddleService标签
                         result.append("                <SystemInteractObject:MiddlePlatformService xmi:id=\"")
-                                .append("_" + generateId())
+                                .append(systemInteractObjectId)
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
@@ -306,7 +328,7 @@ public class Xtjh {
     }
 
     // 生成SystemInteractObject:EntityObject标签的方法（后台服务）
-    private String generateSystemInteractObjectEntityObjectTags(String content, String lifelineInfo) {
+    private String generateSystemInteractObjectEntityObjectTags(String content, String lifelineInfo, Map<String, String> mxCellIdMap) {
         StringBuilder result = new StringBuilder();
 
         try {
@@ -324,6 +346,7 @@ public class Xtjh {
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id"); // 获取原始mxCell id
                 String style = cellElement.getAttribute("style");
                 String value = cellElement.getAttribute("value");
                 String vertex = cellElement.getAttribute("vertex");
@@ -334,11 +357,15 @@ public class Xtjh {
 
                     // 只处理包含"后台服务"关键字的lifeline
                     if (value.contains("后台服务")) {
-
+                        // 生成唯一的SystemInteractObject xmi:id
+                        String systemInteractObjectId = "_" + generateId();
+                        
+                        // 记录mxCell id到SystemInteractObject xmi:id的映射
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
 
                         // 生成SystemInteractObject:EntityObject标签
                         result.append("                <SystemInteractObject:BackendService xmi:id=\"")
-                                .append("_" + generateId())
+                                .append(systemInteractObjectId)
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
@@ -375,6 +402,25 @@ public class Xtjh {
     // 生成ID的辅助方法
     private String generateId() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+    }
+    
+    // 辅助方法：将元素ID解析到对应的生命线ID
+    // 如果元素本身是生命线，返回其本身；否则通过父元素映射查找
+    private String resolveToLifeline(String elementId, Map<String, String> childToParentMap, Set<String> lifelineIds) {
+        if (elementId == null || elementId.isEmpty()) {
+            return elementId;
+        }
+        // 如果元素本身就是生命线，直接返回
+        if (lifelineIds.contains(elementId)) {
+            return elementId;
+        }
+        // 否则查找父生命线
+        String parentLifeline = childToParentMap.get(elementId);
+        if (parentLifeline != null) {
+            return parentLifeline;
+        }
+        // 找不到则返回原始ID
+        return elementId;
     }
 
     // 新增方法：从XML中提取用例ID
@@ -525,13 +571,14 @@ public class Xtjh {
     }
     
     // 新增方法：生成消息相关标签（Message、MessageOccurrenceSpecification、SystemInteractionMessage）
-    private String generateMessageTags(String content, String interactionId) {
+    private String generateMessageTags(String content, String interactionId, Map<String, String> mxCellToSystemInteractObjectIdMap) {
         StringBuilder result = new StringBuilder();
         Map<String, String> lifelineIdMap = new HashMap<>(); // 存储生命线ID映射
         Map<String, String> messageIdMap = new HashMap<>(); // 存储消息ID映射
         Map<String, String> sendEventIdMap = new HashMap<>(); // 存储发送事件ID映射
         Map<String, String> receiveEventIdMap = new HashMap<>(); // 存储接收事件ID映射
         List<MessageInfo> messageInfos = new ArrayList<>(); // 存储消息信息
+        Map<String, String> childToParentLifelineMap = new HashMap<>(); // 存储子元素到父生命线的映射
         
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -541,6 +588,7 @@ public class Xtjh {
             // 先收集所有生命线信息
             NodeList lifelineNodes = document.getElementsByTagName("mxCell");
             Map<String, String> lifelineValueMap = new HashMap<>(); // 存储生命线ID到名称的映射
+            Set<String> lifelineIds = new HashSet<>(); // 存储所有生命线ID
             
             for (int i = 0; i < lifelineNodes.getLength(); i++) {
                 Element element = (Element) lifelineNodes.item(i);
@@ -554,6 +602,19 @@ public class Xtjh {
                     String lifelineUmlId = "_Lifeline_" + generateId();
                     lifelineIdMap.put(id, lifelineUmlId);
                     lifelineValueMap.put(id, value);
+                    lifelineIds.add(id);
+                }
+            }
+            
+            // 收集所有子元素到父生命线的映射（如激活框等）
+            for (int i = 0; i < lifelineNodes.getLength(); i++) {
+                Element element = (Element) lifelineNodes.item(i);
+                String id = element.getAttribute("id");
+                String parent = element.getAttribute("parent");
+                
+                // 如果父元素是生命线，则记录映射
+                if (parent != null && lifelineIds.contains(parent)) {
+                    childToParentLifelineMap.put(id, parent);
                 }
             }
             
@@ -571,8 +632,9 @@ public class Xtjh {
                 if ("1".equals(edge) && value != null && !value.isEmpty()) {
                     MessageInfo messageInfo = new MessageInfo();
                     messageInfo.id = id;
-                    messageInfo.source = source;
-                    messageInfo.target = target;
+                    // 如果source/target是子元素，追溯到父生命线
+                    messageInfo.source = resolveToLifeline(source, childToParentLifelineMap, lifelineIds);
+                    messageInfo.target = resolveToLifeline(target, childToParentLifelineMap, lifelineIds);
                     messageInfo.value = value;
                     messageInfo.sequence = messageSequence++;
                     messageInfos.add(messageInfo);
@@ -612,7 +674,7 @@ public class Xtjh {
                       .append("ReceiveEvent\" covered=\"")
                       .append(lifelineIdMap.getOrDefault(messageInfo.target, messageInfo.target))
                       .append("\" message=\"")
-                      .append(messageIdMap.getOrDefault(messageInfo.id, messageInfo.id))
+                      .append(messageIdMap.get(messageInfo.id))
                       .append("\"/>\n");
             }
             
@@ -633,13 +695,36 @@ public class Xtjh {
             }
             
             // 生成SystemInteractTransition:SystemInteractionMessage标签
+            // source和target使用SystemInteractObject的xmi:id，不能为空
             for (MessageInfo messageInfo : messageInfos) {
+                // 获取source和target对应的SystemInteractObject xmi:id
+                String sourceSystemInteractId = mxCellToSystemInteractObjectIdMap.get(messageInfo.source);
+                String targetSystemInteractId = mxCellToSystemInteractObjectIdMap.get(messageInfo.target);
+                
+                // 如果直接查找不到，尝试通过父元素查找
+                if (sourceSystemInteractId == null || sourceSystemInteractId.isEmpty()) {
+                    String parentLifeline = childToParentLifelineMap.get(messageInfo.source);
+                    if (parentLifeline != null) {
+                        sourceSystemInteractId = mxCellToSystemInteractObjectIdMap.get(parentLifeline);
+                    }
+                }
+                if (targetSystemInteractId == null || targetSystemInteractId.isEmpty()) {
+                    String parentLifeline = childToParentLifelineMap.get(messageInfo.target);
+                    if (parentLifeline != null) {
+                        targetSystemInteractId = mxCellToSystemInteractObjectIdMap.get(parentLifeline);
+                    }
+                }
+                
+                // 确保 source 和 target 不为空
+                if (sourceSystemInteractId == null) sourceSystemInteractId = "";
+                if (targetSystemInteractId == null) targetSystemInteractId = "";
+                
                 stringBuilderP.append("    <SystemInteractTransition:SystemInteractionMessage xmi:id=\"_")
                       .append(generateId())
                       .append("\" source=\"")
-                      .append(lifelineIdMap.getOrDefault(messageInfo.source, messageInfo.source))
+                      .append(sourceSystemInteractId)
                       .append("\" target=\"")
-                      .append(lifelineIdMap.getOrDefault(messageInfo.target, messageInfo.target))
+                      .append(targetSystemInteractId)
                       .append("\" base_Message=\"")
                       .append(messageIdMap.get(messageInfo.id))
                       .append("\"");
