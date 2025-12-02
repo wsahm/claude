@@ -570,6 +570,13 @@ public class Xtjh {
         return result.toString();
     }
     
+    // 定义生命线类型常量
+    private static final String TYPE_USER = "User";
+    private static final String TYPE_UI_PAGE = "UIPage";
+    private static final String TYPE_MIDDLE_PLATFORM = "MiddlePlatformService";
+    private static final String TYPE_BACKEND = "BackendService";
+    private static final String TYPE_ENTITY = "EntityObject";
+    
     // 新增方法：生成消息相关标签（Message、MessageOccurrenceSpecification、SystemInteractionMessage）
     private String generateMessageTags(String content, String interactionId, Map<String, String> mxCellToSystemInteractObjectIdMap) {
         StringBuilder result = new StringBuilder();
@@ -579,6 +586,7 @@ public class Xtjh {
         Map<String, String> receiveEventIdMap = new HashMap<>(); // 存储接收事件ID映射
         List<MessageInfo> messageInfos = new ArrayList<>(); // 存储消息信息
         Map<String, String> childToParentLifelineMap = new HashMap<>(); // 存储子元素到父生命线的映射
+        Map<String, String> lifelineTypeMap = new HashMap<>(); // 存储生命线ID到类型的映射
         
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -603,6 +611,10 @@ public class Xtjh {
                     lifelineIdMap.put(id, lifelineUmlId);
                     lifelineValueMap.put(id, value);
                     lifelineIds.add(id);
+                    
+                    // 确定生命线类型
+                    String lifelineType = determineLifelineType(style, value);
+                    lifelineTypeMap.put(id, lifelineType);
                 }
             }
             
@@ -694,9 +706,18 @@ public class Xtjh {
                       .append("\"/>\n");
             }
             
+            // 为每个消息生成SystemInteractionMessage的xmi:id
+            Map<String, String> messageToSystemInteractionIdMap = new HashMap<>();
+            for (MessageInfo messageInfo : messageInfos) {
+                String systemInteractionMsgId = "_" + generateId();
+                messageToSystemInteractionIdMap.put(messageInfo.id, systemInteractionMsgId);
+            }
+            
             // 生成SystemInteractTransition:SystemInteractionMessage标签
             // source和target使用SystemInteractObject的xmi:id，不能为空
-            for (MessageInfo messageInfo : messageInfos) {
+            for (int idx = 0; idx < messageInfos.size(); idx++) {
+                MessageInfo messageInfo = messageInfos.get(idx);
+                
                 // 获取source和target对应的SystemInteractObject xmi:id
                 String sourceSystemInteractId = mxCellToSystemInteractObjectIdMap.get(messageInfo.source);
                 String targetSystemInteractId = mxCellToSystemInteractObjectIdMap.get(messageInfo.target);
@@ -719,24 +740,44 @@ public class Xtjh {
                 if (sourceSystemInteractId == null) sourceSystemInteractId = "";
                 if (targetSystemInteractId == null) targetSystemInteractId = "";
                 
-                stringBuilderP.append("    <SystemInteractTransition:SystemInteractionMessage xmi:id=\"_")
-                      .append(generateId())
+                // 获取source和target的生命线类型
+                String sourceType = lifelineTypeMap.get(messageInfo.source);
+                String targetType = lifelineTypeMap.get(messageInfo.target);
+                
+                // 确定消息类型
+                String messageType = determineMessageType(sourceType, targetType);
+                
+                // 计算前序消息（前一个消息的xmi:id）
+                String preMessage = "";
+                if (idx > 0) {
+                    MessageInfo prevMsg = messageInfos.get(idx - 1);
+                    preMessage = messageToSystemInteractionIdMap.get(prevMsg.id);
+                }
+                
+                // 计算后序消息（后一个消息的xmi:id）
+                String postMessage = "";
+                if (idx < messageInfos.size() - 1) {
+                    MessageInfo nextMsg = messageInfos.get(idx + 1);
+                    postMessage = messageToSystemInteractionIdMap.get(nextMsg.id);
+                }
+                
+                stringBuilderP.append("    <SystemInteractTransition:SystemInteractionMessage xmi:id=\"")
+                      .append(messageToSystemInteractionIdMap.get(messageInfo.id))
                       .append("\" source=\"")
                       .append(sourceSystemInteractId)
                       .append("\" target=\"")
                       .append(targetSystemInteractId)
                       .append("\" base_Message=\"")
                       .append(messageIdMap.get(messageInfo.id))
-                      .append("\"");
-                
-                // 添加序列号（如果不是第一个消息）
-                if (messageInfo.sequence > 1) {
-                    stringBuilderP.append(" sequence=\"")
-                          .append(messageInfo.sequence)
-                          .append("\"");
-                }
-                
-                stringBuilderP.append("/>\n");
+                      .append("\" sequence=\"")
+                      .append(messageInfo.sequence)
+                      .append("\" messageType=\"")
+                      .append(messageType)
+                      .append("\" preMessage=\"")
+                      .append(preMessage)
+                      .append("\" postMessage=\"")
+                      .append(postMessage)
+                      .append("\"/>").append("\n");
             }
             
         } catch (Exception e) {
@@ -753,6 +794,76 @@ public class Xtjh {
         String target;
         String value;
         int sequence;
+    }
+    
+    // 辅助方法：根据style和value确定生命线类型
+    private String determineLifelineType(String style, String value) {
+        if (style != null && style.contains("participant=umlActor")) {
+            return TYPE_USER;
+        }
+        if (value != null) {
+            if (value.contains("页面")) {
+                return TYPE_UI_PAGE;
+            } else if (value.contains("中台服务")) {
+                return TYPE_MIDDLE_PLATFORM;
+            } else if (value.contains("后台服务")) {
+                return TYPE_BACKEND;
+            } else if (value.contains("实体") || value.contains("数据")) {
+                return TYPE_ENTITY;
+            }
+        }
+        // 默认返回实体类型
+        return TYPE_ENTITY;
+    }
+    
+    // 辅助方法：根据source和target的类型确定消息类型
+    private String determineMessageType(String sourceType, String targetType) {
+        if (sourceType == null) sourceType = "";
+        if (targetType == null) targetType = "";
+        
+        // userInteract：用户和UI页面间的消息
+        if ((TYPE_USER.equals(sourceType) && TYPE_UI_PAGE.equals(targetType)) ||
+            (TYPE_UI_PAGE.equals(sourceType) && TYPE_USER.equals(targetType))) {
+            return "userInteract";
+        }
+        
+        // pageJump：UI页面之间的消息
+        if (TYPE_UI_PAGE.equals(sourceType) && TYPE_UI_PAGE.equals(targetType)) {
+            return "pageJump";
+        }
+        
+        // page2middleRequest：UI页面指向中台的消息
+        if (TYPE_UI_PAGE.equals(sourceType) && TYPE_MIDDLE_PLATFORM.equals(targetType)) {
+            return "page2middleRequest";
+        }
+        
+        // middle2pageReply：中台指向UI页面的消息
+        if (TYPE_MIDDLE_PLATFORM.equals(sourceType) && TYPE_UI_PAGE.equals(targetType)) {
+            return "middle2pageReply";
+        }
+        
+        // middle2backendRequest：中台指向后台的消息
+        if (TYPE_MIDDLE_PLATFORM.equals(sourceType) && TYPE_BACKEND.equals(targetType)) {
+            return "middle2backendRequest";
+        }
+        
+        // backend2middleReply：后台指向中台的消息
+        if (TYPE_BACKEND.equals(sourceType) && TYPE_MIDDLE_PLATFORM.equals(targetType)) {
+            return "backend2middleReply";
+        }
+        
+        // backend2entityRequest：后台指向实体的消息
+        if (TYPE_BACKEND.equals(sourceType) && TYPE_ENTITY.equals(targetType)) {
+            return "backend2entityRequest";
+        }
+        
+        // entity2backendReply：实体指向后台的消息
+        if (TYPE_ENTITY.equals(sourceType) && TYPE_BACKEND.equals(targetType)) {
+            return "entity2backendReply";
+        }
+        
+        // 默认返回空字符串
+        return "";
     }
     
 }
