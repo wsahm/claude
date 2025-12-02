@@ -78,21 +78,21 @@ public class Xtjh {
                     .append("\">\n");
             //Map<String, String> lifelineInfo = getLifelineInfo(content);
             //基础对象定义
-            Map<String, Object> user = UmlLifelineGenerator.generateLifelineTags(content);
-            Object xml = user.get("xml");
-            xmlBuilder.append(xml.toString());
+            Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content);
+            String xml = user.get("xml");
+            xmlBuilder.append(xml);
             //用户的UML Profile：<SystemInteractObject:User xmi:id="_fJplMCyjEfCq7ahkgbv2Vg" name="计划员" base_Lifeline="_laRrMCyiEfCq7ahkgbv2Vg" associatedSystemUser="_1dG70CyFEfCol-aOgumWrw"/>
-            Object userId = user.get("人员");
-            String s = generateSystemInteractObjectUserTags(content, userId.toString());
+            String userId = user.get("人员");
+            String s = generateSystemInteractObjectUserTags(content, userId);
             stringBuilderP.append(s);
             //UI页面的UML Profile：<SystemInteractObject:UIPage xmi:id="_hZe50CyjEfCq7ahkgbv2Vg" name="物料需求计划页面" base_Lifeline="_ygTGQCyiEfCq7ahkgbv2Vg" associatedPage="" associatedComponent=""/>
-            Object ui = user.get("ui");
-            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui.toString()));
+            String ui = user.get("ui");
+            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui));
             //中台服务的UML Profile：<SystemInteractObject:MiddlePlatformService xmi:id="_m3WQsCyjEfCq7ahkgbv2Vg" name="中台服务" base_Lifeline="_2CnWcCyiEfCq7ahkgbv2Vg" displayName="中台服务"/>
-            String ztid = user.get("中台服务").toString();
+            String ztid = user.get("中台服务");
             stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid));
             //后台服务的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
-            String htid = user.get("后台服务").toString();
+            String htid = user.get("后台服务");
             stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid));
             xmlBuilder.append("            </packagedElement>\n");
 

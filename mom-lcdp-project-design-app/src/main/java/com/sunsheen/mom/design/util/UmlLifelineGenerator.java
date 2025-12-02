@@ -29,13 +29,13 @@ public class UmlLifelineGenerator {
      * @param xmlContent 用例.xml格式的XML内容
      * @return UML Lifeline标签字符串
      */
-    public static Map<String, Object> generateLifelineTags(String xmlContent) {
-        Map<String, Object> resultMap = new HashMap<>();
+    public static Map<String, String> generateLifelineTags(String xmlContent) {
+        Map<String, String> resultMap = new HashMap<>();
         StringBuilder result = new StringBuilder();
-        Map<String, String> personnelMap = new HashMap<>();
-        Map<String, String> uiMap = new HashMap<>();
-        Map<String, String> middleServiceMap = new HashMap<>();
-        Map<String, String> backendServiceMap = new HashMap<>();
+        StringBuilder personnelIds = new StringBuilder();
+        StringBuilder uiIds = new StringBuilder();
+        StringBuilder middleServiceIds = new StringBuilder();
+        StringBuilder backendServiceIds = new StringBuilder();
 
         try {
             // 解析XML内容
@@ -72,13 +72,25 @@ public class UmlLifelineGenerator {
 
                     // 根据名称特征分类存储不同类型的lifeline ID
                     if (isPersonnel(value)) {
-                        personnelMap.put(value, lifelineId);
+                        if (personnelIds.length() > 0) {
+                            personnelIds.append(",");
+                        }
+                        personnelIds.append(lifelineId);
                     } else if (value.contains("页面")) {
-                        uiMap.put(value, lifelineId);
+                        if (uiIds.length() > 0) {
+                            uiIds.append(",");
+                        }
+                        uiIds.append(lifelineId);
                     } else if (value.contains("中台服务")) {
-                        middleServiceMap.put(value, lifelineId);
+                        if (middleServiceIds.length() > 0) {
+                            middleServiceIds.append(",");
+                        }
+                        middleServiceIds.append(lifelineId);
                     } else if (value.contains("后台服务")) {
-                        backendServiceMap.put(value, lifelineId);
+                        if (backendServiceIds.length() > 0) {
+                            backendServiceIds.append(",");
+                        }
+                        backendServiceIds.append(lifelineId);
                     }
 
                     // 记录已处理的lifeline名称
@@ -90,15 +102,16 @@ public class UmlLifelineGenerator {
             e.printStackTrace();
         }
 
-        // 将结果放入返回Map中
+        // 将结果放入返回Map中，只存储xmi:id
         resultMap.put("xml", result.toString());
-        resultMap.put("人员", personnelMap);
-        resultMap.put("ui", uiMap);
-        resultMap.put("中台服务", middleServiceMap);
-        resultMap.put("后台服务", backendServiceMap);
+        resultMap.put("人员", personnelIds.toString());
+        resultMap.put("ui", uiIds.toString());
+        resultMap.put("中台服务", middleServiceIds.toString());
+        resultMap.put("后台服务", backendServiceIds.toString());
 
         return resultMap;
     }
+
 
     /**
      * 判断是否为人员类型
