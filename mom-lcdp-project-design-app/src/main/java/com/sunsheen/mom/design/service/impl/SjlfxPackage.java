@@ -953,32 +953,33 @@ public class SjlfxPackage {
 
             xmlBuilder.append("  <!-- 控制流 Profile -->\n");
             for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
-                String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
-                String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
+                // 确保流的源和目标UML ID已经设置
+                String sourceUmlId = flow.getSourceUmlId() != null ? flow.getSourceUmlId() : "";
+                String targetUmlId = flow.getTargetUmlId() != null ? flow.getTargetUmlId() : "";
+
+                // 根据源和目标UML ID获取对应的proId
+                String srcProId = getNodeProIdByUmlId(diagramInfo, sourceUmlId);
+                String dstProId = getNodeProIdByUmlId(diagramInfo, targetUmlId);
+
+                // 确保srcProId和dstProId不为空
+                srcProId = srcProId != null ? srcProId : "";
+                dstProId = dstProId != null ? dstProId : "";
 
                 xmlBuilder.append("  <DataflowOneFlow:LevelOneControlFlow xmi:id=\"").append(flow.getProId()).append("\" ");
 
-                // 安全处理srcProId
-                if (srcProId.length() > 0) {
-                    xmlBuilder.append("src=\"").append(escapeXml(srcProId)).append("\" ");
-                } else {
-                    xmlBuilder.append("src=\"\" ");
-                }
+                // 设置src属性为源节点的proId
+                xmlBuilder.append("src=\"").append(escapeXml(srcProId)).append("\" ");
 
-                // 安全处理dstProId
-                if (dstProId.length() > 0) {
-                    xmlBuilder.append("dst=\"").append(escapeXml(dstProId)).append("\" ");
-                } else {
-                    xmlBuilder.append("dst=\"\" ");
-                }
+                // 设置dst属性为目标节点的proId
+                xmlBuilder.append("dst=\"").append(escapeXml(dstProId)).append("\" ");
 
-                // 安全截取UmlId
+                // 安全截取UmlId作为base_ControlFlow
                 String umlId = flow.getUmlId();
-                if (umlId.length() >= 11) {
-                    xmlBuilder.append("base_ControlFlow=\"").append(umlId.substring(11)).append("\"/>\n");
-                } else {
-                    xmlBuilder.append("base_ControlFlow=\"").append(umlId).append("\"/>\n");
+                String baseControlFlowId = umlId;
+                if (umlId != null && umlId.length() > 11) {
+                    baseControlFlowId = umlId.substring(11);
                 }
+                xmlBuilder.append("base_ControlFlow=\"").append(baseControlFlowId).append("\"/>\n");
             }
 
 
@@ -1204,8 +1205,14 @@ public class SjlfxPackage {
 
                         // 5. 根据流类型添加到相应列表
                         if ("controlFlow".equals(flowType)) {
+                            // 设置流的源和目标UML ID
+                            xmlFlow.setSourceUmlId(nodeIdToUmlIdMap.get(source));
+                            xmlFlow.setTargetUmlId(nodeIdToUmlIdMap.get(target));
                             diagramInfo.getControlFlows().add(xmlFlow);
                         } else {
+                            // 设置流的源和目标UML ID
+                            xmlFlow.setSourceUmlId(nodeIdToUmlIdMap.get(source));
+                            xmlFlow.setTargetUmlId(nodeIdToUmlIdMap.get(target));
                             diagramInfo.getObjectFlows().add(xmlFlow);
                         }
                     }
