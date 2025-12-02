@@ -39,10 +39,14 @@ public class Xtjh {
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
     public StringBuilder stringBuilderP = new StringBuilder();
     public String xtjh(String sceneId){
+        stringBuilderP.setLength(0);
+
         StringBuilder xmlBuilder = new StringBuilder();
         //用场景id查询出系统用例图
         List<String> useCaseIds = new ArrayList<>();
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
+
+
         for (UseCaseDiagram useCaseDiagram : bySceneId) {
             String diagramContent = useCaseDiagram.getDiagramContent();
             // 提取用例ID
@@ -51,6 +55,7 @@ public class Xtjh {
         }
 
         ArrayList<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
+
         for (String useCaseId : useCaseIds) {
             SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(useCaseId);
             systemUseCaseConfirms.add(byItemId);
@@ -94,6 +99,8 @@ public class Xtjh {
             xmlBuilder.append("            </packagedElement>\n");
 
         }
+        systemUseCaseConfirms.clear();
+        useCaseIds.clear();
         return xmlBuilder.toString();
     }
 
