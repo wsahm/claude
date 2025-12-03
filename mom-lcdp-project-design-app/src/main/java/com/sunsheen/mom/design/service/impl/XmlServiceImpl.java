@@ -1197,6 +1197,117 @@ public class XmlServiceImpl implements XmlModelService {
                 }
             }
         }
+        
+        // 处理总图的UML Activity标签
+        Restful generalFlowTotalDiagramResult = flowDiagramService.getGeneralFlowTotalDiagram(sceneId);
+        if (generalFlowTotalDiagramResult != null && generalFlowTotalDiagramResult.getData() != null) {
+            FlowDiagramTotal flowDiagramTotal = (FlowDiagramTotal) generalFlowTotalDiagramResult.getData();
+            if (flowDiagramTotal != null && flowDiagramTotal.getContent() != null && !flowDiagramTotal.getContent().isEmpty()) {
+                String totalId = flowDiagramTotal.getId();
+                String totalContent = flowDiagramTotal.getContent();
+                String totalActivityId = "_Activity_" + totalId;
+                
+                try {
+                    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                    DocumentBuilder builder = factory.newDocumentBuilder();
+                    Document document = builder.parse(new InputSource(new StringReader(totalContent)));
+                    XPath xpath = XPathFactory.newInstance().newXPath();
+                    
+                    // 收集所有节点ID用于node属性
+                    StringBuilder totalNodeIds = new StringBuilder();
+                    
+                    // 查找起始节点
+                    NodeList initialNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'shape=ellipse')]]").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < initialNodes.getLength(); i++) {
+                        Element node = (Element) initialNodes.item(i);
+                        String nodeId = "_Node_" + node.getAttribute("id");
+                        if (totalNodeIds.length() > 0) totalNodeIds.append(" ");
+                        totalNodeIds.append(nodeId);
+                    }
+                    
+                    // 查找操作节点
+                    NodeList actionNodes = (NodeList) xpath.compile("//mxCell[@type='SwimmingLaneElement']").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < actionNodes.getLength(); i++) {
+                        Element node = (Element) actionNodes.item(i);
+                        String nodeId = "_Node_" + node.getAttribute("id");
+                        if (totalNodeIds.length() > 0) totalNodeIds.append(" ");
+                        totalNodeIds.append(nodeId);
+                    }
+                    
+                    // 查找结束节点
+                    NodeList finalNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'actFinal')]]").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < finalNodes.getLength(); i++) {
+                        Element node = (Element) finalNodes.item(i);
+                        String nodeId = "_Node_" + node.getAttribute("id");
+                        if (totalNodeIds.length() > 0) totalNodeIds.append(" ");
+                        totalNodeIds.append(nodeId);
+                    }
+                    
+                    // 生成Activity节点，包含node属性
+                    xmlBuilder.append("        <packagedElement xmi:type=\"uml:Activity\" xmi:id=\"")
+                            .append(totalActivityId)
+                            .append("\" name=\"TotalProcessSystemProcess\" node=\"")
+                            .append(totalNodeIds.toString())
+                            .append("\" group=\"")
+                            .append(totalId)
+                            .append("\">\n");
+                    
+                    // 生成节点元素 - 起始节点
+                    initialNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'shape=ellipse')]]").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < initialNodes.getLength(); i++) {
+                        Element node = (Element) initialNodes.item(i);
+                        String nodeId = "_Node_" + node.getAttribute("id");
+                        xmlBuilder.append("            <node xmi:type=\"uml:InitialNode\" xmi:id=\"")
+                                .append(nodeId)
+                                .append("\" name=\"InitialNode\"/>\n");
+                    }
+                    
+                    // 生成节点元素 - 操作节点
+                    actionNodes = (NodeList) xpath.compile("//mxCell[@type='SwimmingLaneElement']").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < actionNodes.getLength(); i++) {
+                        Element node = (Element) actionNodes.item(i);
+                        String nodeId = "_Node_" + node.getAttribute("id");
+                        String nodeValue = node.getAttribute("value");
+                        xmlBuilder.append("            <node xmi:type=\"uml:OpaqueAction\" xmi:id=\"")
+                                .append(nodeId)
+                                .append("\" name=\"")
+                                .append(nodeValue)
+                                .append("\"/>\n");
+                    }
+                    
+                    // 生成节点元素 - 结束节点
+                    finalNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'actFinal')]]").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < finalNodes.getLength(); i++) {
+                        Element node = (Element) finalNodes.item(i);
+                        String nodeId = "_Node_" + node.getAttribute("id");
+                        xmlBuilder.append("            <node xmi:type=\"uml:ActivityFinalNode\" xmi:id=\"")
+                                .append(nodeId)
+                                .append("\" name=\"FinalNode\"/>\n");
+                    }
+                    
+                    // 查找连接边（如果有连线才生成edge）
+                    NodeList edges = (NodeList) xpath.compile("//mxCell[@edge='1']").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < edges.getLength(); i++) {
+                        Element edge = (Element) edges.item(i);
+                        String edgeId = "_Edge_" + edge.getAttribute("id");
+                        String sourceId = "_Node_" + edge.getAttribute("source");
+                        String targetId = "_Node_" + edge.getAttribute("target");
+                        xmlBuilder.append("            <edge xmi:type=\"uml:ControlFlow\" xmi:id=\"")
+                                .append(edgeId)
+                                .append("\" source=\"")
+                                .append(sourceId)
+                                .append("\" target=\"")
+                                .append(targetId)
+                                .append("\"/>\n");
+                    }
+                    
+                    xmlBuilder.append("        </packagedElement>\n");
+                    
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
         return xmlBuilder.toString();
     }
 
