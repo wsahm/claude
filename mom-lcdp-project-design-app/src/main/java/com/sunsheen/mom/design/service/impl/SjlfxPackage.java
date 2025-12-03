@@ -610,48 +610,54 @@ public class SjlfxPackage {
     }
 
     // 通用的节点输入输出计算方法
+    // incomings 存储流入该节点的流的 xmi:id（流的 proId 经过转换）
+    // outgoings 存储从该节点流出的流的 xmi:id（流的 proId 经过转换）
     private void calculateNodeInOut(DataFlowDiagramInfo diagramInfo, XmlNode node) {
-        List<String> incomingProIds = new ArrayList<>();
-        List<String> outgoingProIds = new ArrayList<>();
+        List<String> incomingFlowIds = new ArrayList<>();
+        List<String> outgoingFlowIds = new ArrayList<>();
 
         // 检查所有数据流
-        for ( DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
-            // 流入当前节点的流
+        for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
+            // 流入当前节点的流：流的目标节点是当前节点
             if (flow.getTargetUmlId() != null && flow.getTargetUmlId().equals(node.getUmlId())) {
-                String sourceProId = getNodeProIdByUmlId(diagramInfo, flow.getSourceUmlId());
-                if (sourceProId != null) {
-                    incomingProIds.add(sourceProId);
+                // 存储流的 xmi:id（经过转换的 proId）
+                String flowXmiId = removeDataNodePrefix2(flow.getProId());
+                if (flowXmiId != null && !flowXmiId.isEmpty()) {
+                    incomingFlowIds.add(flowXmiId);
                 }
             }
-            // 从当前节点流出的流
+            // 从当前节点流出的流：流的源节点是当前节点
             if (flow.getSourceUmlId() != null && flow.getSourceUmlId().equals(node.getUmlId())) {
-                String targetProId = getNodeProIdByUmlId(diagramInfo, flow.getTargetUmlId());
-                if (targetProId != null) {
-                    outgoingProIds.add(targetProId);
+                // 存储流的 xmi:id（经过转换的 proId）
+                String flowXmiId = removeDataNodePrefix2(flow.getProId());
+                if (flowXmiId != null && !flowXmiId.isEmpty()) {
+                    outgoingFlowIds.add(flowXmiId);
                 }
             }
         }
 
         // 检查所有控制流（处理过程节点可能有控制流）
-        for ( DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
+        for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
             // 流入当前节点的控制流
             if (flow.getTargetUmlId() != null && flow.getTargetUmlId().equals(node.getUmlId())) {
-                String sourceProId = getNodeProIdByUmlId(diagramInfo, flow.getSourceUmlId());
-                if (sourceProId != null) {
-                    incomingProIds.add(sourceProId);
+                // 存储控制流的 xmi:id（控制流使用原始 proId）
+                String flowXmiId = flow.getProId();
+                if (flowXmiId != null && !flowXmiId.isEmpty()) {
+                    incomingFlowIds.add(flowXmiId);
                 }
             }
             // 从当前节点流出的控制流
             if (flow.getSourceUmlId() != null && flow.getSourceUmlId().equals(node.getUmlId())) {
-                String targetProId = getNodeProIdByUmlId(diagramInfo, flow.getTargetUmlId());
-                if (targetProId != null) {
-                    outgoingProIds.add(targetProId);
+                // 存储控制流的 xmi:id（控制流使用原始 proId）
+                String flowXmiId = flow.getProId();
+                if (flowXmiId != null && !flowXmiId.isEmpty()) {
+                    outgoingFlowIds.add(flowXmiId);
                 }
             }
         }
 
-        node.setIncomings(incomingProIds);
-        node.setOutgoings(outgoingProIds);
+        node.setIncomings(incomingFlowIds);
+        node.setOutgoings(outgoingFlowIds);
     }
 
     // 根据节点UML ID查找对应的proId
@@ -871,28 +877,12 @@ public class SjlfxPackage {
                 }
 
                 String incomingsStr = node.getIncomings().stream().collect(Collectors.joining(" "));
-                // 修改 incomings 处理逻辑
-                xmlBuilder.append("incomings=\"");
-                if (!incomingsStr.equals("")) {
-                    // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
-                    String incomingsValue = findMatchingFlowXmiId(incomingsStr, diagramInfo.getObjectFlows());
-                    xmlBuilder.append(incomingsValue);
-                } else {
-                    xmlBuilder.append(incomingsStr);
-                }
-                xmlBuilder.append("\" ");
+                // incomings 已经是流的 xmi:id，直接使用
+                xmlBuilder.append("incomings=\"").append(incomingsStr).append("\" ");
 
-                // 修改 outgoings 处理逻辑
+                // outgoings 已经是流的 xmi:id，直接使用
                 String outgoingsStr = node.getOutgoings().stream().collect(Collectors.joining(" "));
-                xmlBuilder.append("outgoings=\"");
-                if (!outgoingsStr.equals("")) {
-                    // 查找匹配的 DataflowOneFlow:LevelOneDataflow 标签的 xmi:id
-                    String outgoingsValue = findMatchingFlowXmiId(outgoingsStr, diagramInfo.getObjectFlows());
-                    xmlBuilder.append(outgoingsValue);
-                } else {
-                    xmlBuilder.append(outgoingsStr);
-                }
-                xmlBuilder.append("\" ");
+                xmlBuilder.append("outgoings=\"").append(outgoingsStr).append("\" ");
 
                 String umlId = node.getUmlId();
                 xmlBuilder.append("base_DataStoreNode=\"");
@@ -917,19 +907,14 @@ public class SjlfxPackage {
             xmlBuilder.append("  <!-- 处理过程 Profile -->\n");
             for (XmlNode node : diagramInfo.getOpaqueActions()) {
                 xmlBuilder.append("  <DataflowOneNode:Procedure xmi:id=\"").append(removeDataNodePrefix(node.getProId())).append("\" ");
-                //xmlBuilder.append("incomings=\"").append(node.getIncomings().stream().collect(Collectors.joining(" ")).substring(15)).append("\" ");
-                // 对 incomings 属性的处理
-                String incomingsRaw = node.getIncomings().stream().collect(Collectors.joining(" "));
-                String incomingsMatching = findMatchingFlowXmiId(incomingsRaw, diagramInfo.getObjectFlows());
-                String incomingsValue = incomingsMatching.length() > 15 ? incomingsMatching.substring(15) : "";
-                xmlBuilder.append("incomings=\"").append(incomingsMatching).append("\" ");
+                
+                // incomings 已经是流的 xmi:id，直接使用
+                String incomingsStr = node.getIncomings().stream().collect(Collectors.joining(" "));
+                xmlBuilder.append("incomings=\"").append(incomingsStr).append("\" ");
 
-// 对 outgoings 属性的处理
-                String substring = node.getOutgoings().stream().collect(Collectors.joining(" "));
-                String matchingFlowXmiId = findMatchingFlowXmiId(substring, diagramInfo.getObjectFlows());
-                String s = removeDataNodePrefix(matchingFlowXmiId);
-                String outgoingsValue = s.length() > 15 ? s.substring(15) : "";
-                xmlBuilder.append("outgoings=\"").append(matchingFlowXmiId).append("\" ");
+                // outgoings 已经是流的 xmi:id，直接使用
+                String outgoingsStr = node.getOutgoings().stream().collect(Collectors.joining(" "));
+                xmlBuilder.append("outgoings=\"").append(outgoingsStr).append("\" ");
 
                 //xmlBuilder.append("base_OpaqueAction=\"").append(node.getUmlId().substring(11)).append("\"");
                 String umlId = node.getUmlId();
