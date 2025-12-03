@@ -225,36 +225,67 @@ public class GenerateSystem {
 
         // 9. 生成系统交互图Profile定义 (SystemInteractionDiagram)
         String diagramId = "_SystemInteractionDiagram_" + generateId();
-        //String interactionId = "_SystemInteraction_" + generateId(); // 需要与generateSystemInteractionPackage方法中保持一致
-        xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram xmi:id=\"").append(diagramId).append("\" ");
-        xmlBuilder.append("name=\"").append(cleanHtmlTags(systemUsecaseName)).append("交互图\" ");
-        xmlBuilder.append("systemInteractionObjects=\"").append(String.join(" ", systemInteractionObjects)).append("\" ");
-        xmlBuilder.append("interactionMessages=\"").append(String.join(" ", interactionMessages)).append("\" ");
-        xmlBuilder.append("base_Interaction=\"").append(interactionId).append("\" ");
-        // TODO: 需要添加 relatedModule 和 belongedScenario 属性
-        //用confirmSystemUseCase的code去查询
-        String code = confirmSystemUseCase.getCode();
-        BusinessUseCase byCode = businessUseCaseRepository.findByCode(code);
-        String sceneUnitId = byCode.getSceneUnitId();
-        Optional<SceneUnit> byId = sceneUnitRepository.findById(sceneUnitId);
-        SceneUnit sceneUnit = byId.orElse(null);
-        String name = sceneUnit.getName();
-        String id = null;
-        //拼接成这种格式：_SystemModule_AOxxx_ModuleId
+        
+        // 收集systemInteractionCombinedFragments - 从 MxGraphToUmlConverter 获取
+        List<String> combinedFragmentIds = new ArrayList<>(MxGraphToUmlConverter.operandList);
+        String systemInteractionCombinedFragmentsStr = String.join(" ", combinedFragmentIds);
+        
+        // 收集systemInteracts - 用户交互Profile的ID（如果有的话）
+        List<String> systemInteractIds = new ArrayList<>();
+        // 目前没有生成SystemInteractionControl:SystemInteract标签，设置为空
+        String systemInteractsStr = String.join(" ", systemInteractIds);
+        
+        // 获取relatedModule - 通过businessUseCaseId查询，避免code为空的问题
+        String businessUseCaseId = confirmSystemUseCase.getBusinessUseCaseId();
+        BusinessUseCase businessUseCase = null;
+        if (businessUseCaseId != null && !businessUseCaseId.isEmpty()) {
+            Optional<BusinessUseCase> optionalBusinessUseCase = businessUseCaseRepository.findById(businessUseCaseId);
+            businessUseCase = optionalBusinessUseCase.orElse(null);
+        }
+        // 如果byId查不到，尝试通过code查询
+        if (businessUseCase == null) {
+            String code = confirmSystemUseCase.getCode();
+            if (code != null && !code.isEmpty()) {
+                businessUseCase = businessUseCaseRepository.findByCode(code);
+            }
+        }
+        
+        String sceneUnitName = "";
+        if (businessUseCase != null) {
+            String sceneUnitId = businessUseCase.getSceneUnitId();
+            if (sceneUnitId != null && !sceneUnitId.isEmpty()) {
+                Optional<SceneUnit> byId = sceneUnitRepository.findById(sceneUnitId);
+                SceneUnit sceneUnit = byId.orElse(null);
+                sceneUnitName = sceneUnit != null ? sceneUnit.getName() : "";
+            }
+        }
+        String moduleId = null;
         List<GeneratePackage.FunctionModule> functionModules = GeneratePackage.functionModules;
         for (GeneratePackage.FunctionModule functionModule : functionModules) {
             String part = functionModule.getPart();
             String name1 = functionModule.getName();
-            if (name.equals(part) || systemUsecaseName.equals(name1)){
-                //那么找出
-                id = functionModule.getId();
+            if (sceneUnitName.equals(part) || systemUsecaseName.equals(name1)){
+                moduleId = functionModule.getId();
             }
         }
-        xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + id  + "\" ");
-        xmlBuilder.append("systemInteractionCombinedFragments=\"").append(s5).append("\" ");
+        
+        // 获取belongedScenario
         UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
-        String s3 = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
-        xmlBuilder.append("belongedScenario=\"").append(s3).append("\" ");
+        String belongedScenarioId = "";
+        if (umlData1 != null) {
+            belongedScenarioId = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
+        }
+        
+        // 生成标签
+        xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram xmi:id=\"").append(diagramId).append("\" ");
+        xmlBuilder.append("name=\"").append(cleanHtmlTags(systemUsecaseName)).append("交互图\" ");
+        xmlBuilder.append("base_Interaction=\"").append(interactionId).append("\" ");
+        xmlBuilder.append("systemInteractionObjects=\"").append(String.join(" ", systemInteractionObjects)).append("\" ");
+        xmlBuilder.append("interactionMessages=\"").append(String.join(" ", interactionMessages)).append("\" ");
+        xmlBuilder.append("systemInteractionCombinedFragments=\"").append(systemInteractionCombinedFragmentsStr).append("\" ");
+        xmlBuilder.append("systemInteracts=\"").append(systemInteractsStr).append("\" ");
+        xmlBuilder.append("relatedModule=\"").append("_SystemModule_" + moduleId).append("\" ");
+        xmlBuilder.append("belongedScenario=\"").append(belongedScenarioId != null ? belongedScenarioId : "").append("\" ");
         xmlBuilder.append("/>\n");
         return xmlBuilder.toString();
     }
