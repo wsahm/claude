@@ -195,6 +195,9 @@ public class GeneratePackage {
 
         // 2. 系统模块Profile（SystemModule）
         Map<String, String> moduleToProfileIdMap = new HashMap<>(); // 模块ID到Profile ID的映射
+        Map<String, String> moduleToExecuterMap = new HashMap<>(); // 模块ID到executer的映射
+        
+        // 第一轮：计算所有模块的executer
         for (FunctionModule module : functionModules) {
             moduleProfileId = "_SystemModule_" + module.getId();
             moduleToProfileIdMap.put(module.getId(), moduleProfileId);
@@ -206,8 +209,6 @@ public class GeneratePackage {
                     .collect(Collectors.toList());
             String executers = String.join(" ", executerIds);
             String roleName = module.getRoleName();
-            // isfunction：功能点模块（如果包含功能点则为true）
-            boolean isFunction = !module.getFunctionPoints().isEmpty();
 
             String executer = null;
 
@@ -259,8 +260,42 @@ public class GeneratePackage {
                     }
                 }
             }
+            moduleToExecuterMap.put(module.getId(), executer);
+        }
+        
+        // 第二轮：检查父模块，如果所有子模块的executer都为null，则父模块的executer也设为null
+        for (FunctionModule module : functionModules) {
+            // 只处理父模块（没有part属性的）
+            if (module.getPart() == null) {
+                // 查找该父模块的所有子模块
+                List<FunctionModule> childModules = functionModules.stream()
+                        .filter(m -> module.getId().equals(m.getPart()))
+                        .collect(Collectors.toList());
+                
+                // 如果有子模块，检查子模块的executer是否都为null
+                if (!childModules.isEmpty()) {
+                    boolean allChildExecuterNull = childModules.stream()
+                            .allMatch(child -> moduleToExecuterMap.get(child.getId()) == null);
+                    if (allChildExecuterNull) {
+                        // 所有子模块的executer都为null，则父模块的executer也设为null
+                        moduleToExecuterMap.put(module.getId(), null);
+                    }
+                }
+            }
+        }
+        
+        // 第三轮：生成XML，将null转为""
+        for (FunctionModule module : functionModules) {
+            String currentModuleProfileId = moduleToProfileIdMap.get(module.getId());
+            boolean isFunction = !module.getFunctionPoints().isEmpty();
+            String executer = moduleToExecuterMap.get(module.getId());
+            // 将null转为空字符串
+            if (executer == null) {
+                executer = "";
+            }
+            
             xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
-                    moduleProfileId, module.getUmlPackageId()));
+                    currentModuleProfileId, module.getUmlPackageId()));
             xmlBuilder.append(String.format("name=\"%s\" ",module.getName()));
             // 暂时没有模块描述，先注释掉
             // xmlBuilder.append(String.format("description=\"%s\" ",module.getDescription()));
