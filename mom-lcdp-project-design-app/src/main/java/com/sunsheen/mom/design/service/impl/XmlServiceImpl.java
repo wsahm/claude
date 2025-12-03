@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.RoleService;
@@ -60,6 +61,9 @@ public class XmlServiceImpl implements XmlModelService {
     private GeneratePackage generatePackage;
     @Autowired
     private GenerateSystem generateSystem;
+
+    @Autowired
+    private FlowDiagramServiceImpl flowDiagramService;
 
     @Resource
     private SceneRepository sceneRepository;
@@ -799,15 +803,75 @@ public class XmlServiceImpl implements XmlModelService {
                 }
                 xmlBuilder.append("      <!-- 流程分析图的Profile -->\n");
                 stringBuilder.append("      <!-- 流程分析图的Profile -->\n");
-                // 生成UML Profile - ProcessAnalyze
-                xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(),sceneId));
-                stringBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(),sceneId));
+                // 生成UML Profile - ProcessAnalyze（子图，isTop=false）
+                String processAnalyzeId = "_ProcessAnalyze_" + id;
+                xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(), sceneId, false));
+                stringBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(), sceneId, false));
 
-                // 生成UML Profile - ProcessNode
+                // 生成UML Profile - ProcessNode（带relatedProcessAnalyze属性）
                 xmlBuilder.append("      <!-- 流程分析节点的Profile -->\n");
                 stringBuilder.append("      <!-- 流程分析节点的Profile -->\n");
-                xmlBuilder.append(generateProcessNodeProfiles(activityId,initialNodes, actionNodes, finalNodes));
-                stringBuilder.append(generateProcessNodeProfiles(activityId,initialNodes, actionNodes, finalNodes));
+                xmlBuilder.append(generateProcessNodeProfiles(activityId, initialNodes, actionNodes, finalNodes, processAnalyzeId));
+                stringBuilder.append(generateProcessNodeProfiles(activityId, initialNodes, actionNodes, finalNodes, processAnalyzeId));
+            }
+        }
+        
+        // 处理总图（顶层图，isTop=true）
+        Restful generalFlowTotalDiagramResult = flowDiagramService.getGeneralFlowTotalDiagram(sceneId);
+        if (generalFlowTotalDiagramResult != null && generalFlowTotalDiagramResult.getData() != null) {
+            FlowDiagramTotal flowDiagramTotal = (FlowDiagramTotal) generalFlowTotalDiagramResult.getData();
+            if (flowDiagramTotal != null && flowDiagramTotal.getContent() != null && !flowDiagramTotal.getContent().isEmpty()) {
+                String totalId = flowDiagramTotal.getId();
+                String totalContent = flowDiagramTotal.getContent();
+                String totalActivityId = "_Activity_" + totalId;
+                StringBuilder totalNodeIds = new StringBuilder();
+                
+                try {
+                    DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+                    DocumentBuilder builder = documentBuilderFactory.newDocumentBuilder();
+                    XPath xpath = XPathFactory.newInstance().newXPath();
+                    Document document = builder.parse(new InputSource(new StringReader(totalContent)));
+                    
+                    // 查找起始节点
+                    NodeList initialNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'shape=ellipse')]]").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < initialNodes.getLength(); i++) {
+                        Element node = (Element) initialNodes.item(i);
+                        String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                        if (totalNodeIds.length() > 0) totalNodeIds.append(" ");
+                        totalNodeIds.append(nodeId);
+                    }
+                    // 查找操作节点
+                    NodeList actionNodes = (NodeList) xpath.compile("//mxCell[@type='SwimmingLaneElement']").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < actionNodes.getLength(); i++) {
+                        Element node = (Element) actionNodes.item(i);
+                        String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                        if (totalNodeIds.length() > 0) totalNodeIds.append(" ");
+                        totalNodeIds.append(nodeId);
+                    }
+                    // 查找结束节点
+                    NodeList finalNodes = (NodeList) xpath.compile("//mxCell[@style[contains(.,'actFinal')]]").evaluate(document, XPathConstants.NODESET);
+                    for (int i = 0; i < finalNodes.getLength(); i++) {
+                        Element node = (Element) finalNodes.item(i);
+                        String nodeId = "_ProcessNode_" + node.getAttribute("id");
+                        if (totalNodeIds.length() > 0) totalNodeIds.append(" ");
+                        totalNodeIds.append(nodeId);
+                    }
+                    
+                    xmlBuilder.append("      <!-- 总图流程分析图的Profile（顶层图） -->\n");
+                    stringBuilder.append("      <!-- 总图流程分析图的Profile（顶层图） -->\n");
+                    // 生成总图的ProcessAnalyze（isTop=true）
+                    String totalProcessAnalyzeId = "_ProcessAnalyze_" + totalId;
+                    xmlBuilder.append(generateProcessAnalyzeProfile(totalId, totalActivityId, totalNodeIds.toString(), sceneId, true));
+                    stringBuilder.append(generateProcessAnalyzeProfile(totalId, totalActivityId, totalNodeIds.toString(), sceneId, true));
+                    
+                    // 生成总图的ProcessNode
+                    xmlBuilder.append("      <!-- 总图流程分析节点的Profile -->\n");
+                    stringBuilder.append("      <!-- 总图流程分析节点的Profile -->\n");
+                    xmlBuilder.append(generateProcessNodeProfiles(totalActivityId, initialNodes, actionNodes, finalNodes, totalProcessAnalyzeId));
+                    stringBuilder.append(generateProcessNodeProfiles(totalActivityId, initialNodes, actionNodes, finalNodes, totalProcessAnalyzeId));
+                } catch (Exception e) {
+                    // 解析异常，跳过总图处理
+                }
             }
         }
         xmlBuilder.append("      <!-- 数据流分析的Profile -->\n");
@@ -1137,7 +1201,8 @@ public class XmlServiceImpl implements XmlModelService {
     }
 
     // 生成ProcessNode:ProcessAnalyze Profile的独立方法
-    private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList,String sceneId) {
+    // isTop: true表示顶层操作流分析图，false表示子图
+    private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList, String sceneId, boolean isTop) {
         UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
         String s = null;
         if (umlData1 != null){
@@ -1155,12 +1220,15 @@ public class XmlServiceImpl implements XmlModelService {
                 .append(activityId)
                 .append("\" relatedBusinessScenario=\"")
                 .append(s)
+                .append("\" isTop=\"")
+                .append(isTop)
                 .append("\"/>\n");
         return profileBuilder.toString();
     }
 
     // 生成ProcessNode:ProcessNode Profiles的独立方法
-    private String generateProcessNodeProfiles(String activityId,NodeList initialNodes, NodeList actionNodes, NodeList finalNodes) {
+    // relatedProcessAnalyzeId: 该节点所属的操作流分析图的ProcessNode:ProcessAnalyze标签的xmi:id
+    private String generateProcessNodeProfiles(String activityId, NodeList initialNodes, NodeList actionNodes, NodeList finalNodes, String relatedProcessAnalyzeId) {
         StringBuilder profilesBuilder = new StringBuilder();
         // 起始节点Profile
         for (int i = 0; i < initialNodes.getLength(); i++) {
@@ -1172,6 +1240,8 @@ public class XmlServiceImpl implements XmlModelService {
                     .append("")
                     .append("\" base_ActivityNode=\"")
                     .append(nodeId)
+                    .append("\" relatedProcessAnalyze=\"")
+                    .append(relatedProcessAnalyzeId)
                     .append("\"/>\n");
         }
         // 操作节点Profile
@@ -1184,6 +1254,8 @@ public class XmlServiceImpl implements XmlModelService {
                     .append(node.getAttribute("id"))
                     .append("\" base_ActivityNode=\"")
                     .append(nodeId)
+                    .append("\" relatedProcessAnalyze=\"")
+                    .append(relatedProcessAnalyzeId)
                     .append("\"/>\n");
         }
         // 结束节点Profile
@@ -1196,6 +1268,8 @@ public class XmlServiceImpl implements XmlModelService {
                     .append("")
                     .append("\" base_ActivityNode=\"")
                     .append(nodeId)
+                    .append("\" relatedProcessAnalyze=\"")
+                    .append(relatedProcessAnalyzeId)
                     .append("\"/>\n");
         }
         return profilesBuilder.toString();
