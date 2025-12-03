@@ -139,7 +139,7 @@ public class GenerateSystem {
         }
 
         // 1. 获取系统用例确认信息
-        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByid(confirmUseCaseId);
+        SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByItemId(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
             throw new IllegalArgumentException("系统用例确认信息不存在: " + confirmUseCaseId);
         }

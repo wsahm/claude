@@ -363,7 +363,10 @@ public class XmlServiceImpl implements XmlModelService {
                                 .append(systemUseCaseConfirm.getName())
                                 .append("\"/>\n");
                     }
+                    // 保存一份副本供后面生成SystemInteractionDiagram使用
+                    List<SystemUseCaseConfirm> systemUseCaseConfirmsCopy = new ArrayList<>(systemUseCaseConfirms);
                     systemUseCaseConfirms.clear();
+                    systemUseCaseConfirms.addAll(systemUseCaseConfirmsCopy);
                 }
                 xmlBuilder.append("        </packagedElement>\n");
             }
@@ -492,7 +495,7 @@ public class XmlServiceImpl implements XmlModelService {
                         String businessUseCaseId = systemUseCaseConfirm.getBusinessUseCaseId();
                         BusinessUseCase businessUseCase = businessUseCaseRepository.findByCode(systemUseCaseConfirm.getCode());
                         //BusinessUseCase businessUseCase = byId.get();
-                        sceneUnitId = businessUseCase.getSceneUnitId();
+                        //sceneUnitId = businessUseCase.getSceneUnitId();
 
                     }
                 }
@@ -901,13 +904,14 @@ public class XmlServiceImpl implements XmlModelService {
         String s4 = generateConceptEntityPackage.generateEntityProfileDefinition();
         xmlBuilder.append(s4);
         stringBuilder.append(s4);
-//        if (systemUseCaseConfirms != null){
-//            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-//                String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
-//                xmlBuilder.append(s5);
-//                stringBuilder.append(s5);
-//            }
-//        }
+        // 生成系统交互图Profile（包含SystemInteractionDiagram:SystemInteractionDiagram标签）
+        if (systemUseCaseConfirms != null){
+            for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
+                String s5 = generateSystem.generateSystemInteractionProfileDefinition(systemUseCaseConfirm.getId(),projectId,sceneId);
+                xmlBuilder.append(s5);
+                stringBuilder.append(s5);
+            }
+        }
         //系统交互组合片段
         List<String> operandList = MxGraphToUmlConverter.operandList;
         for (String s12 : operandList) {
