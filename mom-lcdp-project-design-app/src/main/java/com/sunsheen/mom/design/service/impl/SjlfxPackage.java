@@ -693,7 +693,9 @@ public class SjlfxPackage {
             // 2.1 补全sourceProId：基于源节点UML ID获取对应节点的proId
             XmlNode sourceNode = umlIdToNodeMap.get(flow.getSourceUmlId());
             if (sourceNode != null) {
-                flow.setSourceProId(sourceNode.getProId()); // 直接复用节点已有的proId，避免重复拼接
+                // 对于DataStore类型节点，需要转换为与DataStore标签xmi:id一致的格式
+                String sourceProId = convertProIdForProfile(sourceNode);
+                flow.setSourceProId(sourceProId);
             } else {
                 System.out.println("警告：找不到源节点 " + flow.getSourceUmlId() + " 对应的proId");
             }
@@ -701,7 +703,9 @@ public class SjlfxPackage {
             // 2.2 补全targetProId：基于目标节点UML ID获取对应节点的proId
             XmlNode targetNode = umlIdToNodeMap.get(flow.getTargetUmlId());
             if (targetNode != null) {
-                flow.setTargetProId(targetNode.getProId()); // 直接复用节点已有的proId
+                // 对于DataStore类型节点，需要转换为与DataStore标签xmi:id一致的格式
+                String targetProId = convertProIdForProfile(targetNode);
+                flow.setTargetProId(targetProId);
             } else {
                 System.out.println("警告：找不到目标节点 " + flow.getTargetUmlId() + " 对应的proId");
             }
@@ -719,6 +723,25 @@ public class SjlfxPackage {
             // 设置计算后的dataId
             flow.setDataId(dataId);
         }
+    }
+    
+    /**
+     * 根据节点类型转换proId为Profile标签中使用的xmi:id格式
+     * DataStore节点：转换为 "DataStore" + proId.substring(15) 格式
+     * 其他节点：使用原始proId
+     */
+    private String convertProIdForProfile(XmlNode node) {
+        String proId = node.getProId();
+        if ("datastore".equals(node.getType())) {
+            // DataStore节点的xmi:id格式为 "DataStore" + proId.substring(15)
+            if (proId != null && proId.length() > 15) {
+                return "DataStore" + proId.substring(15);
+            } else {
+                return "DataStore" + proId;
+            }
+        }
+        // 其他类型节点使用原始proId
+        return proId;
     }
 
     // 需求UML存储缓存
