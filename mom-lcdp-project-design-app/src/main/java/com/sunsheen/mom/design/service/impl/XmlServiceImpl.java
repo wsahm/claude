@@ -99,6 +99,7 @@ public class XmlServiceImpl implements XmlModelService {
         ArrayList<String> sceneUnitIds = new ArrayList<>();
         //确认系统用例
         List<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
+        List<SystemUseCaseConfirm> systemUseCaseConfirmsv2 = new ArrayList<>();
         List<SystemUser> systemUsers = new ArrayList<>();
         String umlUseCase = null;
 
@@ -237,6 +238,11 @@ public class XmlServiceImpl implements XmlModelService {
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\"/>\n");
+                        SystemUseCaseConfirm systemUseCaseConfirms1 = new SystemUseCaseConfirm();
+                        systemUseCaseConfirms1.setName(value);
+                        systemUseCaseConfirms1.setId(umlUseCase);
+                        systemUseCaseConfirms.add(systemUseCaseConfirms1);
+                        systemUseCaseConfirmsv2.add(systemUseCaseConfirms1);
                     }
                 }
                 //生成参与者与确认系统用例的Association标签对
@@ -258,7 +264,7 @@ public class XmlServiceImpl implements XmlModelService {
                                     if (businessUseCase.getName() != null &&
                                             businessUseCase.getName().equals(useCaseDiagram.getName())) {
                                         List<SystemUseCaseConfirm> byCode = systemUseCaseConfirmRepository.findByCode(businessUseCase.getCode());
-                                        systemUseCaseConfirms.addAll(byCode);
+                                        //systemUseCaseConfirms.addAll(byCode);
 
                                         if (!derivativeSystemUseCase.isEmpty()) {
                                             for (org.jdom2.Element element : derivativeSystemUseCase) {
@@ -353,6 +359,7 @@ public class XmlServiceImpl implements XmlModelService {
                                 .append(systemUseCaseConfirm.getName())
                                 .append("\"/>\n");
                     }
+                    systemUseCaseConfirms.clear();
                 }
                 xmlBuilder.append("        </packagedElement>\n");
             }
