@@ -696,75 +696,46 @@ public class XmlServiceImpl implements XmlModelService {
         
         xmlBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         stringBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
-        if (systemUseCaseConfirms != null){
-            for (UseCaseDiagram useCaseDiagram : allBySceneId) {
-                if (!businessUseCaseList.isEmpty()){
-                    for (BusinessUseCase businessUseCase : businessUseCaseList) {
-                        String businessUseCaseName = businessUseCase.getName();
-                        //查询需求的xml
-                        UmlData umlData2 = umlDataRepository.findBySceneId(sceneId);
-                        String content = umlData2.getContent();
-                        //查询出需求packagedElement xmi:type="uml:UseCase"标签name等于businessUseCaseName的xmi:id
-                        String businessUseCaseXmiId = FragmentIdExtractor.extractUseCaseIdByName(content, businessUseCaseName);
-                        // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
-                        if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
-                            // 从name获取对应的Package ID
-                            String businessUseCasePackageId = useCaseDiagramNameToIdMap.get(businessUseCaseName);
-                            if (businessUseCasePackageId == null) {
-                                continue; // 如果找不到对应的Package ID，跳过
-                            }
-                            
-                            // 收集该业务用例对应的所有SystemUseCaseNode:SystemUseCase的xmi:id
-                            List<String> systemUseCaseIds = new ArrayList<>();
-                            String diagramContent = useCaseDiagram.getDiagramContent();
-                            List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
-                            if (derivativeSystemUseCase != null){
-                                for (org.jdom2.Element element : derivativeSystemUseCase) {
-                                    String id = element.getAttributeValue("id");
-                                    systemUseCaseIds.add("_SystemUseCase_" + id);
-                                }
-                            }
-                            
-                            // 如果没有系统用例，跳过
-                            if (systemUseCaseIds.isEmpty()) {
-                                continue;
-                            }
-                            
-                            // 将系统用例id用空格连接
-                            String systemUseCaseIdsStr = String.join(" ", systemUseCaseIds);
-                            
-                            //用业务用例id查询确认用例：system_use_case_confirm
-                            //systemUseCaseConfirms = systemUseCaseConfirmRepository.findByBusinessUseCaseId(businessUseCase.getId());
-                            if (!systemUseCaseConfirms.isEmpty()){
-                                for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-                                    String base_Class = systemUseCaseConfirm.getId()+"JH";
-                                    String businessUseCaseNew = systemUseCaseConfirm.getId();
-                                    String systemUseCase = null;
-                                    for (JH jh : JHList) {
-                                        if (jh.getBase_UseCase().equals(businessUseCaseNew)){
-                                            systemUseCase = "_SystemUseCase_"+jh.getId();
-                                        }
-                                    }
-                                    //创建确认系统用例的Package标签
-                                    xmlBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
-                                            .append(UUID.randomUUID())
-                                            .append("\" systemUseCase=\"")
-                                            .append(systemUseCaseIdsStr)  // 使用收集的所有系统用例id
-                                            .append("\" businessUseCase=\"")
-                                            .append(businessUseCaseXmiId)  // 使用Package的ID
-                                            .append("\" base_Class=\"")
-                                            .append(base_Class)
-                                            .append("\"/>\n");
-                                    stringBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
-                                            .append(UUID.randomUUID())
-                                            .append("\" systemUseCase=\"")
-                                            .append(systemUseCaseIdsStr)  // 使用收集的所有系统用例id
-                                            .append("\" businessUseCase=\"")
-                                            .append(businessUseCaseXmiId)  // 使用Package的ID
-                                            .append("\" base_Class=\"")
-                                            .append(base_Class)
-                                            .append("\"/>\n");
-                                }
+        // 查询需求的xml
+        UmlData requirementUmlData = umlDataRepository.findBySceneId(sceneId);
+        String requirementContent = requirementUmlData != null ? requirementUmlData.getContent() : "";
+        
+        for (UseCaseDiagram useCaseDiagram : allBySceneId) {
+            if (!businessUseCaseList.isEmpty()){
+                for (BusinessUseCase businessUseCase : businessUseCaseList) {
+                    String businessUseCaseName = businessUseCase.getName();
+                    // 判断条件：只有当businessUseCaseName等于useCaseDiagram.getName()时才继续处理
+                    if (businessUseCaseName != null && businessUseCaseName.equals(useCaseDiagram.getName())) {
+                        // 查询出需求packagedElement xmi:type="uml:UseCase"标签name等于businessUseCaseName的xmi:id
+                        String businessUseCaseXmiId = FragmentIdExtractor.extractUseCaseIdByName(requirementContent, businessUseCaseName);
+                        
+                        // 从当前用例图直接获取派生系统用例并生成标签
+                        String diagramContent = useCaseDiagram.getDiagramContent();
+                        List<org.jdom2.Element> derivativeSystemUseCase = drawioParser.getDerivativeSystemUseCase(diagramContent);
+                        if (derivativeSystemUseCase != null && !derivativeSystemUseCase.isEmpty()){
+                            for (org.jdom2.Element element : derivativeSystemUseCase) {
+                                String id = element.getAttributeValue("id");
+                                String base_Class = id + "JH";
+                                String currentSystemUseCaseId = "_SystemUseCase_" + id;
+                                //创建确认系统用例的Package标签
+                                xmlBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
+                                        .append(UUID.randomUUID())
+                                        .append("\" systemUseCase=\"")
+                                        .append(currentSystemUseCaseId)  // 当前系统用例的id
+                                        .append("\" businessUseCase=\"")
+                                        .append(businessUseCaseXmiId)  // 当前业务用例的xmi:id
+                                        .append("\" base_Class=\"")
+                                        .append(base_Class)
+                                        .append("\"/>\n");
+                                stringBuilder.append("    <SystemAndBusinessUseCaseRefinement:UseCaseMappig xmi:id=\"")
+                                        .append(UUID.randomUUID())
+                                        .append("\" systemUseCase=\"")
+                                        .append(currentSystemUseCaseId)  // 当前系统用例的id
+                                        .append("\" businessUseCase=\"")
+                                        .append(businessUseCaseXmiId)  // 当前业务用例的xmi:id
+                                        .append("\" base_Class=\"")
+                                        .append(base_Class)
+                                        .append("\"/>\n");
                             }
                         }
                     }
