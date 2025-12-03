@@ -52,6 +52,11 @@ public class FactoryViewServiceImpl implements FactoryViewService {
     @Override
     @Transactional
     public Restful create(String parentId, String name) {
+        FactoryView byFactoryId = viewRepository.findByFactoryId(parentId);
+        if (byFactoryId != null){
+            return Restful.ok("已存在视图");
+        }
+
         // 通过项目所属的专题code找到其id
         Restful<QuerySpecialResultDto> specialResult = tjAppService.querySpecialByCode(special);
         if (!specialResult.isSuccess()) {
@@ -70,14 +75,6 @@ public class FactoryViewServiceImpl implements FactoryViewService {
         view.setViewId(scenarioResult.getData().getScenarioId());
         view.setPageId(scenarioResult.getData().getPageId());
         view.setFactoryId(parentId);
-
-        // 检查是否有重复 FactoryId
-        FactoryView byFactoryId = viewRepository.findByFactoryId(parentId);
-        if(byFactoryId!=null){
-            view.setId(byFactoryId.getId());
-            viewRepository.save(view);
-            return Restful.ok("工厂视图文件新建[" + name + "]成功");
-        }
 
         viewRepository.save(view);
         return Restful.ok("工厂视图文件新建[" + name + "]成功");
@@ -115,6 +112,10 @@ public class FactoryViewServiceImpl implements FactoryViewService {
     @Override
     public Restful<TjViewVo> findByFactoryId(String factoryId) {
         FactoryView view= viewRepository.findByFactoryId(factoryId);
+
+        if(view == null){
+            return Restful.error("未找到工厂视图");
+        }
 
         // 调用宁夏应急获取场景信息和页面信息接口
         Restful<?> viewRestful = tjAppService.getScenarioById(view.getViewId());
