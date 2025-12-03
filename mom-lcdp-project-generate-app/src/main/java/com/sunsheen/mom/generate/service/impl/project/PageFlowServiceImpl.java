@@ -484,6 +484,11 @@ public class PageFlowServiceImpl implements PageFlowService {
 		pageFlowMetadata.getReference().setBelong(targetPageCode);
 		// 写入文件
 		FileUtil.writeString(pageFlowMetadata, targetPath);
+		// 旧 code 替换
+		String oldCode = pageFlowMetadata.getMeta().getCode();
+		String newCode = pageFlowCodeStrategy.getCode();
+		String plReplace = FileUtil.readString(targetPath.toString()).replace(oldCode, newCode).replace(oldCode.replace('.', '_'), newCode.replace('.', '_'));
+		FileUtil.writeString(plReplace, targetPath);
 		// 写入oml文件
 		OmlUtil.add(frontWork, frontName, targetCode, pageFlowMetadata.getMeta().getName(), targetPageCode);
 		return Restful.<String>builder().msg("页面逻辑流复制成功").build();
