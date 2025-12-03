@@ -1023,33 +1023,47 @@ public class SjlfxPackage {
             }
 
 
-            // 收集所有节点的proId
-            List<String> nodeProIds = new ArrayList<>();
-            // 添加处理过程节点
-            diagramInfo.getOpaqueActions().forEach(node -> nodeProIds.add("Pro_"+node.getUmlId()));
-            // 添加数据存储节点
-            diagramInfo.getDataStoreNodes().forEach(node -> nodeProIds.add("Pro_"+node.getUmlId()));
-            // 添加数据源节点
-            diagramInfo.getInputPins().forEach(node -> nodeProIds.add("Pro_"+node.getUmlId()));
-            // 收集所有流的proId
-            List<String> flowProIds = new ArrayList<>();
-            // 添加数据流
-            //diagramInfo.getObjectFlows().forEach(flow -> flowProIds.add(flow.getProId()));
-            // 添加控制流
-            //diagramInfo.getControlFlows().forEach(flow -> flowProIds.add(flow.getUmlId()));
+            // 收集所有节点的xmi:id（与生成标签时的格式一致）
+            List<String> nodeXmiIds = new ArrayList<>();
+            
+            // 添加数据源节点（DataSource）的xmi:id：node.getProId()
+            for (XmlNode node : diagramInfo.getInputPins()) {
+                nodeXmiIds.add(node.getProId());
+            }
+            
+            // 添加数据存储节点（DataStore）的xmi:id："DataStore" + proId.substring(15)
+            for (XmlNode node : diagramInfo.getDataStoreNodes()) {
+                String proId = node.getProId();
+                if (proId != null && proId.length() > 15) {
+                    nodeXmiIds.add("DataStore" + proId.substring(15));
+                } else {
+                    nodeXmiIds.add("DataStore" + proId);
+                }
+            }
+            
+            // 添加处理过程节点（Procedure）的xmi:id：removeDataNodePrefix(node.getProId())
+            for (XmlNode node : diagramInfo.getOpaqueActions()) {
+                nodeXmiIds.add(removeDataNodePrefix(node.getProId()));
+            }
+            
+            // 收集所有流的xmi:id（与生成标签时的格式一致）
+            List<String> flowXmiIds = new ArrayList<>();
+            
+            // 添加数据流（LevelOneDataflow）的xmi:id
             for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getObjectFlows()) {
-                // 避免空指针：补全默认值
                 String srcProId = flow.getSourceProId() != null ? flow.getSourceProId() : "";
                 String dstProId = flow.getTargetProId() != null ? flow.getTargetProId() : "";
-
-                // 确保src和dst都不为空
                 if (srcProId.isEmpty() || dstProId.isEmpty()) {
-                    System.out.println("警告：数据流 " + flow.getId() + " 的源或目标节点proId为空，跳过生成");
-                    continue; // 跳过src或dst为空的数据流
+                    continue;
                 }
-                String s = removeDataNodePrefix2(flow.getProId());
-                flowProIds.add(s);
+                flowXmiIds.add(removeDataNodePrefix2(flow.getProId()));
             }
+            
+            // 添加控制流（LevelOneControlFlow）的xmi:id
+            for (DataFlowDiagramInfo.XmlFlow flow : diagramInfo.getControlFlows()) {
+                flowXmiIds.add(flow.getProId());
+            }
+            
             UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
             String s2 = null;
             if (umlData1 != null){
@@ -1062,9 +1076,9 @@ public class SjlfxPackage {
 
             // 生成DataflowOneDiagram标签
             xmlBuilder.append("  <DataflowOneNode:DataflowOneDiagram xmi:id=\"").append(diagramInfo.getProId()).append("\" ")
-                    .append("nodes=\"").append(dataStorexmiid).append("\" ")
-                    .append("flows=\"").append(String.join(" ", flowProIds)).append("\" ")
-                    .append("refinedDfd0Node=\"").append(s2).append("\" ") // 根据实际需求填入关联的DFD0节点ID
+                    .append("nodes=\"").append(String.join(" ", nodeXmiIds)).append("\" ")
+                    .append("flows=\"").append(String.join(" ", flowXmiIds)).append("\" ")
+                    .append("refinedDfd0Node=\"").append(s2).append("\" ")
                     .append("base_Activity=\"").append(diagramInfo.getUmlPackageId()).append("\"/>\n");
 
         }
