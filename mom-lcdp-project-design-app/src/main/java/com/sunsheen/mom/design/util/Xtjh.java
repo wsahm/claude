@@ -176,6 +176,9 @@ public class Xtjh {
 
             // 用于存储已处理的lifeline名称，避免重复
             List<String> processedLifelines = new ArrayList<>();
+            
+            // 获取mxCell id到lifeline xmi:id的映射
+            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
 
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
@@ -199,13 +202,16 @@ public class Xtjh {
                         // 记录mxCell id到SystemInteractObject xmi:id的映射
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
                         
+                        // 获取对应的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.getOrDefault(mxCellId, interactionId);
+                        
                         // 生成SystemInteractObject:User标签
                         result.append("                <SystemInteractObject:User xmi:id=\"")
                                 .append(systemInteractObjectId)
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
-                                .append(interactionId)
+                                .append(lifelineXmiId)
                                 .append("\" associatedSystemUser=\"")
                                 .append(s)
                                 .append("\"/>\n");
@@ -238,6 +244,9 @@ public class Xtjh {
 
             // 用于存储已处理的lifeline名称，避免重复
             List<String> processedLifelines = new ArrayList<>();
+            
+            // 获取mxCell id到lifeline xmi:id的映射
+            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
 
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
@@ -258,6 +267,9 @@ public class Xtjh {
                         
                         // 记录mxCell id到SystemInteractObject xmi:id的映射
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 获取对应的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.getOrDefault(mxCellId, lifelineInfo);
 
                         // 生成SystemInteractObject:UIPage标签
                         result.append("                <SystemInteractObject:UIPage xmi:id=\"")
@@ -265,7 +277,7 @@ public class Xtjh {
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
-                                .append(lifelineInfo)
+                                .append(lifelineXmiId)
                                 .append("\" associatedPage=\"\" associatedComponent=\"\"/>\n");
 
                         // 记录已处理的lifeline名称
@@ -296,6 +308,9 @@ public class Xtjh {
 
             // 用于存储已处理的lifeline名称，避免重复
             List<String> processedLifelines = new ArrayList<>();
+            
+            // 获取mxCell id到lifeline xmi:id的映射
+            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
 
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
@@ -316,6 +331,9 @@ public class Xtjh {
                         
                         // 记录mxCell id到SystemInteractObject xmi:id的映射
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 获取对应的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.getOrDefault(mxCellId, lifelineInfo);
 
                         // 生成SystemInteractObject:MiddleService标签
                         result.append("                <SystemInteractObject:MiddlePlatformService xmi:id=\"")
@@ -323,7 +341,7 @@ public class Xtjh {
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
-                                .append(lifelineInfo)
+                                .append(lifelineXmiId)
                                 .append("\"/>\n");
 
                         // 记录已处理的lifeline名称
@@ -354,6 +372,9 @@ public class Xtjh {
 
             // 用于存储已处理的lifeline名称，避免重复
             List<String> processedLifelines = new ArrayList<>();
+            
+            // 获取mxCell id到lifeline xmi:id的映射
+            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
 
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
@@ -374,6 +395,9 @@ public class Xtjh {
                         
                         // 记录mxCell id到SystemInteractObject xmi:id的映射
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 获取对应的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.getOrDefault(mxCellId, lifelineInfo);
 
                         // 生成SystemInteractObject:BackendService标签
                         result.append("                <SystemInteractObject:BackendService xmi:id=\"")
@@ -381,7 +405,7 @@ public class Xtjh {
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
-                                .append(lifelineInfo)
+                                .append(lifelineXmiId)
                                 .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
 
                         // 记录已处理的lifeline名称
@@ -412,6 +436,9 @@ public class Xtjh {
 
             // 用于存储已处理的lifeline名称，避免重复
             List<String> processedLifelines = new ArrayList<>();
+            
+            // 获取mxCell id到lifeline xmi:id的映射
+            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
 
             // 遍历所有节点查找lifeline
             for (int i = 0; i < cellNodes.getLength(); i++) {
@@ -425,14 +452,22 @@ public class Xtjh {
                 if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
                         value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
 
-                    // 只处理包含"实体"关键字的lifeline（排除已处理的其他类型）
-                    if (value.contains("实体") && !value.contains("后台服务") && 
-                        !value.contains("中台服务") && !value.contains("页面")) {
+                    // 判断是否为实体类型：包含"实体"或以"-实体"结尾，且不包含其他服务类型关键字
+                    boolean isEntityType = (value.contains("实体") || value.endsWith("-实体")) && 
+                        !value.contains("后台服务") && 
+                        !value.contains("中台服务") && 
+                        !value.contains("页面") &&
+                        !style.contains("participant=umlActor");
+                    
+                    if (isEntityType) {
                         // 生成唯一的SystemInteractObject xmi:id
                         String systemInteractObjectId = "_" + generateId();
                         
                         // 记录mxCell id到SystemInteractObject xmi:id的映射
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 获取对应的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.getOrDefault(mxCellId, lifelineInfo);
 
                         // 生成SystemInteractObject:EntityObject标签
                         result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
@@ -440,7 +475,7 @@ public class Xtjh {
                                 .append("\" name=\"")
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
-                                .append(lifelineInfo)
+                                .append(lifelineXmiId)
                                 .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
 
                         // 记录已处理的lifeline名称
@@ -492,6 +527,54 @@ public class Xtjh {
         }
         // 找不到则返回原始ID
         return elementId;
+    }
+    
+    // 辅助方法：递归查找元素所属的根生命线
+    private String findRootLifeline(String elementId, Map<String, String> childToParentMap, Set<String> lifelineIds) {
+        if (elementId == null || elementId.isEmpty()) {
+            return null;
+        }
+        // 如果元素本身就是生命线，直接返回
+        if (lifelineIds.contains(elementId)) {
+            return elementId;
+        }
+        // 获取父元素
+        String parent = childToParentMap.get(elementId);
+        if (parent == null) {
+            return null;
+        }
+        // 如果父元素是生命线，返回父元素
+        if (lifelineIds.contains(parent)) {
+            return parent;
+        }
+        // 否则递归查找
+        return findRootLifeline(parent, childToParentMap, lifelineIds);
+    }
+    
+    // 辅助方法：根据X坐标查找对应的生命线
+    private String findLifelineByX(double x, Map<String, double[]> lifelineXRanges) {
+        String bestMatch = null;
+        double minDistance = Double.MAX_VALUE;
+        
+        for (Map.Entry<String, double[]> entry : lifelineXRanges.entrySet()) {
+            double[] range = entry.getValue();
+            double startX = range[0];
+            double endX = range[1];
+            double centerX = (startX + endX) / 2;
+            
+            // 计算坐标到生命线中心的距离
+            double distance = Math.abs(x - centerX);
+            
+            // 如果坐标在生命线范围内，或者距离更近，则更新最佳匹配
+            if (x >= startX && x <= endX) {
+                return entry.getKey(); // 精确匹配
+            } else if (distance < minDistance) {
+                minDistance = distance;
+                bestMatch = entry.getKey();
+            }
+        }
+        
+        return bestMatch;
     }
 
     // 新增方法：从XML中提取用例ID
@@ -676,14 +759,46 @@ public class Xtjh {
                 }
             }
             
-            // 第二次遍历：收集子元素到父生命线的映射
+            // 第二次遍历：收集所有元素的父元素关系
+            Map<String, String> childToParentMap = new HashMap<>();
             for (int i = 0; i < cellNodes.getLength(); i++) {
                 Element element = (Element) cellNodes.item(i);
                 String id = element.getAttribute("id");
                 String parent = element.getAttribute("parent");
                 
-                if (parent != null && lifelineIds.contains(parent)) {
-                    childToParentLifelineMap.put(id, parent);
+                if (parent != null && !parent.isEmpty() && !"0".equals(parent) && !"1".equals(parent)) {
+                    childToParentMap.put(id, parent);
+                }
+            }
+            
+            // 构建子元素到生命线的映射（递归查找）
+            for (String childId : childToParentMap.keySet()) {
+                String lifelineId = findRootLifeline(childId, childToParentMap, lifelineIds);
+                if (lifelineId != null) {
+                    childToParentLifelineMap.put(childId, lifelineId);
+                }
+            }
+            
+            // 收集所有生命线的X坐标范围，用于根据坐标匹配生命线
+            Map<String, double[]> lifelineXRanges = new HashMap<>();
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element element = (Element) cellNodes.item(i);
+                String id = element.getAttribute("id");
+                String style = element.getAttribute("style");
+                String vertex = element.getAttribute("vertex");
+                
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline")) {
+                    NodeList geometryNodes = element.getElementsByTagName("mxGeometry");
+                    if (geometryNodes.getLength() > 0) {
+                        Element geometry = (Element) geometryNodes.item(0);
+                        String xStr = geometry.getAttribute("x");
+                        String widthStr = geometry.getAttribute("width");
+                        if (!xStr.isEmpty()) {
+                            double x = Double.parseDouble(xStr);
+                            double width = widthStr.isEmpty() ? 100 : Double.parseDouble(widthStr);
+                            lifelineXRanges.put(id, new double[]{x, x + width});
+                        }
+                    }
                 }
             }
             
@@ -697,9 +812,43 @@ public class Xtjh {
                 String id = element.getAttribute("id");
                 
                 if ("1".equals(edge) && value != null && !value.isEmpty()) {
+                    // 如果source/target属性为空，尝试通过sourcePoint/targetPoint坐标查找
+                    String resolvedSource = source;
+                    String resolvedTarget = target;
+                    
+                    if ((source == null || source.isEmpty()) || (target == null || target.isEmpty())) {
+                        NodeList geometryNodes = element.getElementsByTagName("mxGeometry");
+                        if (geometryNodes.getLength() > 0) {
+                            Element geometry = (Element) geometryNodes.item(0);
+                            NodeList pointNodes = geometry.getElementsByTagName("mxPoint");
+                            
+                            Double sourceX = null;
+                            Double targetX = null;
+                            
+                            for (int j = 0; j < pointNodes.getLength(); j++) {
+                                Element point = (Element) pointNodes.item(j);
+                                String as = point.getAttribute("as");
+                                String xStr = point.getAttribute("x");
+                                
+                                if ("sourcePoint".equals(as) && !xStr.isEmpty()) {
+                                    sourceX = Double.parseDouble(xStr);
+                                } else if ("targetPoint".equals(as) && !xStr.isEmpty()) {
+                                    targetX = Double.parseDouble(xStr);
+                                }
+                            }
+                            
+                            if ((source == null || source.isEmpty()) && sourceX != null) {
+                                resolvedSource = findLifelineByX(sourceX, lifelineXRanges);
+                            }
+                            if ((target == null || target.isEmpty()) && targetX != null) {
+                                resolvedTarget = findLifelineByX(targetX, lifelineXRanges);
+                            }
+                        }
+                    }
+                    
                     // 解析source和target到生命线
-                    String sourceLifeline = resolveToLifeline(source, childToParentLifelineMap, lifelineIds);
-                    String targetLifeline = resolveToLifeline(target, childToParentLifelineMap, lifelineIds);
+                    String sourceLifeline = resolveToLifeline(resolvedSource, childToParentLifelineMap, lifelineIds);
+                    String targetLifeline = resolveToLifeline(resolvedTarget, childToParentLifelineMap, lifelineIds);
                     
                     // 生成发送和接收事件的ID
                     String sendEventId = "_MessageSendEvent_" + generateId();
@@ -765,15 +914,48 @@ public class Xtjh {
                 }
             }
             
-            // 收集所有子元素到父生命线的映射（如激活框等）
+            // 先收集所有生命线的X坐标范围，用于根据坐标匹配生命线
+            Map<String, double[]> lifelineXRanges = new HashMap<>(); // mxCell id -> [startX, endX]
+            for (int i = 0; i < lifelineNodes.getLength(); i++) {
+                Element element = (Element) lifelineNodes.item(i);
+                String id = element.getAttribute("id");
+                String style = element.getAttribute("style");
+                String vertex = element.getAttribute("vertex");
+                
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline")) {
+                    // 获取生命线的几何信息
+                    NodeList geometryNodes = element.getElementsByTagName("mxGeometry");
+                    if (geometryNodes.getLength() > 0) {
+                        Element geometry = (Element) geometryNodes.item(0);
+                        String xStr = geometry.getAttribute("x");
+                        String widthStr = geometry.getAttribute("width");
+                        if (!xStr.isEmpty()) {
+                            double x = Double.parseDouble(xStr);
+                            double width = widthStr.isEmpty() ? 100 : Double.parseDouble(widthStr);
+                            lifelineXRanges.put(id, new double[]{x, x + width});
+                        }
+                    }
+                }
+            }
+            
+            // 收集所有子元素到父元素的映射（包括激活框等）
+            Map<String, String> childToParentMap = new HashMap<>(); // 子元素到直接父元素的映射
             for (int i = 0; i < lifelineNodes.getLength(); i++) {
                 Element element = (Element) lifelineNodes.item(i);
                 String id = element.getAttribute("id");
                 String parent = element.getAttribute("parent");
                 
-                // 如果父元素是生命线，则记录映射
-                if (parent != null && lifelineIds.contains(parent)) {
-                    childToParentLifelineMap.put(id, parent);
+                // 记录所有元素的父元素关系
+                if (parent != null && !parent.isEmpty() && !"0".equals(parent) && !"1".equals(parent)) {
+                    childToParentMap.put(id, parent);
+                }
+            }
+            
+            // 构建子元素到生命线的映射（递归查找）
+            for (String childId : childToParentMap.keySet()) {
+                String lifelineId = findRootLifeline(childId, childToParentMap, lifelineIds);
+                if (lifelineId != null) {
+                    childToParentLifelineMap.put(childId, lifelineId);
                 }
             }
             
@@ -791,9 +973,46 @@ public class Xtjh {
                 if ("1".equals(edge) && value != null && !value.isEmpty()) {
                     MessageInfo messageInfo = new MessageInfo();
                     messageInfo.id = id;
+                    
+                    // 如果source/target属性为空，尝试通过sourcePoint/targetPoint坐标查找对应的生命线
+                    String resolvedSource = source;
+                    String resolvedTarget = target;
+                    
+                    if ((source == null || source.isEmpty()) || (target == null || target.isEmpty())) {
+                        // 查找mxGeometry子元素中的sourcePoint和targetPoint
+                        NodeList geometryNodes = element.getElementsByTagName("mxGeometry");
+                        if (geometryNodes.getLength() > 0) {
+                            Element geometry = (Element) geometryNodes.item(0);
+                            NodeList pointNodes = geometry.getElementsByTagName("mxPoint");
+                            
+                            Double sourceX = null;
+                            Double targetX = null;
+                            
+                            for (int j = 0; j < pointNodes.getLength(); j++) {
+                                Element point = (Element) pointNodes.item(j);
+                                String as = point.getAttribute("as");
+                                String xStr = point.getAttribute("x");
+                                
+                                if ("sourcePoint".equals(as) && !xStr.isEmpty()) {
+                                    sourceX = Double.parseDouble(xStr);
+                                } else if ("targetPoint".equals(as) && !xStr.isEmpty()) {
+                                    targetX = Double.parseDouble(xStr);
+                                }
+                            }
+                            
+                            // 根据坐标匹配生命线
+                            if ((source == null || source.isEmpty()) && sourceX != null) {
+                                resolvedSource = findLifelineByX(sourceX, lifelineXRanges);
+                            }
+                            if ((target == null || target.isEmpty()) && targetX != null) {
+                                resolvedTarget = findLifelineByX(targetX, lifelineXRanges);
+                            }
+                        }
+                    }
+                    
                     // 如果source/target是子元素，追溯到父生命线
-                    messageInfo.source = resolveToLifeline(source, childToParentLifelineMap, lifelineIds);
-                    messageInfo.target = resolveToLifeline(target, childToParentLifelineMap, lifelineIds);
+                    messageInfo.source = resolveToLifeline(resolvedSource, childToParentLifelineMap, lifelineIds);
+                    messageInfo.target = resolveToLifeline(resolvedTarget, childToParentLifelineMap, lifelineIds);
                     messageInfo.value = value;
                     messageInfo.sequence = messageSequence++;
                     messageInfos.add(messageInfo);
