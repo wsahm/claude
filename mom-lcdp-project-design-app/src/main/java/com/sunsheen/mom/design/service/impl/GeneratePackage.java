@@ -245,17 +245,35 @@ public class GeneratePackage {
         }
 
         // 4. 模块与用例映射Profile（ModuleUseCaseMapping）
+        // 根据用例名称找到对应的子模块，使用子模块的Profile ID作为module属性
         for (FunctionModule module : functionModules) {
-            String moduleProfileId = moduleToProfileIdMap.get(module.getId());
             for (FunctionPoint point : module.getFunctionPoints()) {
                 String mappingClassId = "_ModuleUseCaseMapping_" + module.getId() + "_" + point.getId();
                 String mappingId = "_ModuleUseCaseMapping_" + UUID.randomUUID().toString().replace("-", "");
-                // 假设用例的Profile id为功能点ID（实际需关联真实用例ID）
+                // 用例的Profile id
                 String useCaseId = "_SystemUseCase_" + point.getId();
                 String s = cleanHtmlTags(useCaseId);
                 String s1 = cleanHtmlTags(mappingClassId);
+                
+                // 根据用例名称查找对应的子模块（名称匹配）
+                String targetModuleProfileId = null;
+                String pointName = cleanHtmlTags(point.getName());
+                for (FunctionModule childModule : functionModules) {
+                    String childModuleName = cleanHtmlTags(childModule.getName());
+                    // 如果子模块名称与用例名称匹配，并且该子模块属于当前父模块
+                    if (childModuleName.equals(pointName) && module.getId().equals(childModule.getPart())) {
+                        targetModuleProfileId = moduleToProfileIdMap.get(childModule.getId());
+                        break;
+                    }
+                }
+                
+                // 如果找不到对应的子模块，使用父模块的Profile ID作为默认值
+                if (targetModuleProfileId == null) {
+                    targetModuleProfileId = moduleToProfileIdMap.get(module.getId());
+                }
+                
                 xmlBuilder.append(String.format("  <ModuleAndUseCaseRefinement:ModuleUseCaseMapping xmi:id=\"%s\" usecase=\"%s\" module=\"%s\" base_Class=\"%s\"/>\n",
-                        mappingId, s, moduleProfileId, s1));
+                        mappingId, s, targetModuleProfileId, s1));
             }
         }
 
