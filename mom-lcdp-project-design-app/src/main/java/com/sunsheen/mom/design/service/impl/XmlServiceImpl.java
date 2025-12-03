@@ -746,7 +746,21 @@ public class XmlServiceImpl implements XmlModelService {
                 }
             }
         }
+        // 建立子图名称到ProcessAnalyze id的映射（用于顶层图节点查找对应子图）
+        Map<String, String> subDiagramNameToProcessAnalyzeIdMap = new HashMap<>();
+        
         List<UseCaseDiagram> useCaseDiagrams = useCaseDiagramRepository.findAllBySceneId(sceneId);
+        // 第一轮：收集所有子图的名称和ProcessAnalyze id的映射
+        if (!useCaseDiagrams.isEmpty()) {
+            for (UseCaseDiagram useCaseDiagram : useCaseDiagrams) {
+                String diagramName = useCaseDiagram.getName();
+                String diagramId = useCaseDiagram.getId();
+                if (diagramName != null && !diagramName.isEmpty()) {
+                    subDiagramNameToProcessAnalyzeIdMap.put(diagramName, "_ProcessAnalyze_" + diagramId);
+                }
+            }
+        }
+        
         if (!useCaseDiagrams.isEmpty()) {
             for (UseCaseDiagram useCaseDiagram : useCaseDiagrams) {
                 String id = useCaseDiagram.getId();
@@ -808,11 +822,11 @@ public class XmlServiceImpl implements XmlModelService {
                 xmlBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(), sceneId, false));
                 stringBuilder.append(generateProcessAnalyzeProfile(id, activityId, nodeIds.toString(), sceneId, false));
 
-                // 生成UML Profile - ProcessNode（带relatedProcessAnalyze属性）
+                // 生成UML Profile - ProcessNode（子图节点的relatedProcessAnalyze属性为空）
                 xmlBuilder.append("      <!-- 流程分析节点的Profile -->\n");
                 stringBuilder.append("      <!-- 流程分析节点的Profile -->\n");
-                xmlBuilder.append(generateProcessNodeProfiles(activityId, initialNodes, actionNodes, finalNodes, processAnalyzeId));
-                stringBuilder.append(generateProcessNodeProfiles(activityId, initialNodes, actionNodes, finalNodes, processAnalyzeId));
+                xmlBuilder.append(generateProcessNodeProfiles(activityId, initialNodes, actionNodes, finalNodes, ""));
+                stringBuilder.append(generateProcessNodeProfiles(activityId, initialNodes, actionNodes, finalNodes, ""));
             }
         }
         
@@ -864,11 +878,11 @@ public class XmlServiceImpl implements XmlModelService {
                     xmlBuilder.append(generateProcessAnalyzeProfile(totalId, totalActivityId, totalNodeIds.toString(), sceneId, true));
                     stringBuilder.append(generateProcessAnalyzeProfile(totalId, totalActivityId, totalNodeIds.toString(), sceneId, true));
                     
-                    // 生成总图的ProcessNode
+                    // 生成总图的ProcessNode（顶层图节点的relatedProcessAnalyze属性指向其代表的子图）
                     xmlBuilder.append("      <!-- 总图流程分析节点的Profile -->\n");
                     stringBuilder.append("      <!-- 总图流程分析节点的Profile -->\n");
-                    xmlBuilder.append(generateProcessNodeProfiles(totalActivityId, initialNodes, actionNodes, finalNodes, totalProcessAnalyzeId));
-                    stringBuilder.append(generateProcessNodeProfiles(totalActivityId, initialNodes, actionNodes, finalNodes, totalProcessAnalyzeId));
+                    xmlBuilder.append(generateProcessNodeProfilesForTopLevel(totalActivityId, initialNodes, actionNodes, finalNodes, subDiagramNameToProcessAnalyzeIdMap));
+                    stringBuilder.append(generateProcessNodeProfilesForTopLevel(totalActivityId, initialNodes, actionNodes, finalNodes, subDiagramNameToProcessAnalyzeIdMap));
                 } catch (Exception e) {
                     // 解析异常，跳过总图处理
                 }
@@ -1381,6 +1395,64 @@ public class XmlServiceImpl implements XmlModelService {
                     .append(nodeId)
                     .append("\" relatedProcessAnalyze=\"")
                     .append(relatedProcessAnalyzeId)
+                    .append("\"/>\n");
+        }
+        return profilesBuilder.toString();
+    }
+
+    // 生成顶层图ProcessNode:ProcessNode Profiles的独立方法
+    // 顶层图节点的relatedProcessAnalyze属性根据节点名称查找对应的子图ProcessAnalyze id
+    private String generateProcessNodeProfilesForTopLevel(String activityId, NodeList initialNodes, NodeList actionNodes, NodeList finalNodes, Map<String, String> subDiagramNameToProcessAnalyzeIdMap) {
+        StringBuilder profilesBuilder = new StringBuilder();
+        // 起始节点Profile（起始节点不对应子图，relatedProcessAnalyze为空）
+        for (int i = 0; i < initialNodes.getLength(); i++) {
+            Element node = (Element) initialNodes.item(i);
+            String nodeId = "_Node_" + node.getAttribute("id");
+            profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
+                    .append(node.getAttribute("id"))
+                    .append("\" relatedSystemUseCase=\"")
+                    .append("")
+                    .append("\" base_ActivityNode=\"")
+                    .append(nodeId)
+                    .append("\" relatedProcessAnalyze=\"")
+                    .append("")
+                    .append("\"/>\n");
+        }
+        // 操作节点Profile（根据节点名称查找对应的子图）
+        for (int i = 0; i < actionNodes.getLength(); i++) {
+            Element node = (Element) actionNodes.item(i);
+            String nodeId = "_Node_" + node.getAttribute("id");
+            String nodeValue = node.getAttribute("value");
+            
+            // 从节点名称中提取子图名称（例如："AO执行过程信息监控-重置" -> "AO执行过程信息监控"）
+            String relatedProcessAnalyzeId = "";
+            if (nodeValue != null && nodeValue.contains("-")) {
+                String subDiagramName = nodeValue.substring(0, nodeValue.lastIndexOf("-"));
+                relatedProcessAnalyzeId = subDiagramNameToProcessAnalyzeIdMap.getOrDefault(subDiagramName, "");
+            }
+            
+            profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
+                    .append(node.getAttribute("id"))
+                    .append("\" relatedSystemUseCase=\"_SystemUseCase_")
+                    .append(node.getAttribute("id"))
+                    .append("\" base_ActivityNode=\"")
+                    .append(nodeId)
+                    .append("\" relatedProcessAnalyze=\"")
+                    .append(relatedProcessAnalyzeId)
+                    .append("\"/>\n");
+        }
+        // 结束节点Profile（结束节点不对应子图，relatedProcessAnalyze为空）
+        for (int i = 0; i < finalNodes.getLength(); i++) {
+            Element node = (Element) finalNodes.item(i);
+            String nodeId = "_Node_" + node.getAttribute("id");
+            profilesBuilder.append("        <ProcessNode:ProcessNode xmi:id=\"_ProcessNode_")
+                    .append(node.getAttribute("id"))
+                    .append("\" relatedSystemUseCase=\"")
+                    .append("")
+                    .append("\" base_ActivityNode=\"")
+                    .append(nodeId)
+                    .append("\" relatedProcessAnalyze=\"")
+                    .append("")
                     .append("\"/>\n");
         }
         return profilesBuilder.toString();
