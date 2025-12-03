@@ -23,4 +23,7 @@ public interface SystemRoleModuleRelationRepository extends JpaRepository<System
     List<SystemRoleModuleRelation> findByRoleIdAndModuleId(long roleId, String moduleId);
 
     List<SystemRoleModuleRelation> findByRoleIdIn(Collection<Long> roleIds);
+
+    // 根据functionId查询关联的角色关系
+    List<SystemRoleModuleRelation> findByFunctionId(String functionId);
 }

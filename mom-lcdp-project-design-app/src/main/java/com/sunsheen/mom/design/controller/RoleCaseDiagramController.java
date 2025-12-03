@@ -138,7 +138,7 @@ public class RoleCaseDiagramController {
      * @param useCaseContent 用例图
      * @return 功能点权限信息
      */
-    private List<TreeNodeDto> getFunctionPointNodeList(Integer roleId, String moduleId, String useCaseContent) {
+    public List<TreeNodeDto> getFunctionPointNodeList(Integer roleId, String moduleId, String useCaseContent) {
         List<TreeNodeDto> treeNodeDtoList = new ArrayList<>();
         List<SystemRoleModuleRelation> roleFunctionRelations = systemRoleModuleRelationRepository.findByRoleIdAndModuleId(roleId, moduleId);
         Map<String, List<SystemRoleModuleRelation>> roleFunctionRelationListMap = new LinkedHashMap<>();

@@ -1,5 +1,7 @@
 package com.sunsheen.mom.design.service.impl;
 
+import com.sunsheen.mom.design.controller.RoleCaseDiagramController;
+import com.sunsheen.mom.design.pojo.dto.TreeNodeDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
 import com.sunsheen.mom.design.repository.*;
@@ -24,6 +26,9 @@ public class GeneratePackage {
     private UmlDataRepository umlDataRepository;
 
     @Autowired
+    private RoleCaseDiagramController roleCaseDiagramController;
+
+    @Autowired
     private DrawioParser drawioParser;
 
     @Autowired
@@ -35,6 +40,8 @@ public class GeneratePackage {
     private FactoryRepository factoryRepository;
     @Resource
     private MajorRepository majorRepository;
+    @Autowired
+    private SystemRoleModuleRelationRepository systemRoleModuleRelationRepository;
 
     // 缓存功能模块信息
     static List<FunctionModule> functionModules = new ArrayList<>();
@@ -204,10 +211,52 @@ public class GeneratePackage {
 
             String executer = null;
 
-            List<Role> role = roleService.getRolesByProjectId(projectId);
-            for (Role role1 : role) {
-                if (role1.getName().equals(roleName)){
-                    executer = "_SystemUser_" + role1.getId();
+            List<Role> allRoles = roleService.getRolesByProjectId(projectId);
+            
+            // 对于子模块（有part属性的），通过getFunctionPointNodeList查询关联的角色
+            if (module.getPart() != null) {
+                // 通过part属性找到父模块对应的UseCaseDiagram
+                String parentModuleId = module.getPart(); // 父模块ID格式：用例图名称_ModuleId
+                // 找到父模块对应的UseCaseDiagram
+                List<UseCaseDiagram> useCaseDiagramList = useCaseDiagramRepository.findBySceneId(sceneId);
+                UseCaseDiagram targetDiagram = null;
+                for (UseCaseDiagram diagram : useCaseDiagramList) {
+                    String diagramModuleId = diagram.getName() + "_ModuleId";
+                    if (diagramModuleId.equals(parentModuleId)) {
+                        targetDiagram = diagram;
+                        break;
+                    }
+                }
+                
+                if (targetDiagram != null) {
+                    // 遍历所有角色，查询哪些角色勾选了当前子模块
+                    List<String> executerList = new ArrayList<>();
+                    for (Role role : allRoles) {
+                        // 调用getFunctionPointNodeList获取该角色可执行的功能点
+                        List<TreeNodeDto> functionPoints = roleCaseDiagramController.getFunctionPointNodeList(
+                                role.getId().intValue(), 
+                                targetDiagram.getId(), 
+                                targetDiagram.getDiagramContent());
+                        // 检查当前子模块是否在该角色的权限列表中（通过名称匹配）
+                        for (TreeNodeDto funcPoint : functionPoints) {
+                            String funcPointName = cleanHtmlTags(funcPoint.getName());
+                            String moduleName = cleanHtmlTags(module.getName());
+                            if (funcPointName != null && funcPointName.equals(moduleName) && funcPoint.getChecked()) {
+                                executerList.add("_SystemUser_" + role.getId());
+                                break;
+                            }
+                        }
+                    }
+                    if (!executerList.isEmpty()) {
+                        executer = String.join(" ", executerList);
+                    }
+                }
+            } else {
+                // 父模块使用原有的roleName匹配逻辑
+                for (Role role1 : allRoles) {
+                    if (role1.getName().equals(roleName)){
+                        executer = "_SystemUser_" + role1.getId();
+                    }
                 }
             }
             xmlBuilder.append(String.format("  <SystemModule:SystemModule xmi:id=\"%s\" base_Class=\"%s\" ",
