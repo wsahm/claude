@@ -572,7 +572,7 @@ public class GenerateConceptEntityPackage {
     }
 
     // 实体缓存：存储实体名称和Entity:Entity标签xmi:id的映射关系
-    static Map<String, String> entityCache = new HashMap<>();
+    public static Map<String, String> entityCache = new HashMap<>();
     /**
      * 生成完整的实体相关Profile定义
      * 包含：实体Profile、实体属性Profile、实体关系Profile（按1:1/1:N/N:M动态匹配UML标签）

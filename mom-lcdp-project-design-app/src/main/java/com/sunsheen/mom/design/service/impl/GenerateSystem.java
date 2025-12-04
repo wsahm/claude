@@ -161,36 +161,53 @@ public class GenerateSystem {
         List<String> systemInteractIds = new ArrayList<>();
         String systemInteractsStr = String.join(" ", systemInteractIds);
         
-        // 获取relatedModule
-        String businessUseCaseId = confirmSystemUseCase.getBusinessUseCaseId();
-        BusinessUseCase businessUseCase = null;
-        if (businessUseCaseId != null && !businessUseCaseId.isEmpty()) {
-            Optional<BusinessUseCase> optionalBusinessUseCase = businessUseCaseRepository.findById(businessUseCaseId);
-            businessUseCase = optionalBusinessUseCase.orElse(null);
-        }
-        if (businessUseCase == null) {
-            String code = confirmSystemUseCase.getCode();
-            if (code != null && !code.isEmpty()) {
-                businessUseCase = businessUseCaseRepository.findByCode(code);
+        // 获取relatedModule - 通过 itemId 关联查找，避免名称重复问题
+        String moduleId = null;
+        String itemId = confirmSystemUseCase.getItemId();
+        List<GeneratePackage.FunctionModule> functionModules = GeneratePackage.functionModules;
+        
+        // 优先通过 itemId 精确匹配模块ID（子模块的ID对应用例图中的mxCell id）
+        if (itemId != null && !itemId.isEmpty()) {
+            for (GeneratePackage.FunctionModule functionModule : functionModules) {
+                // FunctionModule 的 id 对应用例图中的 mxCell id
+                if (itemId.equals(functionModule.getId())) {
+                    moduleId = functionModule.getId();
+                    break;
+                }
             }
         }
         
-        String sceneUnitName = "";
-        if (businessUseCase != null) {
-            String sceneUnitId = businessUseCase.getSceneUnitId();
-            if (sceneUnitId != null && !sceneUnitId.isEmpty()) {
-                Optional<SceneUnit> byId = sceneUnitRepository.findById(sceneUnitId);
-                SceneUnit sceneUnit = byId.orElse(null);
-                sceneUnitName = sceneUnit != null ? sceneUnit.getName() : "";
+        // 如果通过 itemId 找不到，使用原有逻辑作为备选
+        if (moduleId == null) {
+            String businessUseCaseId = confirmSystemUseCase.getBusinessUseCaseId();
+            BusinessUseCase businessUseCase = null;
+            if (businessUseCaseId != null && !businessUseCaseId.isEmpty()) {
+                Optional<BusinessUseCase> optionalBusinessUseCase = businessUseCaseRepository.findById(businessUseCaseId);
+                businessUseCase = optionalBusinessUseCase.orElse(null);
             }
-        }
-        String moduleId = null;
-        List<GeneratePackage.FunctionModule> functionModules = GeneratePackage.functionModules;
-        for (GeneratePackage.FunctionModule functionModule : functionModules) {
-            String part = functionModule.getPart();
-            String name1 = functionModule.getName();
-            if (sceneUnitName.equals(part) || systemUsecaseName.equals(name1)){
-                moduleId = functionModule.getId();
+            if (businessUseCase == null) {
+                String code = confirmSystemUseCase.getCode();
+                if (code != null && !code.isEmpty()) {
+                    businessUseCase = businessUseCaseRepository.findByCode(code);
+                }
+            }
+            
+            String sceneUnitName = "";
+            if (businessUseCase != null) {
+                String sceneUnitId = businessUseCase.getSceneUnitId();
+                if (sceneUnitId != null && !sceneUnitId.isEmpty()) {
+                    Optional<SceneUnit> byId = sceneUnitRepository.findById(sceneUnitId);
+                    SceneUnit sceneUnit = byId.orElse(null);
+                    sceneUnitName = sceneUnit != null ? sceneUnit.getName() : "";
+                }
+            }
+            
+            for (GeneratePackage.FunctionModule functionModule : functionModules) {
+                String part = functionModule.getPart();
+                String name1 = functionModule.getName();
+                if (sceneUnitName.equals(part) || systemUsecaseName.equals(name1)){
+                    moduleId = functionModule.getId();
+                }
             }
         }
         

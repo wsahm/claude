@@ -3,6 +3,7 @@ package com.sunsheen.mom.design.util;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.entity.drawio.UseCase;
 import com.sunsheen.mom.design.repository.*;
+import com.sunsheen.mom.design.service.impl.GenerateConceptEntityPackage;
 import com.sunsheen.mom.design.service.impl.XmlServiceImpl;
 import com.sunsheen.mom.design.util.UmlLifelineGenerator;
 import jakarta.annotation.Resource;
@@ -509,6 +510,13 @@ public class Xtjh {
                         
                         // 获取对应的lifeline xmi:id
                         String lifelineXmiId = mxCellToLifelineIdMap.getOrDefault(mxCellId, lifelineInfo);
+                        
+                        // 查找 associatedEntity：去掉 "-实体" 后缀，从 entityCache 中查找对应的 Entity:Entity xmi:id
+                        String entityName = value;
+                        if (entityName.endsWith("-实体")) {
+                            entityName = entityName.substring(0, entityName.length() - 3);
+                        }
+                        String associatedEntityId = GenerateConceptEntityPackage.entityCache.getOrDefault(entityName, "");
 
                         // 生成SystemInteractObject:EntityObject标签
                         result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
@@ -517,7 +525,9 @@ public class Xtjh {
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
                                 .append(lifelineXmiId)
-                                .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
+                                .append("\" keywords=\"\" associatedEntity=\"")
+                                .append(associatedEntityId)
+                                .append("\"/>\n");
 
                         // 记录已处理的lifeline名称
                         processedLifelines.add(value);
@@ -795,6 +805,13 @@ public class Xtjh {
                         if (currentMxCellId != null) {
                             itemIdToSystemInteractionObjectsMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractObjectId);
                         }
+                        
+                        // 查找 associatedEntity：去掉 "-实体" 后缀，从 entityCache 中查找对应的 Entity:Entity xmi:id
+                        String entityName = value;
+                        if (entityName.endsWith("-实体")) {
+                            entityName = entityName.substring(0, entityName.length() - 3);
+                        }
+                        String associatedEntityId = GenerateConceptEntityPackage.entityCache.getOrDefault(entityName, "");
 
                         result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
                                 .append(systemInteractObjectId)
@@ -802,7 +819,9 @@ public class Xtjh {
                                 .append(value)
                                 .append("\" base_Lifeline=\"")
                                 .append(lifelineXmiId)
-                                .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
+                                .append("\" keywords=\"\" associatedEntity=\"")
+                                .append(associatedEntityId)
+                                .append("\"/>\n");
                         processedLifelines.add(value);
                     }
                 }
@@ -987,12 +1006,21 @@ public class Xtjh {
                               .append("\"/>\n");
                     } else {
                         // 默认为实体对象
+                        // 查找 associatedEntity：去掉 "-实体" 后缀，从 entityCache 中查找对应的 Entity:Entity xmi:id
+                        String entityName = value;
+                        if (entityName.endsWith("-实体")) {
+                            entityName = entityName.substring(0, entityName.length() - 3);
+                        }
+                        String associatedEntityId = GenerateConceptEntityPackage.entityCache.getOrDefault(entityName, "");
+                        
                         result.append("    <SystemInteractObject:EntityObject xmi:id=\"")
                               .append("_" + generateId())
                               .append("\" name=\"")
                               .append(value)
                               .append("\" base_Lifeline=\"")
                               .append(lifelineId)
+                              .append("\" keywords=\"\" associatedEntity=\"")
+                              .append(associatedEntityId)
                               .append("\"/>\n");
                     }
                 }
