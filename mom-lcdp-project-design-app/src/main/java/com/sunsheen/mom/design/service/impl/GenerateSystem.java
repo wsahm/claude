@@ -128,7 +128,8 @@ public class GenerateSystem {
     }
     String entityLifelineId = "_Lifeline_Entity_" + generateId();
     String s5 = null;
-    // 生成系统交互Profile定义
+    // 生成系统交互Profile定义 - 只生成 SystemInteractionDiagram 标签
+    // SystemInteractObject 标签由 Xtjh.stringBuilderP 生成，因为它使用的是与 uml:Lifeline 一致的 xmi:id
     public String generateSystemInteractionProfileDefinition(String confirmUseCaseId,String projectId,String sceneId) {
         systemUsers.clear();
         List<Role> roleS = roleService.getRolesByProjectId(projectId);
@@ -142,89 +143,14 @@ public class GenerateSystem {
         // 1. 获取系统用例确认信息
         SystemUseCaseConfirm confirmSystemUseCase = systemUseCaseConfirmRepository.findByItemId(confirmUseCaseId);
         if (confirmSystemUseCase == null) {
-            throw new IllegalArgumentException("系统用例确认信息不存在: " + confirmUseCaseId);
+            // 如果找不到，返回空字符串，不抛出异常
+            return "";
         }
 
         StringBuilder xmlBuilder = new StringBuilder();
-        xmlBuilder.append("  <!-- 系统交互Profile定义 -->\n");
-        String role = confirmSystemUseCase.getRole();
         String systemUsecaseName = confirmSystemUseCase.getName();
-        String tbObjectName = confirmSystemUseCase.getObject();
-        List<String> opSteps = extractOperationSteps(confirmSystemUseCase.getMain(), role);
 
-        // 收集Profile IDs
-        List<String> systemInteractionObjects = new ArrayList<>();
-        List<String> interactionMessages = new ArrayList<>();
-
-        // 2. 生成用户对象Profile
-        String userLifelineId = "_Lifeline_User_" + generateId();
-        String userProfileId = "_Profile_User_" + generateId();
-        xmlBuilder.append("  <SystemInteractObject:User xmi:id=\"").append(userProfileId).append("\" ");
-        xmlBuilder.append("name=\"").append(role).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(userLifelineId).append("\" ");
-        if(role != null){
-            for (SystemUser user : systemUsers) {
-                if (role.equals(user.getRoleName())){
-                    xmlBuilder.append("associatedSystemUser=\"").append(user.getUmlActorId()).append("\"/>\n");
-                }
-            }
-        }else {
-            xmlBuilder.append("associatedSystemUser=\"").append("").append("\"/>\n");
-        }
-        systemInteractionObjects.add(userProfileId);
-
-        // 3. 生成UI页面Profile
-        String uiPageLifelineId = "_Lifeline_UIPage_" + generateId();
-        String uiPageProfileId = "_Profile_UIPage_" + generateId();
-        xmlBuilder.append("  <SystemInteractObject:UIPage xmi:id=\"").append(uiPageProfileId).append("\" ");
-        String s = cleanHtmlTags(systemUsecaseName);
-        xmlBuilder.append("name=\"").append(s).append("页面\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(uiPageLifelineId).append("\" ");
-        xmlBuilder.append("associatedPage=\"").append(getAssociatedPageId(systemUsecaseName)).append("\" ");
-        xmlBuilder.append("associatedComponent=\"").append(getAssociatedComponentId(systemUsecaseName)).append("\"/>\n");
-        systemInteractionObjects.add(uiPageProfileId);
-
-        // 4. 生成实体对象Profile
-        List<BusinessObject> objects = businessObjectService.findByProjectId(projectId);
-        List<GenerateConceptEntityPackage.Entity> entities = objects.stream().map(entity -> new GenerateConceptEntityPackage.Entity(entity.getId(), entity.getName())).collect(Collectors.toList());
-        String entityProfileId = "_Profile_Entity_" + generateId();
-        xmlBuilder.append("  <SystemInteractObject:EntityObject xmi:id=\"").append(entityProfileId).append("\" ");
-        xmlBuilder.append("name=\"").append(tbObjectName).append("\" ");
-        xmlBuilder.append("base_Lifeline=\"").append(entityLifelineId).append("\" ");
-        xmlBuilder.append("keywords=\"").append(extractKeywords(tbObjectName)).append("\" ");
-
-        xmlBuilder.append("associatedEntity=\"").append(escapeXml(entities.get(0).getProfileId())).append("\"/>\n");
-
-        //xmlBuilder.append("associatedEntity=\"").append(getAssociatedEntityId(tbObjectName)).append("\"/>\n");
-        systemInteractionObjects.add(entityProfileId);
-
-        // 5. 生成中台服务Profile
-        //String middleServiceLifelineId = "_Lifeline_MiddleService_" + generateId(); // 删除未使用的变量
-        String middleServiceProfileId = "_Profile_MiddleService_" + generateId(); // 新增middle service profile ID
-        xmlBuilder.append("  <SystemInteractObject:MiddlePlatformService xmi:id=\"").append(middleServiceProfileId).append("\" ");
-        String s1 = cleanHtmlTags(systemUsecaseName);
-        xmlBuilder.append("name=\"").append(s1).append("-中台服务\" base_Lifeline=\"").append(middleLifelineId).append("\" ");
-        xmlBuilder.append("displayName=\"").append(s1).append("中台服务\"/>\n");
-        systemInteractionObjects.add(middleServiceProfileId);
-
-        // 6. 生成后台服务Profile
-        //String backendServiceLifelineId = "_Lifeline_BackendService_" + generateId(); // 删除未使用的变量
-        String backendServiceProfileId = "_Profile_BackendService_" + generateId();
-        xmlBuilder.append("  <SystemInteractObject:BackendService xmi:id=\"").append(backendServiceProfileId).append("\" ");
-        String s2 = cleanHtmlTags(systemUsecaseName);
-        xmlBuilder.append("name=\"").append(s2).append("-后台服务\" base_Lifeline=\"").append(backendLifelineId).append("\" ");
-        xmlBuilder.append("displayName=\"").append(s2).append("后台服务\"/>\n");
-        systemInteractionObjects.add(backendServiceProfileId);
-
-        // 7. 生成系统交互消息Profile（基于实际业务步骤）
-        interactionMessages.addAll(generateInteractionMessageProfiles(xmlBuilder, userProfileId, uiPageProfileId,
-                middleServiceProfileId, backendServiceProfileId,
-                entityProfileId, opSteps, systemUsecaseName, tbObjectName, messageIds));
-
-        // 8. 生成组合片段Profile
-        generateCombinedFragmentProfiles(xmlBuilder,sceneId);
-
-        // 9. 生成系统交互图Profile定义 (SystemInteractionDiagram)
+        // 生成系统交互图 Profile定义 (SystemInteractionDiagram)
         String diagramId = "_SystemInteractionDiagram_" + generateId();
         
         // 收集systemInteractionCombinedFragments - 从 MxGraphToUmlConverter 获取
@@ -233,17 +159,15 @@ public class GenerateSystem {
         
         // 收集systemInteracts - 用户交互Profile的ID（如果有的话）
         List<String> systemInteractIds = new ArrayList<>();
-        // 目前没有生成SystemInteractionControl:SystemInteract标签，设置为空
         String systemInteractsStr = String.join(" ", systemInteractIds);
         
-        // 获取relatedModule - 通过businessUseCaseId查询，避免code为空的问题
+        // 获取relatedModule
         String businessUseCaseId = confirmSystemUseCase.getBusinessUseCaseId();
         BusinessUseCase businessUseCase = null;
         if (businessUseCaseId != null && !businessUseCaseId.isEmpty()) {
             Optional<BusinessUseCase> optionalBusinessUseCase = businessUseCaseRepository.findById(businessUseCaseId);
             businessUseCase = optionalBusinessUseCase.orElse(null);
         }
-        // 如果byId查不到，尝试通过code查询
         if (businessUseCase == null) {
             String code = confirmSystemUseCase.getCode();
             if (code != null && !code.isEmpty()) {
@@ -280,9 +204,12 @@ public class GenerateSystem {
         // 从 Xtjh 的映射中获取正确的 interactionId，建立与 UML Interaction 的关联关系
         String baseInteractionId = Xtjh.itemIdToInteractionIdMap.get(confirmUseCaseId);
         if (baseInteractionId == null || baseInteractionId.isEmpty()) {
-            // 如果没有找到映射，使用默认的 interactionId
             baseInteractionId = interactionId;
         }
+        
+        // 从 Xtjh 获取 systemInteractionObjects 和 interactionMessages 的 ID 列表
+        List<String> systemInteractionObjects = Xtjh.itemIdToSystemInteractionObjectsMap.getOrDefault(confirmUseCaseId, new ArrayList<>());
+        List<String> interactionMessages = Xtjh.itemIdToInteractionMessagesMap.getOrDefault(confirmUseCaseId, new ArrayList<>());
         
         // 生成标签
         xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram xmi:id=\"").append(diagramId).append("\" ");

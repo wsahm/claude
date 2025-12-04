@@ -47,10 +47,21 @@ public class Xtjh {
     
     // 存储 mxCell id（itemId）到 interactionId 的映射，供 GenerateSystem 使用
     public static Map<String, String> itemIdToInteractionIdMap = new HashMap<>();
+    
+    // 存储 mxCell id（itemId）到 SystemInteractionObjects ID列表的映射
+    public static Map<String, List<String>> itemIdToSystemInteractionObjectsMap = new HashMap<>();
+    
+    // 存储 mxCell id（itemId）到 InteractionMessages ID列表的映射
+    public static Map<String, List<String>> itemIdToInteractionMessagesMap = new HashMap<>();
+    
+    // 当前处理的 mxCellId，用于在生成标签时收集 ID
+    private String currentMxCellId = null;
     public String xtjh(String sceneId){
         stringBuilderP.setLength(0);
         mxCellToSystemInteractObjectIdMap.clear(); // 清空映射
         itemIdToInteractionIdMap.clear(); // 清空 itemId 到 interactionId 的映射
+        itemIdToSystemInteractionObjectsMap.clear(); // 清空 systemInteractionObjects 映射
+        itemIdToInteractionMessagesMap.clear(); // 清空 interactionMessages 映射
 
         StringBuilder xmlBuilder = new StringBuilder();
         //用场景id查询出系统用例图
@@ -68,6 +79,11 @@ public class Xtjh {
             for (org.jdom2.Element element : derivativeSystemUseCases) {
                 String mxCellId = element.getAttributeValue("id"); // mxCell id，即 itemId
                 String name = element.getAttributeValue("value");
+                currentMxCellId = mxCellId; // 设置当前处理的 mxCellId
+                
+                // 初始化当前 mxCellId 的 ID 列表
+                itemIdToSystemInteractionObjectsMap.put(mxCellId, new ArrayList<>());
+                itemIdToInteractionMessagesMap.put(mxCellId, new ArrayList<>());
                 
                 // 用 mxCellId 查询 SystemUseCaseConfirm
                 SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(mxCellId);
@@ -109,26 +125,33 @@ public class Xtjh {
                     
                     // 生成lifeline标签（带coveredBy属性）
                     Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content, mxCellToCoveredByMap);
-                    // 获取mxCell id到lifeline xmi:id的映射
+                    // 获取mxCell id到lifeline xmi:id的映射 - 这是关键！Profile标签的base_Lifeline必须使用这个映射中的ID
                     Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
                     String xml = user.get("xml");
                     xmlBuilder.append(xml);
-                    //用户的UML Profile
-                    String userId = user.get("人员");
-                    String s = generateSystemInteractObjectUserTags(content, userId, mxCellToSystemInteractObjectIdMap);
-                    stringBuilderP.append(s);
-                    //UI页面的UML Profile
-                    String ui = user.get("ui");
-                    stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui, mxCellToSystemInteractObjectIdMap));
-                    //中台服务的UML Profile
-                    String ztid = user.get("中台服务");
-                    stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid, mxCellToSystemInteractObjectIdMap));
-                    //后台服务的UML Profile
-                    String htid = user.get("后台服务");
-                    stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid, mxCellToSystemInteractObjectIdMap));
-                    //实体对象的UML Profile
+                    
+                    //用户的UML Profile - 传入正确的lifeline映射
+                    String userTags = generateSystemInteractObjectUserTagsWithMapping(content, mxCellToLifelineIdMap, mxCellToSystemInteractObjectIdMap);
+                    stringBuilderP.append(userTags);
+                    
+                    //UI页面的UML Profile - 传入正确的lifeline映射
+                    String uiTags = generateSystemInteractObjectUIPageTagsWithMapping(content, mxCellToLifelineIdMap, mxCellToSystemInteractObjectIdMap);
+                    stringBuilderP.append(uiTags);
+                    
+                    //中台服务的UML Profile - 传入正确的lifeline映射
+                    String middleTags = generateSystemInteractObjectMiddleServiceTagsWithMapping(content, mxCellToLifelineIdMap, mxCellToSystemInteractObjectIdMap);
+                    stringBuilderP.append(middleTags);
+                    
+                    //后台服务的UML Profile - 传入正确的lifeline映射
+                    String backendTags = generateSystemInteractObjectBackendServiceTagsWithMapping(content, mxCellToLifelineIdMap, mxCellToSystemInteractObjectIdMap);
+                    stringBuilderP.append(backendTags);
+                    
+                    //实体对象的UML Profile - 只有时序图中确实存在实体lifeline时才生成
                     String entityId = user.get("实体");
-                    stringBuilderP.append(generateSystemInteractObjectEntityTags(content, entityId, mxCellToSystemInteractObjectIdMap));
+                    if (entityId != null && !entityId.isEmpty()) {
+                        String entityTags = generateSystemInteractObjectEntityTagsWithMapping(content, mxCellToLifelineIdMap, mxCellToSystemInteractObjectIdMap);
+                        stringBuilderP.append(entityTags);
+                    }
                     
                     // 生成消息相关的标签，传入lifeline ID映射
                     String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap, mxCellToLifelineIdMap);
@@ -136,6 +159,7 @@ public class Xtjh {
                 }
                 
                 xmlBuilder.append("            </packagedElement>\n");
+                currentMxCellId = null; // 清空当前处理的 mxCellId
             }
         }
         return xmlBuilder.toString();
@@ -520,6 +544,248 @@ public class Xtjh {
         }
 
         return false;
+    }
+    
+    // 新方法：使用正确的lifeline映射生成SystemInteractObject:User标签
+    private String generateSystemInteractObjectUserTagsWithMapping(String content, Map<String, String> mxCellToLifelineIdMap, Map<String, String> mxCellIdMap) {
+        StringBuilder result = new StringBuilder();
+        Map<String, String> systemUserCache = XmlServiceImpl.systemUserCache;
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            List<String> processedLifelines = new ArrayList<>();
+
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id");
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        style.contains("participant=umlActor") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+                    String s = systemUserCache.get(value);
+                    if (!isNonPersonEntity(value)) {
+                        String systemInteractObjectId = "_" + generateId();
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 关键：从映射中获取正确的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
+                        if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
+                            continue; // 跳过没有对应lifeline的元素
+                        }
+
+                        result.append("                <SystemInteractObject:User xmi:id=\"")
+                                .append(systemInteractObjectId)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(lifelineXmiId)
+                                .append("\" associatedSystemUser=\"")
+                                .append(s != null ? s : "")
+                                .append("\"/>\n");
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result.toString();
+    }
+    
+    // 新方法：使用正确的lifeline映射生成SystemInteractObject:UIPage标签
+    private String generateSystemInteractObjectUIPageTagsWithMapping(String content, Map<String, String> mxCellToLifelineIdMap, Map<String, String> mxCellIdMap) {
+        StringBuilder result = new StringBuilder();
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            List<String> processedLifelines = new ArrayList<>();
+
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id");
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+                    if (value.contains("页面")) {
+                        String systemInteractObjectId = "_" + generateId();
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 关键：从映射中获取正确的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
+                        if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
+                            continue;
+                        }
+
+                        result.append("                <SystemInteractObject:UIPage xmi:id=\"")
+                                .append(systemInteractObjectId)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(lifelineXmiId)
+                                .append("\" associatedPage=\"\" associatedComponent=\"\"/>\n");
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result.toString();
+    }
+    
+    // 新方法：使用正确的lifeline映射生成SystemInteractObject:MiddlePlatformService标签
+    private String generateSystemInteractObjectMiddleServiceTagsWithMapping(String content, Map<String, String> mxCellToLifelineIdMap, Map<String, String> mxCellIdMap) {
+        StringBuilder result = new StringBuilder();
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            List<String> processedLifelines = new ArrayList<>();
+
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id");
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+                    if (value.contains("中台服务")) {
+                        String systemInteractObjectId = "_" + generateId();
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 关键：从映射中获取正确的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
+                        if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
+                            continue;
+                        }
+
+                        result.append("                <SystemInteractObject:MiddlePlatformService xmi:id=\"")
+                                .append(systemInteractObjectId)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(lifelineXmiId)
+                                .append("\"/>\n");
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result.toString();
+    }
+    
+    // 新方法：使用正确的lifeline映射生成SystemInteractObject:BackendService标签
+    private String generateSystemInteractObjectBackendServiceTagsWithMapping(String content, Map<String, String> mxCellToLifelineIdMap, Map<String, String> mxCellIdMap) {
+        StringBuilder result = new StringBuilder();
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            List<String> processedLifelines = new ArrayList<>();
+
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id");
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+                    if (value.contains("后台服务")) {
+                        String systemInteractObjectId = "_" + generateId();
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 关键：从映射中获取正确的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
+                        if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
+                            continue;
+                        }
+
+                        result.append("                <SystemInteractObject:BackendService xmi:id=\"")
+                                .append(systemInteractObjectId)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(lifelineXmiId)
+                                .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result.toString();
+    }
+    
+    // 新方法：使用正确的lifeline映射生成SystemInteractObject:EntityObject标签（实体）
+    private String generateSystemInteractObjectEntityTagsWithMapping(String content, Map<String, String> mxCellToLifelineIdMap, Map<String, String> mxCellIdMap) {
+        StringBuilder result = new StringBuilder();
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document document = builder.parse(new InputSource(new StringReader(content)));
+            NodeList cellNodes = document.getElementsByTagName("mxCell");
+            List<String> processedLifelines = new ArrayList<>();
+
+            for (int i = 0; i < cellNodes.getLength(); i++) {
+                Element cellElement = (Element) cellNodes.item(i);
+                String mxCellId = cellElement.getAttribute("id");
+                String style = cellElement.getAttribute("style");
+                String value = cellElement.getAttribute("value");
+                String vertex = cellElement.getAttribute("vertex");
+
+                if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
+                        value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
+                    // 判断是否为实体类型
+                    boolean isEntityType = (value.contains("实体") || value.endsWith("-实体")) && 
+                        !value.contains("后台服务") && 
+                        !value.contains("中台服务") && 
+                        !value.contains("页面") &&
+                        !style.contains("participant=umlActor");
+                    
+                    if (isEntityType) {
+                        String systemInteractObjectId = "_" + generateId();
+                        mxCellIdMap.put(mxCellId, systemInteractObjectId);
+                        
+                        // 关键：从映射中获取正确的lifeline xmi:id
+                        String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
+                        if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
+                            continue;
+                        }
+
+                        result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
+                                .append(systemInteractObjectId)
+                                .append("\" name=\"")
+                                .append(value)
+                                .append("\" base_Lifeline=\"")
+                                .append(lifelineXmiId)
+                                .append("\" keywords=\"\" associatedEntity=\"\"/>\n");
+                        processedLifelines.add(value);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return result.toString();
     }
 
     // 生成ID的辅助方法
