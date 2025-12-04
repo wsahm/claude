@@ -631,7 +631,8 @@ public class Xtjh {
 
                 if ("1".equals(vertex) && style != null && style.contains("shape=umlLifeline") &&
                         value != null && !value.isEmpty() && !processedLifelines.contains(value)) {
-                    if (value.contains("页面")) {
+                    // 判断是否为UIPage类型：包含"页面"但不包含"中台服务"和"后台服务"
+                    if (value.contains("页面") && !value.contains("中台服务") && !value.contains("后台服务")) {
                         String systemInteractObjectId = "_" + generateId();
                         mxCellIdMap.put(mxCellId, systemInteractObjectId);
                         
