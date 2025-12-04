@@ -577,6 +577,11 @@ public class Xtjh {
                         if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
                             continue; // 跳过没有对应lifeline的元素
                         }
+                        
+                        // 收集 systemInteractObjectId 到映射中，供 SystemInteractionDiagram 使用
+                        if (currentMxCellId != null) {
+                            itemIdToSystemInteractionObjectsMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractObjectId);
+                        }
 
                         result.append("                <SystemInteractObject:User xmi:id=\"")
                                 .append(systemInteractObjectId)
@@ -625,6 +630,11 @@ public class Xtjh {
                         if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
                             continue;
                         }
+                        
+                        // 收集 systemInteractObjectId 到映射中，供 SystemInteractionDiagram 使用
+                        if (currentMxCellId != null) {
+                            itemIdToSystemInteractionObjectsMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractObjectId);
+                        }
 
                         result.append("                <SystemInteractObject:UIPage xmi:id=\"")
                                 .append(systemInteractObjectId)
@@ -671,6 +681,11 @@ public class Xtjh {
                         if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
                             continue;
                         }
+                        
+                        // 收集 systemInteractObjectId 到映射中，供 SystemInteractionDiagram 使用
+                        if (currentMxCellId != null) {
+                            itemIdToSystemInteractionObjectsMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractObjectId);
+                        }
 
                         result.append("                <SystemInteractObject:MiddlePlatformService xmi:id=\"")
                                 .append(systemInteractObjectId)
@@ -716,6 +731,11 @@ public class Xtjh {
                         String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
                         if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
                             continue;
+                        }
+                        
+                        // 收集 systemInteractObjectId 到映射中，供 SystemInteractionDiagram 使用
+                        if (currentMxCellId != null) {
+                            itemIdToSystemInteractionObjectsMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractObjectId);
                         }
 
                         result.append("                <SystemInteractObject:BackendService xmi:id=\"")
@@ -769,6 +789,11 @@ public class Xtjh {
                         String lifelineXmiId = mxCellToLifelineIdMap.get(mxCellId);
                         if (lifelineXmiId == null || lifelineXmiId.isEmpty()) {
                             continue;
+                        }
+                        
+                        // 收集 systemInteractObjectId 到映射中，供 SystemInteractionDiagram 使用
+                        if (currentMxCellId != null) {
+                            itemIdToSystemInteractionObjectsMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractObjectId);
                         }
 
                         result.append("                <SystemInteractObject:EntityObject xmi:id=\"")
@@ -1363,6 +1388,11 @@ public class Xtjh {
             for (MessageInfo messageInfo : messageInfos) {
                 String systemInteractionMsgId = "_" + generateId();
                 messageToSystemInteractionIdMap.put(messageInfo.id, systemInteractionMsgId);
+                
+                // 收集 systemInteractionMsgId 到映射中，供 SystemInteractionDiagram 使用
+                if (currentMxCellId != null) {
+                    itemIdToInteractionMessagesMap.computeIfAbsent(currentMxCellId, k -> new ArrayList<>()).add(systemInteractionMsgId);
+                }
             }
             
             // 生成SystemInteractTransition:SystemInteractionMessage标签
