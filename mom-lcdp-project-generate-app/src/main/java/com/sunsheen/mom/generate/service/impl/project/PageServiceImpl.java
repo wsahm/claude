@@ -578,7 +578,10 @@ public class PageServiceImpl implements PageService {
 						pageFlowMetadata.getReference().setBelong(targetPageCode);
 						// 写入文件
 						FileUtil.writeString(pageFlowMetadata, pfloPath);
-						FileUtil.rename(pfloPath,targetFloCode + Constants.SUFFIX_PFLO_INFO,true);
+						Path rename = FileUtil.rename(pfloPath, targetFloCode + Constants.SUFFIX_PFLO_INFO, true);
+						// 更改PL文件内容中的code
+						String plReplace = FileUtil.readString(rename.toString()).replace(oldCode, targetFloCode).replace(oldCode.replace('.', '_'), targetFloCode.replace('.', '_'));
+						FileUtil.writeString(plReplace, rename);
 
 						// 修改 page.info 中 PL 相关字段
 						String pageStr = FileUtil.readString(finalPageInfoPath.toString());

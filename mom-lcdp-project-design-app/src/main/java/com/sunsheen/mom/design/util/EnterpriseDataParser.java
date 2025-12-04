@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.pojo.dto.parse.*;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
@@ -92,7 +93,7 @@ public class EnterpriseDataParser {
                 else {
                     byProjectId.setProjectName(projectName);
                     projectRepository.save(byProjectId);
-                    logUtil.log(String.format("完成%s的设计建模转换", projectName));
+//                    logUtil.log(String.format("完成%s的设计建模转换", projectName));
                 }
                 FeedbackSchedulePercentage(taskId, "企业域解析存储...", 20);
                 saveControlAreas(projectDto.getOperationControlAreas(), projectId);
@@ -209,7 +210,7 @@ public class EnterpriseDataParser {
 
                 // 为 OperationControlView 创建一个相关的工厂视图
                 try{
-                    factoryViewService.create(save.getId().toString(),save.getName());
+                    Restful restful = factoryViewService.create(save.getId().toString(), save.getName());
                 }catch (Exception e){
                     log.error("创建相关的工厂视图失败",e);
                 }
@@ -226,6 +227,13 @@ public class EnterpriseDataParser {
             } else {
                 byNameAndProjectId.setContent(objectMapper.writeValueAsString(operationControlViewDto));
                 OperationControlView save = operationControlViewRepository.save(byNameAndProjectId);
+
+                // 为 OperationControlView 创建一个相关的工厂视图
+                try{
+                    Restful restful = factoryViewService.create(save.getId().toString(), save.getName());
+                }catch (Exception e){
+                    log.error("创建相关的工厂视图失败",e);
+                }
                 // 解析视图单元并保存
                 List<OperationControlViewUnit> operationControlViewUnits = operationControlUnitService.getNameAndCode(save.getContent());
                 if (operationControlViewUnits!=null){
