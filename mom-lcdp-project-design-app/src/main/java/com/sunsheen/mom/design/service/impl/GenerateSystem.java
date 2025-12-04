@@ -7,6 +7,7 @@ import com.sunsheen.mom.design.service.RoleService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
 import com.sunsheen.mom.design.uml.MxGraphToUmlConverter;
 import com.sunsheen.mom.design.uml.SystemInteractionRuleGenerator;
+import com.sunsheen.mom.design.util.Xtjh;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -276,10 +277,17 @@ public class GenerateSystem {
             belongedScenarioId = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
         }
         
+        // 从 Xtjh 的映射中获取正确的 interactionId，建立与 UML Interaction 的关联关系
+        String baseInteractionId = Xtjh.itemIdToInteractionIdMap.get(confirmUseCaseId);
+        if (baseInteractionId == null || baseInteractionId.isEmpty()) {
+            // 如果没有找到映射，使用默认的 interactionId
+            baseInteractionId = interactionId;
+        }
+        
         // 生成标签
         xmlBuilder.append("  <SystemInteractionDiagram:SystemInteractionDiagram xmi:id=\"").append(diagramId).append("\" ");
         xmlBuilder.append("name=\"").append(cleanHtmlTags(systemUsecaseName)).append("交互图\" ");
-        xmlBuilder.append("base_Interaction=\"").append(interactionId).append("\" ");
+        xmlBuilder.append("base_Interaction=\"").append(baseInteractionId).append("\" ");
         xmlBuilder.append("systemInteractionObjects=\"").append(String.join(" ", systemInteractionObjects)).append("\" ");
         xmlBuilder.append("interactionMessages=\"").append(String.join(" ", interactionMessages)).append("\" ");
         xmlBuilder.append("systemInteractionCombinedFragments=\"").append(systemInteractionCombinedFragmentsStr).append("\" ");

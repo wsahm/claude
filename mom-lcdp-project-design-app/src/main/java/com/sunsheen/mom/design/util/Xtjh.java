@@ -36,91 +36,108 @@ public class Xtjh {
 
     @Autowired
     private SystemUseCaseConfirmRepository systemUseCaseConfirmRepository;
+    
+    @Autowired
+    private DrawioParser drawioParser;
+    
     public StringBuilder stringBuilderP = new StringBuilder();
     
     // 存储原始mxCell id到SystemInteractObject xmi:id的映射
     private Map<String, String> mxCellToSystemInteractObjectIdMap = new HashMap<>();
+    
+    // 存储 mxCell id（itemId）到 interactionId 的映射，供 GenerateSystem 使用
+    public static Map<String, String> itemIdToInteractionIdMap = new HashMap<>();
     public String xtjh(String sceneId){
         stringBuilderP.setLength(0);
         mxCellToSystemInteractObjectIdMap.clear(); // 清空映射
+        itemIdToInteractionIdMap.clear(); // 清空 itemId 到 interactionId 的映射
 
         StringBuilder xmlBuilder = new StringBuilder();
         //用场景id查询出系统用例图
-        List<String> useCaseIds = new ArrayList<>();
         List<UseCaseDiagram> bySceneId = useCaseDiagramRepository.findBySceneId(sceneId);
 
-
+        // 使用与 XmlServiceImpl 相同的方式获取派生系统用例
         for (UseCaseDiagram useCaseDiagram : bySceneId) {
             String diagramContent = useCaseDiagram.getDiagramContent();
-            // 提取用例ID
-            List<String> extractedUseCaseIds = extractUseCaseIdsFromXml(diagramContent);
-            useCaseIds.addAll(extractedUseCaseIds);
-        }
-
-        ArrayList<SystemUseCaseConfirm> systemUseCaseConfirms = new ArrayList<>();
-
-        for (String useCaseId : useCaseIds) {
-            SystemUseCaseConfirm byItemId = systemUseCaseConfirmRepository.findByItemId(useCaseId);
-            systemUseCaseConfirms.add(byItemId);
-        }
-
-        for (SystemUseCaseConfirm systemUseCaseConfirm : systemUseCaseConfirms) {
-
-            String systemUseCaseId = systemUseCaseConfirm.getId();
-            String name = systemUseCaseConfirm.getName();
-            SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
-            // 添加null检查，防止空指针异常
-            if (systemInteractiveTimeDiagrams == null) {
-                continue; // 如果没有找到对应的SystemInteractiveTimeDiagram，则跳过当前循环
+            // 通过 drawioParser 获取派生系统用例（与 XmlServiceImpl 一致）
+            List<org.jdom2.Element> derivativeSystemUseCases = drawioParser.getDerivativeSystemUseCase(diagramContent);
+            if (derivativeSystemUseCases == null) {
+                continue;
             }
-            String content = systemInteractiveTimeDiagrams.getContent();
-            //系统交互图的UML Interaction：
-            String interactionId = generateId();
-            xmlBuilder.append("            <packagedElement xmi:type=\"uml:Interaction\" xmi:id=\"")
-                    .append(interactionId)
-                    .append("\" name=\"")
-                    .append(name)
-                    .append("\">\n");
-            //Map<String, String> lifelineInfo = getLifelineInfo(content);
-            //基础对象定义
             
-            // 预处理：收集coveredBy映射，并清空预生成的事件ID
-            preGeneratedSendEventIds.clear();
-            preGeneratedReceiveEventIds.clear();
-            Map<String, List<String>> mxCellToCoveredByMap = preCollectCoveredByMapping(content);
-            
-            // 生成lifeline标签（带coveredBy属性）
-            Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content, mxCellToCoveredByMap);
-            // 获取mxCell id到lifeline xmi:id的映射
-            Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
-            String xml = user.get("xml");
-            xmlBuilder.append(xml);
-            //用户的UML Profile：<SystemInteractObject:User xmi:id="_fJplMCyjEfCq7ahkgbv2Vg" name="计划员" base_Lifeline="_laRrMCyiEfCq7ahkgbv2Vg" associatedSystemUser="_1dG70CyFEfCol-aOgumWrw"/>
-            String userId = user.get("人员");
-            String s = generateSystemInteractObjectUserTags(content, userId, mxCellToSystemInteractObjectIdMap);
-            stringBuilderP.append(s);
-            //UI页面的UML Profile：<SystemInteractObject:UIPage xmi:id="_hZe50CyjEfCq7ahkgbv2Vg" name="物料需求计划页面" base_Lifeline="_ygTGQCyiEfCq7ahkgbv2Vg" associatedPage="" associatedComponent=""/>
-            String ui = user.get("ui");
-            stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui, mxCellToSystemInteractObjectIdMap));
-            //中台服务的UML Profile：<SystemInteractObject:MiddlePlatformService xmi:id="_m3WQsCyjEfCq7ahkgbv2Vg" name="中台服务" base_Lifeline="_2CnWcCyiEfCq7ahkgbv2Vg" displayName="中台服务"/>
-            String ztid = user.get("中台服务");
-            stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid, mxCellToSystemInteractObjectIdMap));
-            //后台服务的UML Profile：<SystemInteractObject:BackendService xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
-            String htid = user.get("后台服务");
-            stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid, mxCellToSystemInteractObjectIdMap));
-            //实体对象的UML Profile：<SystemInteractObject:EntityObject xmi:id="_ro234CyjEfCq7ahkgbv2Vg" name="物料需求计划" base_Lifeline="_7HT_YCyiEfCq7ahkgbv2Vg" keywords="" associatedEntity=""/>
-            String entityId = user.get("实体");
-            stringBuilderP.append(generateSystemInteractObjectEntityTags(content, entityId, mxCellToSystemInteractObjectIdMap));
-            
-            // 生成消息相关的标签，传入lifeline ID映射
-            String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap, mxCellToLifelineIdMap);
-            xmlBuilder.append(messageTags);
-            
-            xmlBuilder.append("            </packagedElement>\n");
-
+            for (org.jdom2.Element element : derivativeSystemUseCases) {
+                String mxCellId = element.getAttributeValue("id"); // mxCell id，即 itemId
+                String name = element.getAttributeValue("value");
+                
+                // 用 mxCellId 查询 SystemUseCaseConfirm
+                SystemUseCaseConfirm systemUseCaseConfirm = systemUseCaseConfirmRepository.findByItemId(mxCellId);
+                if (systemUseCaseConfirm == null) {
+                    // 如果数据库中没有记录，创建一个临时对象（与 XmlServiceImpl 保持一致）
+                    systemUseCaseConfirm = new SystemUseCaseConfirm();
+                    systemUseCaseConfirm.setId(mxCellId);
+                    systemUseCaseConfirm.setName(name);
+                }
+                
+                String systemUseCaseId = systemUseCaseConfirm.getId();
+                String useCaseName = systemUseCaseConfirm.getName() != null ? systemUseCaseConfirm.getName() : name;
+                
+                // 查询时序图内容
+                SystemInteractiveTimeDiagram systemInteractiveTimeDiagrams = systemInteractiveTimeDiagramRepository.findBySystemUseCaseId(systemUseCaseId);
+                String content = null;
+                if (systemInteractiveTimeDiagrams != null) {
+                    content = systemInteractiveTimeDiagrams.getContent();
+                }
+                
+                //系统交互图的UML Interaction：
+                String interactionId = generateId();
+                
+                // 保存 mxCellId 到 interactionId 的映射，供 GenerateSystem 使用
+                itemIdToInteractionIdMap.put(mxCellId, interactionId);
+                
+                xmlBuilder.append("            <packagedElement xmi:type=\"uml:Interaction\" xmi:id=\"")
+                        .append(interactionId)
+                        .append("\" name=\"")
+                        .append(useCaseName)
+                        .append("\">\n");
+                
+                // 如果有时序图内容，生成完整的 lifeline 和 message 标签
+                if (content != null) {
+                    // 预处理：收集coveredBy映射，并清空预生成的事件ID
+                    preGeneratedSendEventIds.clear();
+                    preGeneratedReceiveEventIds.clear();
+                    Map<String, List<String>> mxCellToCoveredByMap = preCollectCoveredByMapping(content);
+                    
+                    // 生成lifeline标签（带coveredBy属性）
+                    Map<String, String> user = UmlLifelineGenerator.generateLifelineTags(content, mxCellToCoveredByMap);
+                    // 获取mxCell id到lifeline xmi:id的映射
+                    Map<String, String> mxCellToLifelineIdMap = UmlLifelineGenerator.getMxCellToLifelineIdMap();
+                    String xml = user.get("xml");
+                    xmlBuilder.append(xml);
+                    //用户的UML Profile
+                    String userId = user.get("人员");
+                    String s = generateSystemInteractObjectUserTags(content, userId, mxCellToSystemInteractObjectIdMap);
+                    stringBuilderP.append(s);
+                    //UI页面的UML Profile
+                    String ui = user.get("ui");
+                    stringBuilderP.append(generateSystemInteractObjectUIPageTags(content, ui, mxCellToSystemInteractObjectIdMap));
+                    //中台服务的UML Profile
+                    String ztid = user.get("中台服务");
+                    stringBuilderP.append(generateSystemInteractObjectMiddleServiceTags(content, ztid, mxCellToSystemInteractObjectIdMap));
+                    //后台服务的UML Profile
+                    String htid = user.get("后台服务");
+                    stringBuilderP.append(generateSystemInteractObjectEntityObjectTags(content, htid, mxCellToSystemInteractObjectIdMap));
+                    //实体对象的UML Profile
+                    String entityId = user.get("实体");
+                    stringBuilderP.append(generateSystemInteractObjectEntityTags(content, entityId, mxCellToSystemInteractObjectIdMap));
+                    
+                    // 生成消息相关的标签，传入lifeline ID映射
+                    String messageTags = generateMessageTags(content, interactionId, mxCellToSystemInteractObjectIdMap, mxCellToLifelineIdMap);
+                    xmlBuilder.append(messageTags);
+                }
+                
+                xmlBuilder.append("            </packagedElement>\n");
+            }
         }
-        systemUseCaseConfirms.clear();
-        useCaseIds.clear();
         return xmlBuilder.toString();
     }
 
