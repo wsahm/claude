@@ -370,6 +370,9 @@ public class FragmentIdExtractor {
             String escapedScenarioName = Pattern.quote(scenarioName);
             String activityNodeId = null;
             
+            // 添加调试信息
+            System.out.println("Debug: Looking for node with name=" + escapedScenarioName);
+            
             // 匹配 <node xmi:type="uml:OpaqueAction" xmi:id="xxx" name="scenarioName">
             // 考虑属性顺序可能不同的情况
             Pattern nodePattern1 = Pattern.compile(
@@ -413,6 +416,9 @@ public class FragmentIdExtractor {
                 }
             }
             
+            // 添加调试信息
+            System.out.println("Debug: Found activityNodeId=" + activityNodeId);
+            
             // 如果没有找到对应的OpaqueAction xmi:id，返回空字符串
             if (activityNodeId == null || activityNodeId.isEmpty()) {
                 return "";
@@ -421,10 +427,14 @@ public class FragmentIdExtractor {
             // 第二步：用activityNodeId匹配BusinessDataflowDiagram:DataflowNode的base_ActivityNode属性
             String escapedActivityNodeId = Pattern.quote(activityNodeId);
             
+            // 添加调试信息
+            System.out.println("Debug: Looking for BusinessDataflowDiagram:DataflowNode with base_ActivityNode=" + escapedActivityNodeId);
+            
             // 匹配 BusinessDataflowDiagram:DataflowNode 标签
+            // 考虑自闭合标签和带结束标签的情况
             Pattern dataflowPattern = Pattern.compile(
-                "<BusinessDataflowDiagram:DataflowNode[^>]*xmi:id=\"([^\"]+)\"[^>]*base_ActivityNode=\"" + escapedActivityNodeId + "\"[^>]*/?>|" +
-                "<BusinessDataflowDiagram:DataflowNode[^>]*base_ActivityNode=\"" + escapedActivityNodeId + "\"[^>]*xmi:id=\"([^\"]+)\"[^>]*/?>" ,
+                "<BusinessDataflowDiagram:DataflowNode[^>]*xmi:id=\"([^\"]+)\"[^>]*base_ActivityNode=\"" + escapedActivityNodeId + "\"[^>]*/>|" +
+                "<BusinessDataflowDiagram:DataflowNode[^>]*base_ActivityNode=\"" + escapedActivityNodeId + "\"[^>]*xmi:id=\"([^\"]+)\"[^>]*/>" ,
                 Pattern.DOTALL
             );
             Matcher dataflowMatcher = dataflowPattern.matcher(xmlContent);
@@ -433,9 +443,12 @@ public class FragmentIdExtractor {
                 if (xmiId == null || xmiId.isEmpty()) {
                     xmiId = dataflowMatcher.group(2);
                 }
+                System.out.println("Debug: Found BusinessDataflowDiagram:DataflowNode with xmi:id=" + xmiId);
                 if (xmiId != null && !xmiId.isEmpty()) {
                     return xmiId;
                 }
+            } else {
+                System.out.println("Debug: No BusinessDataflowDiagram:DataflowNode found with base_ActivityNode=" + escapedActivityNodeId);
             }
 
         } catch (Exception e) {

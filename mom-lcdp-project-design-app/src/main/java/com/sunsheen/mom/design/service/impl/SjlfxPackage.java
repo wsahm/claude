@@ -1086,7 +1086,9 @@ public class SjlfxPackage {
                 String content = umlData1.getContent();
                 String s = FragmentIdExtractor.extractBusinessScenarioNodeId(content);
                 // 根据场景名称获取对应的BusinessDataflowDiagram:DataflowNode的xmi:id
+                System.out.println("Debug: Calling extractBusinessDataflowDiagramDataflowNodeId with scenarioName=" + diagramInfo.getName());
                 s2 = FragmentIdExtractor.extractBusinessDataflowDiagramDataflowNodeId(content, diagramInfo.getName());
+                System.out.println("Debug: Result from extractBusinessDataflowDiagramDataflowNodeId=" + s2);
             }else {
                 s2 = null;
             }
