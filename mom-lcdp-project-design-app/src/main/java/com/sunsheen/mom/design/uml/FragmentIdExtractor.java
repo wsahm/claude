@@ -350,42 +350,91 @@ public class FragmentIdExtractor {
     }
 
     /**
-     * 从XML内容中提取BusinessDataflowDiagram:DataflowNode标签的xmi:id属性
+     * 根据场景名称从XML内容中提取对应的BusinessDataflowDiagram:DataflowNode标签的xmi:id属性
+     * 匹配逻辑：
+     * 1. 用scenarioName匹配node xmi:type="uml:OpaqueAction"标签的name属性，获取node的xmi:id
+     * 2. 用node的xmi:id匹配BusinessDataflowDiagram:DataflowNode的base_ActivityNode属性
+     * 3. 返回匹配的BusinessDataflowDiagram:DataflowNode的xmi:id
      *
      * @param xmlContent XML内容字符串
-     * @return BusinessDataflowDiagram:DataflowNode标签的xmi:id，如果未找到则返回空字符串
+     * @param scenarioName 场景名称（如"完工入库申请"）
+     * @return 对应的BusinessDataflowDiagram:DataflowNode标签的xmi:id，如果未找到则返回空字符串
      */
-    public static String extractBusinessDataflowDiagramDataflowNodeId(String xmlContent) {
+    public static String extractBusinessDataflowDiagramDataflowNodeId(String xmlContent, String scenarioName) {
+        if (xmlContent == null || xmlContent.isEmpty() || scenarioName == null || scenarioName.isEmpty()) {
+            return "";
+        }
+
         try {
-            // 清理XML内容，移除可能存在的XML声明
-            String cleanedXml = xmlContent.trim();
-            if (cleanedXml.startsWith("<?xml") || cleanedXml.startsWith("<?XML")) {
-                int endOfDeclaration = cleanedXml.indexOf("?>");
-                if (endOfDeclaration > 0) {
-                    cleanedXml = cleanedXml.substring(endOfDeclaration + 2).trim();
+            // 第一步：用scenarioName匹配node xmi:type="uml:OpaqueAction"标签的name属性，获取其xmi:id
+            String escapedScenarioName = Pattern.quote(scenarioName);
+            String activityNodeId = null;
+            
+            // 匹配 <node xmi:type="uml:OpaqueAction" xmi:id="xxx" name="scenarioName">
+            // 考虑属性顺序可能不同的情况
+            Pattern nodePattern1 = Pattern.compile(
+                "<node[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*xmi:id=\"([^\"]+)\"[^>]*name=\"" + escapedScenarioName + "\"[^>]*>",
+                Pattern.DOTALL
+            );
+            Pattern nodePattern2 = Pattern.compile(
+                "<node[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*name=\"" + escapedScenarioName + "\"[^>]*xmi:id=\"([^\"]+)\"[^>]*>",
+                Pattern.DOTALL
+            );
+            Pattern nodePattern3 = Pattern.compile(
+                "<node[^>]*xmi:id=\"([^\"]+)\"[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*name=\"" + escapedScenarioName + "\"[^>]*>",
+                Pattern.DOTALL
+            );
+            Pattern nodePattern4 = Pattern.compile(
+                "<node[^>]*name=\"" + escapedScenarioName + "\"[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*xmi:id=\"([^\"]+)\"[^>]*>",
+                Pattern.DOTALL
+            );
+            
+            // 尝试各种模式匹配
+            Matcher matcher = nodePattern1.matcher(xmlContent);
+            if (matcher.find()) {
+                activityNodeId = matcher.group(1);
+            }
+            if (activityNodeId == null) {
+                matcher = nodePattern2.matcher(xmlContent);
+                if (matcher.find()) {
+                    activityNodeId = matcher.group(1);
                 }
             }
-
-            // 包装XML内容以确保有根元素
-            String wrappedXml = "<root>" + cleanedXml + "</root>";
-
-            // 解析XML内容
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            Document document = builder.parse(new InputSource(new StringReader(wrappedXml)));
-
-            // 获取所有BusinessDataflowDiagram:DataflowNode元素
-            NodeList dataflowNodeNodes = document.getElementsByTagName("BusinessDataflowDiagram:DataflowNode");
-
-            // 提取第一个匹配元素的xmi:id属性
-            for (int i = 0; i < dataflowNodeNodes.getLength(); i++) {
-                Node node = dataflowNodeNodes.item(i);
-                if (node.getNodeType() == Node.ELEMENT_NODE) {
-                    Element element = (Element) node;
-                    String xmiId = element.getAttribute("xmi:id");
-                    if (xmiId != null && !xmiId.isEmpty()) {
-                        return xmiId;
-                    }
+            if (activityNodeId == null) {
+                matcher = nodePattern3.matcher(xmlContent);
+                if (matcher.find()) {
+                    activityNodeId = matcher.group(1);
+                }
+            }
+            if (activityNodeId == null) {
+                matcher = nodePattern4.matcher(xmlContent);
+                if (matcher.find()) {
+                    activityNodeId = matcher.group(1);
+                }
+            }
+            
+            // 如果没有找到对应的OpaqueAction xmi:id，返回空字符串
+            if (activityNodeId == null || activityNodeId.isEmpty()) {
+                return "";
+            }
+            
+            // 第二步：用activityNodeId匹配BusinessDataflowDiagram:DataflowNode的base_ActivityNode属性
+            String escapedActivityNodeId = Pattern.quote(activityNodeId);
+            
+            // 匹配 BusinessDataflowDiagram:DataflowNode 标签
+            Pattern dataflowPattern = Pattern.compile(
+                "<BusinessDataflowDiagram:DataflowNode[^>]*xmi:id=\"([^\"]+)\"[^>]*base_ActivityNode=\"" + escapedActivityNodeId + "\"[^>]*/?>|" +
+                "<BusinessDataflowDiagram:DataflowNode[^>]*base_ActivityNode=\"" + escapedActivityNodeId + "\"[^>]*xmi:id=\"([^\"]+)\"[^>]*/?>" ,
+                Pattern.DOTALL
+            );
+            Matcher dataflowMatcher = dataflowPattern.matcher(xmlContent);
+            if (dataflowMatcher.find()) {
+                String xmiId = dataflowMatcher.group(1);
+                if (xmiId == null || xmiId.isEmpty()) {
+                    xmiId = dataflowMatcher.group(2);
+                }
+                if (xmiId != null && !xmiId.isEmpty()) {
+                    return xmiId;
                 }
             }
 

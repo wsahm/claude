@@ -159,7 +159,7 @@ public class TaskServiceImpl implements TaskService {
                     ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
                     byte[] fileData = fileResponse.getBody();
                     String FileString = new String(fileData, StandardCharsets.UTF_8);
-                    UmlData umlData = umlDataRepository.findByProjectId(projectId);
+                    UmlData umlData = umlDataRepository.findFirstByProjectId(projectId);
                     if (umlData != null) {
                         umlData.setContent(FileString);
                     } else {

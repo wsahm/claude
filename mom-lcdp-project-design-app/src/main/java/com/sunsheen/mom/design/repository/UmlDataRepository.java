@@ -15,7 +15,7 @@ public interface UmlDataRepository extends JpaRepository<UmlData, String> {
     // 依据id获取数据
     Optional<UmlData> findById(String id);
 
-    UmlData findByProjectId(String projectId);
+    UmlData findFirstByProjectId(String projectId);
 
-    UmlData findBySceneId(String sceneId);
+    UmlData findFirstBySceneId(String sceneId);
 }

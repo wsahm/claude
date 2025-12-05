@@ -1,11 +1,16 @@
 package com.sunsheen.mom.design.service.impl;
 
 import com.sunsheen.mom.design.pojo.entity.DataFlowDiagram;
+import com.sunsheen.mom.design.pojo.entity.Factory;
 import com.sunsheen.mom.design.pojo.entity.FlowDiagramTotal;
+import com.sunsheen.mom.design.pojo.entity.Major;
 import com.sunsheen.mom.design.pojo.entity.Scene;
 import com.sunsheen.mom.design.pojo.entity.UmlData;
 import com.sunsheen.mom.design.repository.DataFlowDiagramRepository;
+import com.sunsheen.mom.design.repository.FactoryRepository;
 import com.sunsheen.mom.design.repository.FlowDiagramTotalRepository;
+import com.sunsheen.mom.design.repository.MajorRepository;
+import com.sunsheen.mom.design.repository.SceneRepository;
 import com.sunsheen.mom.design.repository.UmlDataRepository;
 import com.sunsheen.mom.design.service.XmlModelService;
 import com.sunsheen.mom.design.uml.FragmentIdExtractor;
@@ -40,6 +45,12 @@ public class SjlfxPackage {
     private DataFlowDiagramRepository dataFlowDiagramRepository;
     @Autowired
     private UmlDataRepository umlDataRepository;
+    @Autowired
+    private SceneRepository sceneRepository;
+    @Autowired
+    private FactoryRepository factoryRepository;
+    @Autowired
+    private MajorRepository majorRepository;
     List<String> opaqueAction_xml_list = new ArrayList<>();
 
 
@@ -1049,12 +1060,33 @@ public class SjlfxPackage {
                 flowXmiIds.add(flow.getProId());
             }
             
-            UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+            UmlData umlData1 = null;
             String s2 = null;
+            // 通过sceneId获取Scene，再通过scene -> factory -> major 获取projectId
+            Optional<Scene> sceneOpt = sceneRepository.findById(sceneId);
+            if (sceneOpt.isPresent()) {
+                Scene scene = sceneOpt.get();
+                String factoryId = scene.getFactoryId();
+                if (factoryId != null) {
+                    Optional<Factory> factoryOpt = factoryRepository.findById(factoryId);
+                    if (factoryOpt.isPresent()) {
+                        String majorId = factoryOpt.get().getMajorId();
+                        if (majorId != null) {
+                            Optional<Major> majorOpt = majorRepository.findById(majorId);
+                            if (majorOpt.isPresent()) {
+                                String projectId = majorOpt.get().getProjectId();
+                                umlData1 = umlDataRepository.findFirstByProjectId(projectId);
+                            }
+                        }
+                    }
+                }
+            }
+            
             if (umlData1 != null){
                 String content = umlData1.getContent();
                 String s = FragmentIdExtractor.extractBusinessScenarioNodeId(content);
-                s2 = FragmentIdExtractor.extractBusinessDataflowDiagramDataflowNodeId(content);
+                // 根据场景名称获取对应的BusinessDataflowDiagram:DataflowNode的xmi:id
+                s2 = FragmentIdExtractor.extractBusinessDataflowDiagramDataflowNodeId(content, diagramInfo.getName());
             }else {
                 s2 = null;
             }

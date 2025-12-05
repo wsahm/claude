@@ -377,7 +377,7 @@ public class GeneratePackage {
         // 这里采用替换方式处理，实际可优化为一次性构建
         String modulesStr = String.join(" ", moduleProfileIds);
         String hierarchyStr = String.join(" ", hierarchyIds);
-        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        UmlData umlData1 = umlDataRepository.findFirstBySceneId(sceneId);
         String s3 = null;
         if (umlData1 != null){
             String content = umlData1.getContent();

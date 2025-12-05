@@ -557,7 +557,7 @@ public class XmlServiceImpl implements XmlModelService {
                 }
                 String s = null;
                 FragmentIdExtractor.BusinessScenarioUnitInfo[] businessScenarioUnitInfos = null;
-                UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+                UmlData umlData1 = umlDataRepository.findFirstBySceneId(sceneId);
                 if (umlData1 == null){
                     s = null;
                     businessScenarioUnitInfos = null;
@@ -704,7 +704,7 @@ public class XmlServiceImpl implements XmlModelService {
         xmlBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         stringBuilder.append("      <!-- 生成统用例与业务用例精化关系（8.18更新）Profile -->\n");
         // 查询需求的xml
-        UmlData requirementUmlData = umlDataRepository.findBySceneId(sceneId);
+        UmlData requirementUmlData = umlDataRepository.findFirstBySceneId(sceneId);
         String requirementContent = requirementUmlData != null ? requirementUmlData.getContent() : "";
         
         for (UseCaseDiagram useCaseDiagram : allBySceneId) {
@@ -948,7 +948,7 @@ public class XmlServiceImpl implements XmlModelService {
         // 缓存系统用户信息
         //查询需求的xml
         List<FragmentIdExtractor.BusinessRoleInfo> businessRoleInfos = new ArrayList<>();
-        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        UmlData umlData1 = umlDataRepository.findFirstBySceneId(sceneId);
         if (umlData1 != null){
             String content = umlData1.getContent();
             //从content
@@ -996,7 +996,7 @@ public class XmlServiceImpl implements XmlModelService {
 
         //return xmlBuilder.toString();
         //查询需求的xml
-        UmlData umlData2 = umlDataRepository.findBySceneId(sceneId);
+        UmlData umlData2 = umlDataRepository.findFirstBySceneId(sceneId);
         if (umlData2 != null){
             String content = umlData2.getContent();
             //提取设计里面的uml:Model
@@ -1332,7 +1332,7 @@ public class XmlServiceImpl implements XmlModelService {
     // 生成ProcessNode:ProcessAnalyze Profile的独立方法
     // isTop: true表示顶层操作流分析图，false表示子图
     private String generateProcessAnalyzeProfile(String diagramId, String activityId, String nodeList, String sceneId, boolean isTop) {
-        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        UmlData umlData1 = umlDataRepository.findFirstBySceneId(sceneId);
         String s = null;
         if (umlData1 != null){
             s = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());

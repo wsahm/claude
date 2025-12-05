@@ -212,7 +212,7 @@ public class GenerateSystem {
         }
         
         // 获取belongedScenario
-        UmlData umlData1 = umlDataRepository.findBySceneId(sceneId);
+        UmlData umlData1 = umlDataRepository.findFirstBySceneId(sceneId);
         String belongedScenarioId = "";
         if (umlData1 != null) {
             belongedScenarioId = FragmentIdExtractor.extractBusinessBoundaryNodeId(umlData1.getContent());
