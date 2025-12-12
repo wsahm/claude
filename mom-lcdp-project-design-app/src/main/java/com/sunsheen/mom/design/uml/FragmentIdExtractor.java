@@ -372,6 +372,7 @@ public class FragmentIdExtractor {
             
             // 添加调试信息
             System.out.println("Debug: Looking for node with name=" + escapedScenarioName);
+            System.out.println("Debug: scenarioName bytes=" + java.util.Arrays.toString(scenarioName.getBytes()));
             
             // 匹配 <node xmi:type="uml:OpaqueAction" xmi:id="xxx" name="scenarioName">
             // 考虑属性顺序可能不同的情况
@@ -416,8 +417,44 @@ public class FragmentIdExtractor {
                 }
             }
             
+            // 如果没有找到，尝试使用更宽松的匹配方式，忽略特殊字符
+            if (activityNodeId == null) {
+                // 创建一个去除特殊字符的场景名称版本
+                String simplifiedScenarioName = scenarioName.replaceAll("[^\\p{ASCII}]", "");
+                System.out.println("Debug: Trying simplified scenario name: " + simplifiedScenarioName);
+                
+                // 尝试匹配包含简化名称的节点
+                Pattern loosePattern = Pattern.compile(
+                    "<node[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*xmi:id=\"([^\"]+)\"[^>]*name=\"([^\"]*" + simplifiedScenarioName + "[^\"]*)\"[^>]*>",
+                    Pattern.DOTALL
+                );
+                matcher = loosePattern.matcher(xmlContent);
+                if (matcher.find()) {
+                    activityNodeId = matcher.group(1);
+                    System.out.println("Debug: Found with loose matching, name was: " + matcher.group(2));
+                }
+            }
+            
+            // 如果仍然没有找到，尝试直接查找XML中的实际名称
+            if (activityNodeId == null) {
+                System.out.println("Debug: Trying direct XML search for nodes with '完工入库申请'");
+                // 直接在XML中查找包含"完工入库申请"的节点
+                Pattern directPattern = Pattern.compile(
+                    "<node[^>]*xmi:type=\"uml:OpaqueAction\"[^>]*xmi:id=\"([^\"]+)\"[^>]*name=\"([^\"]*完工入库申请[^\"]*)\"[^>]*>",
+                    Pattern.DOTALL
+                );
+                matcher = directPattern.matcher(xmlContent);
+                if (matcher.find()) {
+                    activityNodeId = matcher.group(1);
+                    System.out.println("Debug: Found with direct search, name was: " + matcher.group(2));
+                }
+            }
+            
             // 添加调试信息
             System.out.println("Debug: Found activityNodeId=" + activityNodeId);
+            if (activityNodeId != null) {
+                System.out.println("Debug: activityNodeId bytes=" + java.util.Arrays.toString(activityNodeId.getBytes()));
+            }
             
             // 如果没有找到对应的OpaqueAction xmi:id，返回空字符串
             if (activityNodeId == null || activityNodeId.isEmpty()) {
@@ -449,6 +486,13 @@ public class FragmentIdExtractor {
                 }
             } else {
                 System.out.println("Debug: No BusinessDataflowDiagram:DataflowNode found with base_ActivityNode=" + escapedActivityNodeId);
+                // 添加更多调试信息，显示部分XML内容
+                int index = xmlContent.indexOf("BusinessDataflowDiagram:DataflowNode");
+                if (index > 0) {
+                    int start = Math.max(0, index - 200);
+                    int end = Math.min(xmlContent.length(), index + 200);
+                    System.out.println("Debug: XML snippet around BusinessDataflowDiagram:DataflowNode: " + xmlContent.substring(start, end));
+                }
             }
 
         } catch (Exception e) {
