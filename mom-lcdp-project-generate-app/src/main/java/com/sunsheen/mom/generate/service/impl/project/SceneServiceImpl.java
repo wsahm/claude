@@ -18,6 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.RandomUtil;
 import com.sunsheen.jfids.das.spring.common.utils.ObjectUtil;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
@@ -179,7 +181,7 @@ public class SceneServiceImpl implements SceneService {
 		SceneDto.SceneContent sceneContent = BeanUtil.copyProperties(sceneMetadata.getMeta(),
 				SceneDto.SceneContent.class);
 		SceneMetadata.Source source = Optional.ofNullable(sceneMetadata.getSource()).orElse(new SceneMetadata.Source());
-		sceneContent.setFlow(source.getFlow());
+		sceneContent.setFlow(getFlowData(sceneMetadata, projectName));
 		// sceneContent.setBizFlow(source.getBizFlow());
 		sceneContent.setArguments(source.getArguments());
 		sceneContent.setPreScene(source.getPreScene());
@@ -196,7 +198,60 @@ public class SceneServiceImpl implements SceneService {
 		return Restful.builder().msg("读取场景内容成功").data(sceneContent).build();
 	}
 
-	@Override
+    /**
+     * 获取场景的流程数据
+     * @param sceneMetadata
+     * @return
+     */
+    private SceneFlowMetadata getFlowData(SceneMetadata sceneMetadata, String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        // 获取属于该场景下的全部场景单元
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        List<String> child = OmlUtil.findChild(omlMetadata.getReference(), sceneMetadata.getMeta().getCode());
+        child = child.stream().filter(key -> key.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)).toList();
+        Map<String, SceneFlowMetadata.Node> nodes = sceneMetadata.getSource().getFlow().getNodes();
+        if (Objects.isNull(nodes)) {
+            nodes = new HashMap<>();
+            sceneMetadata.getSource().getFlow().setNodes(nodes);
+        }
+        // 循环全部场景单元，如果在场景流程图中存在则不动，不存在就加一个节点
+        for (String code : child) {
+            OmlMetadata.Reference reference = omlMetadata.getReference().get(code);
+            if (Objects.isNull(reference)) {
+                continue;
+            }
+            boolean flag = nodes.values().stream().anyMatch(node -> {
+                return Objects.nonNull(node.getData()) && code.equals(node.getData().getCode());
+            });
+            // 存在就跳过
+            if (flag) {
+                continue;
+            }
+            // 添加节点
+            SceneFlowMetadata.Node node = new SceneFlowMetadata.Node();
+            node.setNodeType("unit-node");
+            // 坐标怎么生成
+            SceneFlowMetadata.Position position = new SceneFlowMetadata.Position();
+            // 随机0 - 890为x
+            position.setX(RandomUtil.randomInt(0, 890));
+            // 随机0 - 190为Y
+            position.setY(RandomUtil.randomInt(0, 190));
+            node.setPosition(position);
+            // 参数
+            SceneFlowMetadata.Parameter parameter = new SceneFlowMetadata.Parameter();
+            parameter.setCode(code);
+            parameter.setName(reference.getName());
+            parameter.setContextMenu(Map.of("open", false, "align", Map.of()));
+            node.setData(parameter);
+            nodes.put(UUID.fastUUID().toString(), node);
+        }
+        String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, sceneMetadata.getMeta().getCode());
+        FileUtil.writeString(sceneMetadata, infoPath);
+        return sceneMetadata.getSource().getFlow();
+    }
+
+    @Override
 	public Restful rename(String projectName, String code, String name) {
 		String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
 		String frontName = StringFactory.getProjectFrontName(projectName);

@@ -17,6 +17,7 @@ import cn.hutool.poi.excel.ExcelReader;
 import cn.hutool.poi.excel.ExcelUtil;
 import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
@@ -758,7 +759,9 @@ public class TmpServiceImpl implements TmpService {
 		String frontName = StringFactory.getProjectFrontName(projectName);
 		OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
 		BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
-		// 找到全部的场景
+        List<Reference> sceneRefs = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
+                Constants.SCENE_CODE_PREFIX_CJ);
+		// 找到全部的场景单元
 		List<Reference> references = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(),
 				Constants.SCENE_UNIT_CODE_PREFIX_DY);
 		File file = Paths
@@ -769,123 +772,137 @@ public class TmpServiceImpl implements TmpService {
 		int index = 1;
 		int projectTotal = 0;
 		int projectCustom = 0;
-		for (Reference unit : references) {
-			// 找到场景单元所在场景
-			Reference scene = omlMetadata.getReference().get(unit.getBelong());
-			if (Objects.isNull(scene)) {
-				continue;
-			}
-			// 找子资源
-			int unitTotal = 0;
-			int unitCustom = 0;
-			int startUnitIndex = index;
-			for (String code : OmlUtil.findChild(omlMetadata.getReference(), unit.getCode())) {
-				Reference reference = omlMetadata.getReference().get(code);
-				if (Objects.isNull(reference)) {
-					continue;
-				}
-				// 页面
-				int total = 0;
-				int custom = 0;
-				if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
-					File dir = Paths.get(frontWork, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER, code).toFile();
-					if (!FileUtil.exist(dir)) {
-						continue;
-					}
-					// 开始行数
-					int startLine = index;
-					for (File pageFile : FileUtil.ls(dir)) {
-						CodeLineDto dto = scanFile(pageFile);
-						List<Object> lines = new ArrayList<>();
-						lines.add(scene.getName());
-						lines.add(unit.getName());
-						lines.add(reference.getName());
-						lines.add(pageFile.getName());
-						lines.add(dto.getTotal());
-						lines.add(dto.getCustom());
-                        String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
-						lines.add(lv);
-						String pagePath = pageFile.getAbsolutePath().replace(projectPath, "");
-						lines.add(pagePath);
-						writer.writeRow(lines);
-						total += dto.getTotal();
-						custom += dto.getCustom();
-						index++;
-					}
-					// 合并单元格
-					writer.merge(startLine, index - 1, 2, 2, reference.getName(), null);
-				}
-				// 服务装配
-				if (code.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
-					// 找元数据文件
-					String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName,
-							unit.getCode(), code);
-					if (!FileUtil.exist(infoPath)) {
-						continue;
-					}
-					ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
-							ServiceAssembleMetadata.class);
-					File path = new File(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName,
-							metadata.getSource().getClassName()));
-					if (!FileUtil.exist(path)) {
-						continue;
-					}
-					CodeLineDto dto = scanFile(path);
-					String saPath = path.getAbsolutePath().replace(projectPath, "");
-                    String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
-					writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
-							dto.getTotal(), dto.getCustom(), lv, saPath));
-					index++;
-					total += dto.getTotal();
-					custom += dto.getCustom();
-				}
-				unitTotal += total;
-				unitCustom += custom;
-			}
-			if (Objects.nonNull(unit.getModel())) {
-				for (String code : unit.getModel()) {
-					Reference reference = omlMetadata.getReference().get(code);
-					if (Objects.isNull(reference)) {
-						continue;
-					}
-					// dm文件
-					if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
-						String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
-						if (!FileUtil.exist(infoPath)) {
-							continue;
-						}
-						DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
-								DataModelMetadata.class);
-						File path = new File(PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
-								metadata.getMeta().getPath(), metadata.getMeta().getName()));
-						if (!FileUtil.exist(path)) {
-							continue;
-						}
-						CodeLineDto dto = scanFile(path);
-						unitTotal += dto.getTotal();
-						unitCustom += dto.getCustom();
+        for (Reference scene : sceneRefs) {
+            List<String> units = OmlUtil.findChild(omlMetadata.getReference(), scene.getCode());
+            for (String unitCode : units) {
+                if (!unitCode.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY)) {
+                    continue;
+                }
+                Reference unit = omlMetadata.getReference().get(unitCode);
+                // 找子资源
+                int unitTotal = 0;
+                int unitCustom = 0;
+                int startUnitIndex = index;
+                for (String code : OmlUtil.findChild(omlMetadata.getReference(), unit.getCode())) {
+                    Reference reference = omlMetadata.getReference().get(code);
+                    if (Objects.isNull(reference)) {
+                        continue;
+                    }
+                    // 页面
+                    int total = 0;
+                    int custom = 0;
+                    if (code.startsWith(Constants.PAGE_CODE_PREFIX_PG)) {
+                        File dir = Paths.get(frontWork, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER, code).toFile();
+                        if (!FileUtil.exist(dir)) {
+                            continue;
+                        }
+                        // 开始行数
+                        int startLine = index;
+                        for (File pageFile : FileUtil.ls(dir)) {
+                            CodeLineDto dto = scanFile(pageFile);
+                            List<Object> lines = new ArrayList<>();
+                            lines.add(scene.getName());
+                            lines.add(unit.getName());
+                            lines.add(reference.getName());
+                            lines.add(pageFile.getName());
+                            lines.add(dto.getTotal());
+                            lines.add(dto.getCustom());
+                            String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
+                            lines.add(lv);
+                            String pagePath = pageFile.getAbsolutePath().replace(projectPath, "");
+                            lines.add(pagePath);
+                            writer.writeRow(lines);
+                            total += dto.getTotal();
+                            custom += dto.getCustom();
+                            index++;
+                        }
+                        // 合并单元格
+                        writer.merge(startLine, index - 1, 2, 2, reference.getName(), null);
+                    }
+                    // 服务装配
+                    if (code.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)) {
+                        // 找元数据文件
+                        String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName,
+                                unit.getCode(), code);
+                        if (!FileUtil.exist(infoPath)) {
+                            continue;
+                        }
+                        ServiceAssembleMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
+                                ServiceAssembleMetadata.class);
+                        File path = new File(PathFactory.getProjectBackendCodeFilePath(rootPath, projectName,
+                                metadata.getSource().getClassName()));
+                        if (!FileUtil.exist(path)) {
+                            continue;
+                        }
+                        CodeLineDto dto = scanFile(path);
                         String saPath = path.getAbsolutePath().replace(projectPath, "");
                         String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
-						writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
-								dto.getTotal(), dto.getCustom(), lv, saPath));
-						index++;
-					}
-				}
-			}
-			writer.flush();
-			// 合并单元格
-			if (Objects.equals(startUnitIndex, index)) {
-				continue;
-			}
-            String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (unitTotal - unitCustom) / unitTotal);
-            if (index - startUnitIndex > 1) {
-                writer.merge(startUnitIndex, index - 1, 0, 0, scene.getName(), null);
-                writer.merge(startUnitIndex, index - 1, 1, 1, unit.getName(), null);
-                writer.merge(startUnitIndex, index - 1, 6, 6, lv, null);
+                        writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
+                                dto.getTotal(), dto.getCustom(), lv, saPath));
+                        index++;
+                        total += dto.getTotal();
+                        custom += dto.getCustom();
+                    }
+                    unitTotal += total;
+                    unitCustom += custom;
+                }
+                if (Objects.nonNull(unit.getModel())) {
+                    for (String code : unit.getModel()) {
+                        Reference reference = omlMetadata.getReference().get(code);
+                        if (Objects.isNull(reference)) {
+                            continue;
+                        }
+                        // dm文件
+                        if (code.startsWith(Constants.DATA_MODEL_PREFIX_DM)) {
+                            String infoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, code);
+                            if (!FileUtil.exist(infoPath)) {
+                                continue;
+                            }
+                            DataModelMetadata metadata = FileUtil.readJsonToBean(new File(infoPath),
+                                    DataModelMetadata.class);
+                            File path = new File(PathFactory.getProjectBackendDataModelPath(rootPath, projectName,
+                                    metadata.getMeta().getPath(), metadata.getMeta().getName()));
+                            if (!FileUtil.exist(path)) {
+                                continue;
+                            }
+                            CodeLineDto dto = scanFile(path);
+                            unitTotal += dto.getTotal();
+                            unitCustom += dto.getCustom();
+                            String saPath = path.getAbsolutePath().replace(projectPath, "");
+                            String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (dto.getTotal() - dto.getCustom()) / dto.getTotal());
+                            writer.writeRow(List.of(scene.getName(), unit.getName(), reference.getName(), path.getName(),
+                                    dto.getTotal(), dto.getCustom(), lv, saPath));
+                            index++;
+                        }
+                    }
+                }
+                writer.flush();
+                // 合并单元格
+                if (Objects.equals(startUnitIndex, index)) {
+                    continue;
+                }
+                String lv = unitTotal == 0 ? "1.00" : String.format("%.6f", (double) (unitTotal - unitCustom) / unitTotal);
+                if (index - startUnitIndex > 1) {
+                    writer.merge(startUnitIndex, index - 1, 0, 0, scene.getName(), null);
+                    writer.merge(startUnitIndex, index - 1, 1, 1, unit.getName(), null);
+                    writer.merge(startUnitIndex, index - 1, 6, 6, lv, null);
+                }
+                projectTotal += unitTotal;
+                projectCustom += unitCustom;
             }
-			projectTotal += unitTotal;
-			projectCustom += unitCustom;
-		}
+            // 写场景状态图的行数
+            String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, scene.getCode());
+            File sceneInfoFile = new File(infoPath);
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(sceneInfoFile, SceneMetadata.class);
+            String pagePath = sceneInfoFile.getAbsolutePath().replace(projectPath, "");
+            SceneFlowMetadata flow = sceneMetadata.getSource().getFlow();
+            if (Objects.isNull(flow)) {
+                continue;
+            }
+            String content = JSON.toJSONString(flow, SerializerFeature.PrettyFormat);
+            writer.writeRow(List.of(scene.getName(), "", "状态图", sceneInfoFile.getName(), content.split("\r\n|\r|\n").length, "0", "1.00", pagePath));
+            index++;
+        }
 		writer.flush();
 		writer.autoSizeColumnAll();
 		writer.close();

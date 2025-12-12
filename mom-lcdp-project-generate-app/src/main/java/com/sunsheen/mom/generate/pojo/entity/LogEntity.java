@@ -11,7 +11,7 @@ import java.util.Date;
  */
 @Data
 @Entity
-@Table(name = "log")
+@Table(name = "mom_log")
 public class LogEntity {
     @Id
     @Column(name = "id", nullable = false, length = 32)
