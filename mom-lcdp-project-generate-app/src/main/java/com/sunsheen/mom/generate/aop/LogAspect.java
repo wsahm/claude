@@ -16,6 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.locks.ReentrantLock;
 
+import cn.hutool.core.net.Ipv4Util;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
@@ -26,6 +27,7 @@ import com.sunsheen.mom.generate.pojo.dto.momrc.MrcUserOperationLogDto;
 import com.sunsheen.mom.generate.pojo.entity.LogEntity;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.generate.service.OperateLogService;
+import com.sunsheen.mom.generate.utils.IpUtil;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -256,7 +258,7 @@ public class LogAspect {
         logEntity.setId(IdUtil.getSnowflakeNextIdStr());
         logEntity.setType(log.type().getKey());
         logEntity.setProjectName(getValueByKey(request, joinpoint.getArgs(), "projectName", 0));
-        logEntity.setIp(request.getRemoteAddr());
+        logEntity.setIp(IpUtil.getClientIp(request));
         logEntity.setCreateTime(DateUtil.date());
         logEntity.setMsg(log.msg());
         logEntity.setOperator(getAccount(request));

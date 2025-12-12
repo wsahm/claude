@@ -82,19 +82,32 @@ public class BaseProjectBackendCreateStrategy implements CreateProjectBackendStr
             return restful;
         }
         baseProjectMetadata.setProjectName(backendName);
-        // 创建工程结构
-        createDirectoriesAndFiles(applicationContext, projectWorkPath, baseProjectMetadata);
-        // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
-        OmlUtil.buildOml(applicationContext, projectWorkPath, backendName);
-        //初始化版本管理
-        ReposDto reposDto = createRepos(repositoryService, backendName, baseProjectMetadata.getDescription(), gogsProperties.getIsPrivate());
-        //初始化本地仓库,初始化提交
-        initRepository(repositoryService, repositoryCodeService, projectWorkPath, backendName, reposDto.getCloneUrl());
-        //初始化jenkins作业
-        initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(),
-                projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
-        // 创建一个仓库的网络钩子用于提交代码后自动触发cicd
-        initWebhook(repositoryService, backendName, jenkinsProperties, gogsProperties.getOrgName());
+        try {
+            // 创建工程结构
+            createDirectoriesAndFiles(applicationContext, projectWorkPath, baseProjectMetadata);
+            // 编译工程各文件的引用关系,写入 ~/.business/.oml文件下
+            OmlUtil.buildOml(applicationContext, projectWorkPath, backendName);
+        }catch (Exception e) {
+            return Restful.error("初始化工程后端目录失败:"+ e.getMessage());
+        }
+        ReposDto reposDto = null;
+        try {
+            //初始化版本管理
+            reposDto = createRepos(repositoryService, backendName, baseProjectMetadata.getDescription(), gogsProperties.getIsPrivate());
+            //初始化本地仓库,初始化提交
+            initRepository(repositoryService, repositoryCodeService, projectWorkPath, backendName, reposDto.getCloneUrl());
+        }catch (Exception e) {
+            return Restful.error("初始化工程后端仓库失败:"+ e.getMessage());
+        }
+        try {
+            //初始化jenkins作业
+            initJenkinsJob(applicationContext, jenkinsService, baseProjectMetadata, reposDto.getCloneUrl(),
+                    projectCreateDto.getDeployNodes(), jenkinsProperties, jenkinsViewService);
+            // 创建一个仓库的网络钩子用于提交代码后自动触发cicd
+            initWebhook(repositoryService, backendName, jenkinsProperties, gogsProperties.getOrgName());
+        }catch (Exception e) {
+            return Restful.error("初始化工程后端Jenkins作业失败:"+ e.getMessage());
+        }
         //添加iam权限类型
 //        addIam(globalProperties, iamApi, rootPath, projectName, projectCreateDto.getProjectAsName());
         //通知消息中心

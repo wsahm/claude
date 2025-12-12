@@ -2066,4 +2066,15 @@ public class ProjectUtil {
             log.error("增加工程引用[{}]页面逻辑流的记录失败", code, e);
         }
     }
+
+    /**
+     * 工程是否存在
+     * @param rootPath
+     * @param projectName
+     * @return
+     */
+    public static boolean isExist(String rootPath, String projectName) {
+        String path = PathFactory.getProjectWorkPath(rootPath, projectName);
+        return FileUtil.exist(path);
+    }
 }

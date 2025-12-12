@@ -218,6 +218,10 @@ public class ProjectServiceImpl implements ProjectService {
 
 	@Override
 	public Restful create(ProjectCreateDto projectCreateDto) {
+        // 校验工程是否重复
+        if (ProjectUtil.isExist(rootPath, projectCreateDto.getProjectName())) {
+            return Restful.error("工程已存在");
+        }
 		if (StrUtil.isBlank(projectCreateDto.getLowCodePlatformVersion())) {
 			projectCreateDto.setLowCodePlatformVersion("0.4");
 		}
@@ -230,7 +234,7 @@ public class ProjectServiceImpl implements ProjectService {
         try {
             pmApi.addDefinitionType(typeDto);
         }catch (FeignException e) {
-            return Restful.error(e.getMessage());
+            return Restful.error("创建流程类型失败:" + e.getMessage());
         }
 
 		CreateProjectStrategy createProjectStrategy = applicationContext.getBean(projectCreateDto.getProjectMode(),
