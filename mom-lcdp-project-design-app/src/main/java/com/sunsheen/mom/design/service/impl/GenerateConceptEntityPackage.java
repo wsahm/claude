@@ -638,7 +638,8 @@ public class GenerateConceptEntityPackage {
                             .append(escapeXml(dataItem.getTextLength() != null ? dataItem.getTextLength() : "")) // 文本长度（无则空）
                             .append("\" businessRule=\"")
                             .append(escapeXml(dataItem.getBody() != null ? dataItem.getBody() : "无业务规则")) // 业务规则
-                            .append("\" isPrimary=\"\"") // 预留：主键标识（可按需填充true/false）
+                            .append("\" isPrimary=\"") // 预留：主键标识（可按需填充true/false）
+                            .append("\" false\"")
                             .append(" dataExample=\"\"/>\n"); // 预留：数据示例（可按需填充）
                 }
             }
