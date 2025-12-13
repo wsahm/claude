@@ -216,14 +216,14 @@ public class PathFactory {
 
     /**
      * 获取工厂模型中业务流程文件的存放路径
-     * @param frontWork
+     * @param workPath
      * @param frontName
      * @param parentCode
      * @param code
      * @return
      */
-    public static String getProjectFactoryProcessInfoPath(String frontWork, String frontName, String parentCode, String code) {
-        return frontWork + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
+    public static String getProjectFactoryProcessInfoPath(String workPath, String frontName, String parentCode, String code) {
+        return workPath + File.separator + frontName + File.separator + ProjectConstants.BIZ_PARENT_FACTORY + File.separator + ProjectConstants.FACTORY_DIR
                 + File.separator + parentCode + File.separator + code + Constants.SUFFIX_PRO_FAC_PROC_INFO;
     }
     /**

@@ -24,6 +24,7 @@ import com.sunsheen.mom.common.pojo.dto.ProjectReferenceRecordDto;
 import com.sunsheen.mom.common.pojo.enums.PageModeEnums;
 import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
+import com.sunsheen.mom.common.pojo.metadata.factory.FactoryProcessMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.DataModelJsonMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
@@ -772,6 +773,20 @@ public class TmpServiceImpl implements TmpService {
 		int index = 1;
 		int projectTotal = 0;
 		int projectCustom = 0;
+        // 统计业务流程
+        for (Reference pfp : OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.PRO_FACTORY_PROCESS_CODE_PREFIX_PFR)) {
+            String infoPath = PathFactory.getProjectFactoryProcessInfoPath(workPath, frontName, pfp.getBelong(), pfp.getCode());
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            File infoFile = new File(infoPath);
+            String path = infoFile.getAbsolutePath().replace(projectPath, "");
+            FactoryProcessMetadata metadata = FileUtil.readJsonToBean(infoFile, FactoryProcessMetadata.class);
+            String content = JSON.toJSONString(metadata.getSource(), SerializerFeature.PrettyFormat);
+            writer.writeRow(List.of("", "", pfp.getName(), infoFile.getName(), content.split("\r\n|\r|\n").length, "0", "1.00", path));
+            index++;
+        }
+        // 统计场景
         for (Reference scene : sceneRefs) {
             List<String> units = OmlUtil.findChild(omlMetadata.getReference(), scene.getCode());
             for (String unitCode : units) {
