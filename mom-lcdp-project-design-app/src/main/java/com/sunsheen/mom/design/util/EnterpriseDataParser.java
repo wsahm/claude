@@ -123,6 +123,9 @@ public class EnterpriseDataParser {
     }
 
     protected void saveControlIndicators(List<OperationControlIndicatorDto> operationControlIndicators, String projectId) {
+        if (operationControlIndicators == null){
+            return;
+        }
         for (OperationControlIndicatorDto operationControlIndicatorDto : operationControlIndicators) {
             OperationControlIndicator opCtrlIndicator = operationControlIndicatorRespository.findByDimensionAndNameAndTypeAndProjectId(
                     operationControlIndicatorDto.getDimension(), operationControlIndicatorDto.getName(), operationControlIndicatorDto.getType(), projectId

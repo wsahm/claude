@@ -29,8 +29,10 @@ public class UseCaseDiagramUpdateEventObserver {
     public void handleDeleteFlowDiagramTotal(UseCaseDiagramUpdateEvent useCaseDiagramUpdateEvent){
         if (useCaseDiagramUpdateEvent.getSceneId()!=null){
             FlowDiagramTotal flowDiagramTotal = flowDiagramTotalRepository.findBySceneId(useCaseDiagramUpdateEvent.getSceneId());
-            flowDiagramTotal.setIsNeedUpdate(1);
-            flowDiagramTotalRepository.save(flowDiagramTotal);
+            if (flowDiagramTotal != null) {
+                flowDiagramTotal.setIsNeedUpdate(1);
+                flowDiagramTotalRepository.save(flowDiagramTotal);
+            }
         }
     }
 

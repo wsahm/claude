@@ -18,4 +18,7 @@ public interface UmlDataRepository extends JpaRepository<UmlData, String> {
     UmlData findFirstByProjectId(String projectId);
 
     UmlData findFirstBySceneId(String sceneId);
+    UmlData findBySceneId(String sceneId);
+
+    UmlData findByProjectIdAndSceneId(String projectId, String sceneId);
 }

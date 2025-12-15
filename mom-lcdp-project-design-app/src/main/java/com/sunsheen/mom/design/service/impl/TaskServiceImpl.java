@@ -5,15 +5,13 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.api.MomrcApi;
 import com.sunsheen.mom.design.pojo.dto.TaskDetailDto;
 import com.sunsheen.mom.design.pojo.dto.TaskFileDto;
-import com.sunsheen.mom.design.pojo.entity.Project;
-import com.sunsheen.mom.design.pojo.entity.Recommend;
-import com.sunsheen.mom.design.pojo.entity.Task;
-import com.sunsheen.mom.design.pojo.entity.UmlData;
+import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
 import com.sunsheen.mom.design.repository.ProjectRepository;
 import com.sunsheen.mom.design.repository.RecommendRepository;
 import com.sunsheen.mom.design.repository.TaskRespository;
 import com.sunsheen.mom.design.repository.UmlDataRepository;
+import com.sunsheen.mom.design.service.SceneService;
 import com.sunsheen.mom.design.service.TaskService;
 import com.sunsheen.mom.design.util.EnterpriseDataParser;
 import com.sunsheen.mom.design.util.LogUtil;
@@ -24,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Service
 public class TaskServiceImpl implements TaskService {
@@ -40,6 +39,8 @@ public class TaskServiceImpl implements TaskService {
     private TaskRespository taskRepository;
     @Autowired
     private ProjectRepository projectRepository;
+    @Autowired
+    private SceneService sceneService;
 
     public TaskServiceImpl(MomrcApi momrcApi) {
         this.momrcApi = momrcApi;
@@ -159,15 +160,21 @@ public class TaskServiceImpl implements TaskService {
                     ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
                     byte[] fileData = fileResponse.getBody();
                     String FileString = new String(fileData, StandardCharsets.UTF_8);
-                    UmlData umlData = umlDataRepository.findFirstByProjectId(projectId);
-                    if (umlData != null) {
-                        umlData.setContent(FileString);
-                    } else {
-                        umlData = new UmlData();
-                        umlData.setProjectId(projectId);
-                        umlData.setContent(FileString);
+
+                    // 项目下的每个场景存一份
+                    List<Scene> sceneList = sceneService.getSceneListByProjectId(Integer.valueOf(projectId));
+                    for (Scene scene : sceneList){
+                        UmlData umlData = umlDataRepository.findByProjectIdAndSceneId(projectId,scene.getId());
+                        if (umlData != null) {
+                            umlData.setContent(FileString);
+                        } else {
+                            umlData = new UmlData();
+                            umlData.setProjectId(projectId);
+                            umlData.setContent(FileString);
+                            umlData.setSceneId(scene.getId());
+                        }
+                        umlDataRepository.save(umlData);
                     }
-                    umlDataRepository.save(umlData);
                 }
             }
         } catch (Exception e) {
