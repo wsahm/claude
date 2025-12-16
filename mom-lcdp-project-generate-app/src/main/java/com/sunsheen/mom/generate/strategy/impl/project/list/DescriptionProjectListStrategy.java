@@ -84,15 +84,16 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
 
                 String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+                String frontName = StringFactory.getProjectFrontName(projectName);
                 // 统计场景数量
-                int cjCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_CODE_PREFIX_CJ).size();
+                int cjCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_CODE_PREFIX_CJ).size();
                 // 统计场景单元数量
-                int dyCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
+                int dyCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
                 projectListVo.setCjCnt(cjCnt);
                 projectListVo.setDyCnt(dyCnt);
 
                 // 一级域名名称简称
-                List<OmlMetadata.Reference> referencesStartsWith = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.DOMAIN_CODE_PREFIX_YW);
+                List<OmlMetadata.Reference> referencesStartsWith = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.DOMAIN_CODE_PREFIX_YW);
                 List<String> filteredDomainNames = referencesStartsWith.stream()
                         .filter(ref -> ref.getName() != null && ref.getName().endsWith(Constants.DOMAIN_NAME_SUFFIX))
                         .map(ref -> ref.getName().substring(0, ref.getName().length() - Constants.DOMAIN_NAME_SUFFIX.length()))

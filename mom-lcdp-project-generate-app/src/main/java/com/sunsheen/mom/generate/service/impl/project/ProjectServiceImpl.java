@@ -16,6 +16,7 @@ import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
+import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
@@ -1228,19 +1229,31 @@ public class ProjectServiceImpl implements ProjectService {
         // 再覆盖目标工程中的文件
         File targetProjectFile = new File(PathFactory.getProjectWorkPath(rootPath, copyProjectDto.getTargetProjectName()));
         FileUtil.mkdir(targetProjectFile);
-        for (File item : FileUtil.ls(PathFactory.getProjectFrontWork(rootPath, copyProjectDto.getProjectName()))) {
-            if (item.getName().equals(".git")) {
+        // 前端只复制biz目录
+        String bizPath = PathFactory.getProjectFrontWork(rootPath, copyProjectDto.getProjectName()) + File.separator + ProjectConstants.BIZ_PARENT_FOLDER;
+        File targetBizFile = new File(PathFactory.getProjectFrontWork(rootPath, copyProjectDto.getTargetProjectName()) + File.separator + ProjectConstants.BIZ_PARENT_FOLDER);
+        FileUtil.copy(bizPath, targetBizFile.getParent(), true);
+        // 不覆盖后端，直接自己生成
+        OmlMetadata omlMetadata = OmlUtil.readOml(PathFactory.getProjectWorkPath(rootPath, copyProjectDto.getProjectName()), StringFactory.getProjectFrontName(copyProjectDto.getProjectName()));
+        List<Reference> list = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA);
+        for (Reference sa : list) {
+            // 读服务装配
+            String infoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, copyProjectDto.getProjectName(), sa.getBelong(), sa.getCode());
+            if (!FileUtil.exist(infoPath)) {
                 continue;
             }
-            FileUtil.copy(item.getAbsolutePath(), PathFactory.getProjectFrontWork(rootPath, copyProjectDto.getTargetProjectName()), true);
-        }
-        for (File item : FileUtil.ls(PathFactory.getProjectBackendWork(rootPath, copyProjectDto.getProjectName()))) {
-            if (item.getName().equals(".git")) {
+            ServiceAssembleMetadata serviceAssembleMetadata = FileUtil.readJsonToBean(new File(infoPath), ServiceAssembleMetadata.class);
+            if (StrUtil.isBlank(serviceAssembleMetadata.getSource().getClassName())) {
                 continue;
             }
-            FileUtil.copy(item.getAbsolutePath(), PathFactory.getProjectBackendWork(rootPath, copyProjectDto.getTargetProjectName()), true);
+            ProjectUtil.updJavaFile(copyProjectDto.getTargetProjectName(), serviceAssembleMetadata.getSource().getClassName(),
+                    serviceAssembleMetadata.getSource().getClassName(), serviceAssembleMetadata.getSource().getContent(), rootPath);
+            if (Objects.isNull(serviceAssembleMetadata.getSource().getDependencies())) {
+                continue;
+            }
+            ProjectUtil.updPomFile(serviceAssembleMetadata.getSource().getDependencies(), serviceAssembleMetadata.getSource().getDependencies(),
+                    copyProjectDto.getTargetProjectName(), rootPath);
         }
-
         return Restful.ok("复制成功");
     }
 
