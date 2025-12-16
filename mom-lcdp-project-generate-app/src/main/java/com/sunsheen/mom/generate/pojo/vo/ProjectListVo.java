@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.pojo.vo;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -83,6 +84,21 @@ public class ProjectListVo {
      * 工程内的结构
      */
     private Set<TreeViewDto> structure;
+
+    /**
+     * 场景数量
+     */
+    private Integer cjCnt;
+
+    /**
+     * 场景单元数量
+     */
+    private Integer dyCnt;
+
+    /**
+     * 一级域名名称简称
+     */
+    private List<String> domainList;
 
     @Override
     public boolean equals(Object o) {

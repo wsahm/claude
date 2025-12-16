@@ -5,16 +5,21 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
+import com.sunsheen.mom.generate.utils.OmlUtil;
+import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
+import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -72,10 +77,28 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
             String projectAsName = projectBaseSource.getProjectAsName();
             String parent = projectBaseSource.getParent();
             String projectCreator = projectBaseSource.getCreator();
+            String projectName = projectBaseSource.getProjectName();
             if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) &&
                     (CollUtil.isEmpty(parents) || parents.contains(parent)) &&
                     (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
+
+                String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+                // 统计场景数量
+                int cjCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_CODE_PREFIX_CJ).size();
+                // 统计场景单元数量
+                int dyCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
+                projectListVo.setCjCnt(cjCnt);
+                projectListVo.setDyCnt(dyCnt);
+
+                // 一级域名名称简称
+                List<OmlMetadata.Reference> referencesStartsWith = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.DOMAIN_CODE_PREFIX_YW);
+                List<String> filteredDomainNames = referencesStartsWith.stream()
+                        .filter(ref -> ref.getName() != null && ref.getName().endsWith(Constants.DOMAIN_NAME_SUFFIX))
+                        .map(ref -> ref.getName().substring(0, ref.getName().length() - Constants.DOMAIN_NAME_SUFFIX.length()))
+                        .toList();
+                projectListVo.setDomainList(filteredDomainNames);
+
                 if (StrUtil.isEmpty(projectListVo.getGatewayUrl())) {
                     projectListVo.setGatewayUrl(globalProperties.getGateway().getUrl());
                 }

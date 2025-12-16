@@ -303,4 +303,8 @@ public class Constants {
 	 * 企业运营管控视图前缀
 	 */
 	public static final String PRO_ENTERPRISE_VIEW_CODE_PREFIX_PFR = "PEV";
+    /**
+     * 域名称后缀文字
+     */
+    public static final String DOMAIN_NAME_SUFFIX = "域";
 }
