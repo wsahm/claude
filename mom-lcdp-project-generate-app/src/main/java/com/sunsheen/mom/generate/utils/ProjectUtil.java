@@ -1097,7 +1097,7 @@ public class ProjectUtil {
             assembleMetadata.getReference().setBelong(code);
             assembleMetadata.getReference().setMainBizDomain(metadata.getReference().getMainBizDomain());
             assembleMetadata.getReference().setMainBizDomainType(metadata.getReference().getMainBizDomainType());
-            FileUtil.writeString(assembleMetadata, Paths.get(tmpPath, assembleCode + Constants.SUFFIX_SA_INFO));
+            FileUtil.writeString(assembleMetadata, Paths.get(tmpPath, assembleCode, assembleCode + Constants.SUFFIX_SA_INFO));
 		}
 	}
 

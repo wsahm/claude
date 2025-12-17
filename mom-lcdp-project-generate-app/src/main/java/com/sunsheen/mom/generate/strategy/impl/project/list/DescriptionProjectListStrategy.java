@@ -85,6 +85,7 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
 
                 // 如果有项目集条件，先按所属项目集过滤
                 String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+                String frontName = StringFactory.getProjectFrontName(projectName);
                 if (pageProjectDto.getEnterpriseProjectSetId() != null && !pageProjectDto.getEnterpriseProjectSetId().isEmpty()){
                     BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(workPath, ""); // workPath 已包含工程名
                     if (!pageProjectDto.getEnterpriseProjectSetId().equals(baseProjectMetadata.getEnterpriseProjectSetId())){
@@ -93,9 +94,9 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                 }
 
                 // 统计场景数量
-                int cjCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_CODE_PREFIX_CJ).size();
+                int cjCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_CODE_PREFIX_CJ).size();
                 // 统计场景单元数量
-                int dyCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
+                int dyCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
                 projectListVo.setCjCnt(cjCnt);
                 projectListVo.setDyCnt(dyCnt);
 
