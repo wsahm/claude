@@ -45,4 +45,10 @@ public class PageProjectDto extends BaseLimitDto {
     @Schema(description = "视图类型,description或structure")
     private String view;
 
+    /**
+     * 非必填 所属项目集
+     */
+    @Schema(description = "非必填 所属项目集")
+    private String enterpriseProjectSetId;
+
 }

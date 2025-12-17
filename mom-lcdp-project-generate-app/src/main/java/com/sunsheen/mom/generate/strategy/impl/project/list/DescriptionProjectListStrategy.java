@@ -83,7 +83,15 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                     (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
 
+                // 如果有项目集条件，先按所属项目集过滤
                 String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+                if (pageProjectDto.getEnterpriseProjectSetId() != null && !pageProjectDto.getEnterpriseProjectSetId().isEmpty()){
+                    BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(workPath, ""); // workPath 已包含工程名
+                    if (!pageProjectDto.getEnterpriseProjectSetId().equals(baseProjectMetadata.getEnterpriseProjectSetId())){
+                        continue;
+                    }
+                }
+
                 // 统计场景数量
                 int cjCnt = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.SCENE_CODE_PREFIX_CJ).size();
                 // 统计场景单元数量
@@ -91,7 +99,7 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                 projectListVo.setCjCnt(cjCnt);
                 projectListVo.setDyCnt(dyCnt);
 
-                // 一级域名名称简称
+                // 获取一级域名称简称
                 List<OmlMetadata.Reference> referencesStartsWith = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.DOMAIN_CODE_PREFIX_YW);
                 List<String> filteredDomainNames = referencesStartsWith.stream()
                         .filter(ref -> ref.getName() != null && ref.getName().endsWith(Constants.DOMAIN_NAME_SUFFIX))

@@ -51,6 +51,6 @@ public class BaseProjectMetadata extends BaseMetadata {
     @Schema(description = "项目类型")
     private String type = "separate";
 
-    // TODO 添加分类
-    private String category;
+    @Schema(description = "所属企业项目集")
+    private String enterpriseProjectSetId;
 }
