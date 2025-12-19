@@ -7,4 +7,6 @@ public interface TaskService {
     SseEmitter pullAndParse(String taskId, String projectId, boolean isSseConnect);
 
     Restful getTaskInfo(String taskId);
+
+    Restful checkPre(String taskId, String projectId);
 }

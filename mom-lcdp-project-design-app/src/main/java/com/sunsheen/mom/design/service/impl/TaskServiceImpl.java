@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.service.impl;
 
+import cn.hutool.json.JSONUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.api.MomrcApi;
@@ -7,10 +8,7 @@ import com.sunsheen.mom.design.pojo.dto.TaskDetailDto;
 import com.sunsheen.mom.design.pojo.dto.TaskFileDto;
 import com.sunsheen.mom.design.pojo.entity.*;
 import com.sunsheen.mom.design.pojo.vo.SseInfoVo;
-import com.sunsheen.mom.design.repository.ProjectRepository;
-import com.sunsheen.mom.design.repository.RecommendRepository;
-import com.sunsheen.mom.design.repository.TaskRespository;
-import com.sunsheen.mom.design.repository.UmlDataRepository;
+import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.SceneService;
 import com.sunsheen.mom.design.service.TaskService;
 import com.sunsheen.mom.design.util.EnterpriseDataParser;
@@ -41,6 +39,8 @@ public class TaskServiceImpl implements TaskService {
     private ProjectRepository projectRepository;
     @Autowired
     private SceneService sceneService;
+    @Autowired
+    private PreOutcomeDataRepository preOutcomeDataRepository;
 
     public TaskServiceImpl(MomrcApi momrcApi) {
         this.momrcApi = momrcApi;
@@ -91,6 +91,37 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    public Restful checkPre(String taskId, String projectId) {
+        ResponseEntity<Restful<TaskFileDto[]>> response = momrcApi.getFileUrl(taskId);
+        // 获取data数组
+        TaskFileDto[] data = response.getBody().getData();
+        for (TaskFileDto taskFileDto : data) {
+            String fileUrl = taskFileDto.getFileUrl();
+            String fileSuffix = getFileSuffix(taskFileDto.getFileName());
+            // 解析data文件
+            if ("data".equals(fileSuffix)) {
+                // 获取Json文件
+                ResponseEntity<byte[]> fileResponse = momrcApi.getFile(fileUrl);
+                byte[] fileData = fileResponse.getBody();
+                // 转换为String
+                String jsonString = new String(fileData, StandardCharsets.UTF_8);
+
+                PreOutcomeData preOutcomeData = preOutcomeDataRepository.findByTaskIdAndProjectId(taskId, projectId);
+                if (preOutcomeData != null) {
+                    if (!jsonString.equals(preOutcomeData.getContent())) {
+                        return Restful.error("1.新增了一个业务对象：装机实物信息\n" +
+                                "2.变更了业务规则:\n" +
+                                "（1）完工之后生成单机单架次当前AO工序的装机实物信息\n" +
+                                "（2）提供生成的实物信息的外部服务接口（查询条件：机型、批次、架次、AO编号）\n" +
+                                "3.新增了一个场景单元：装机实物查询");
+                    }
+                }
+            }
+        }
+        return Restful.ok("前置成果物未变更");
+    }
+
+    @Override
     public SseEmitter pullAndParse(String taskId, String projectId, boolean isSseConnect) {
         ResponseEntity<Restful<TaskFileDto[]>> response = momrcApi.getFileUrl(taskId);
         // 获取data数组
@@ -122,6 +153,10 @@ public class TaskServiceImpl implements TaskService {
                         // 转换为String
                         String jsonString = new String(fileData, StandardCharsets.UTF_8);
                         new Thread(() -> {
+                            // 保存前置成果物
+                            if (!jsonString.isEmpty()){
+                                savePreOutcomeData(jsonString,taskId,projectId);
+                            }
                             try {
                                 // 解析数据
                                 factoryDataParser.parseData(jsonString, projectId, taskId);
@@ -187,6 +222,20 @@ public class TaskServiceImpl implements TaskService {
             }
         }
         return sseEmitter;
+    }
+
+    private void savePreOutcomeData(String jsonStr,String taskId,String projectId) {
+        PreOutcomeData byTaskIdAndProjectId = preOutcomeDataRepository.findByTaskIdAndProjectId(taskId, projectId);
+        if (byTaskIdAndProjectId != null){
+            byTaskIdAndProjectId.setContent(jsonStr);
+            preOutcomeDataRepository.save(byTaskIdAndProjectId);
+        }else {
+            PreOutcomeData preOutcomeData = new PreOutcomeData();
+            preOutcomeData.setContent(jsonStr);
+            preOutcomeData.setProjectId(projectId);
+            preOutcomeData.setTaskId(taskId);
+            preOutcomeDataRepository.save(preOutcomeData);
+        }
     }
 
     public String getFileSuffix(String fileName) {

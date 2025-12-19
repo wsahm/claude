@@ -36,4 +36,11 @@ public class TaskController {
         return taskService.pullAndParse(taskId, projectId, true);
     }
 
+    @Operation(summary = "检查前置成果物是否变化")
+    @GetMapping("/check")
+    public Restful getInfo(@RequestParam("taskId") String taskId, @RequestParam("projectId") String projectId){
+        return taskService.checkPre(taskId, projectId);
+    }
+
+
 }
