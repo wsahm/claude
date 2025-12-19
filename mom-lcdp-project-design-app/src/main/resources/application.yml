@@ -56,7 +56,7 @@ logging:
   level:
     root: info
 momrc:
-  url: http://momrc.it.sunsheen.cn/
+  url:  http://momts.it.sunsheen.cn/
   context: /momtc/api/v1/
 momdev:
   url: http://portal.it.sunsheen.cn/
