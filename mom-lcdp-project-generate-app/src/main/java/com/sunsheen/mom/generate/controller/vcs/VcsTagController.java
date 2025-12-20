@@ -25,6 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.UnknownHostException;
 
 /**
  * @author zhengfan
@@ -103,5 +104,13 @@ public class VcsTagController {
             e.printStackTrace();
         }
         return ResponseEntity.status(500).body("内部错误,下载失败");
+    }
+
+    @Operation(summary = "部署至工控网")
+    @GetMapping("deploy/package/{projectName}/{appId}/{type}")
+    public Restful deployIndustrial(@PathVariable("projectName") String projectName,
+                          @PathVariable("appId") String appId,
+                          @PathVariable("type") Integer type) throws UnknownHostException {
+        return vcsTagService.deployIndustrial(appId, projectName, type);
     }
 }

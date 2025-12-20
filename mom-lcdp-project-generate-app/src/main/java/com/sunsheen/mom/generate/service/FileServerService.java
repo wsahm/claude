@@ -3,6 +3,7 @@ package com.sunsheen.mom.generate.service;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.IconDto;
 
+import com.sunsheen.mom.generate.pojo.vo.UploadFileVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -25,6 +26,7 @@ public interface FileServerService {
      * 项目内的文件-上传
      */
     Restful upload(String projectName, String bucket, MultipartFile file);
+    Restful<UploadFileVo> upload(String projectName, String bucket, File file);
 
     /**
      * 项目内的文件-获取路径

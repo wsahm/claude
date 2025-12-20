@@ -45,7 +45,7 @@ application:
     code: MOM-PROJECT-MANAGER-APP
   registry:
     #address: 127.0.0.1:9999
-    address: 172.18.130.105:8999
+    address: 127.0.0.1:9999
     client:
       enabled: false
   jwt:
@@ -174,6 +174,10 @@ mom:
     password: 100200
 #    创建的场景在那个专题下
     special: mom
+  deploy:
+    momgksinkUrl: http://172.18.130.105:8283/MOMGKSINK/api/rest/GateKeeperForMomApi/v1/fileSend
+    managerUrl: ${mom.gateway.url}/das-registry/resource/application/mom-deploy
+
 ##自定义文档访问的地址，http://localhost:8080/project-manager/api-doc
 springdoc:
   swagger-ui:

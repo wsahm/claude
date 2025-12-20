@@ -107,6 +107,52 @@ public class FileServerServiceImpl implements FileServerService {
     }
 
     @Override
+    public Restful<UploadFileVo> upload(String projectName, String bucket, File file) {
+        if (StrUtil.isEmpty(projectName)) {
+            return Restful.error("参数projectName为空");
+        }
+        if (StrUtil.isEmpty(bucket)) {
+            return Restful.error("参数bucket为空");
+        }
+        if (Objects.isNull(file)) {
+            return Restful.error("上传文件为空");
+        }
+        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        String local = Paths.get(frontWork, frontName, ProjectConstants.BIZ_PARENT_FOLDER, bucket).toString();
+        UploadFileVo uploadFileVo = saveFile(local, file);
+        if (uploadFileVo == null) {
+            return Restful.error("文件上传出错");
+        }
+        return Restful.okWithData(uploadFileVo);
+    }
+
+    private UploadFileVo saveFile(String local, File file) {
+        try {
+            File folder = Paths.get(local).toFile();
+            if (!folder.exists() || !folder.isDirectory()) {
+                if (folder.mkdirs()) {
+                    logger.info(folder + " folder created successfully");
+                }
+            }
+            String suffix = getSuffix(file.getName());
+            String randomName = UUID.randomUUID().toString().replaceAll("\\-", "");
+            File localFile = new File(local, randomName.concat(suffix));
+            // copy file的内容到localFile
+            FileUtil.copy(file, localFile, true);
+            UploadFileVo uploadFileVo = new UploadFileVo();
+            uploadFileVo.setFileKey(localFile.getName());
+            uploadFileVo.setFileSize(localFile.length());
+            uploadFileVo.setTimestamp(System.currentTimeMillis());
+            return uploadFileVo;
+        } catch (Exception ex) {
+            logger.error("上传文件出错", ex);
+            return null;
+        }
+    }
+
+    @Override
     public Restful getFileByFileKey(String projectName, String bucket, String fileKey) {
         if (StrUtil.isEmpty(projectName)) {
             return Restful.builder().code(Restful.CODE_ERROR).msg("projectName为空").build();
