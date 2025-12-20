@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.controller.project.object;
 import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDataIdTreeDto;
 import com.sunsheen.mom.generate.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,6 +26,8 @@ import com.sunsheen.mom.generate.service.DataModelService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.util.List;
 
 /**
  * @author zhengfan
@@ -163,5 +166,11 @@ public class DataModelController {
 											 @RequestParam("parentCode") String parentCode) {
 		return dataModelService.downloadBaseSourceDataModel(projectName, dataModelId, parentCode);
 	}
+
+    @Operation(summary = "获取工程中全部的数据模型的dataId")
+    @GetMapping("get-all-data-id")
+    public Restful<List<DataModelDataIdTreeDto>> getAllDataId(@RequestParam("projectName") String projectName) {
+        return dataModelService.getAllDataId(projectName);
+    }
 
 }
