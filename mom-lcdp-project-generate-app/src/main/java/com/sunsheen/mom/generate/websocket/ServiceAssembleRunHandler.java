@@ -213,7 +213,7 @@ public class ServiceAssembleRunHandler{
                     SESSION_PROCESS_MAP.remove(session.getId());
                 }
             });
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.error("启动JAR进程失败", e);
             sendErrorMessage(session, "启动JAR进程失败: " + e.getMessage());
             closeSession(session, CloseReason.CloseCodes.CANNOT_ACCEPT, e.getMessage());

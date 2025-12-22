@@ -2,6 +2,9 @@ package com.sunsheen.mom.generate.controller.project;
 
 import java.util.List;
 
+import com.alibaba.fastjson.JSON;
+import com.sunsheen.mom.generate.constants.ProjectConstants;
+import com.sunsheen.mom.generate.pojo.dto.vcs.CommitDto;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -171,7 +174,8 @@ public class PageController {
 	@PostMapping("/publish/{projectName}")
     @Log(msg = "页面发布", type = OperateLogTypeEnums.PUBLISH, resourceType = ResourceTypeEnums.PAGE, codeFieldName="pageCode")
 	public Restful<?> publish(@PathVariable("projectName") String projectName,
-			@RequestBody List<ProjectPublishDto> publishDtos, @RequestParam(value = "msg", required = false) String msg) {
+			@RequestBody String data, @RequestParam(value = "msg", required = false) String msg) {
+        List<ProjectPublishDto> publishDtos = JSON.parseArray(data, ProjectPublishDto.class);
 		return pageService.publish(projectName, publishDtos, msg);
 	}
 
