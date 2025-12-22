@@ -95,7 +95,8 @@ public interface DasGatewayApi {
      * @return
      */
     @DeleteMapping(value = "/das-registry/gateway-resource/routes")
-    DasResponse<String> deleteRoute(@RequestBody DeleteRouteDto params,
-                                  @RequestHeader("das-access-token") String token,
-                                  @RequestHeader("das-access-refresh-token") String refreshToken);
+    DasResponse<String> deleteRoute(@RequestParam("routeId") String routeId,
+                                    @RequestParam(value = "gatewayAppId", required = false) String gatewayAppId,
+                                    @RequestHeader("das-access-token") String token,
+                                    @RequestHeader("das-access-refresh-token") String refreshToken);
 }
