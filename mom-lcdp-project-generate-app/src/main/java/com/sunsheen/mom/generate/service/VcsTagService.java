@@ -7,6 +7,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.vcs.ManagerNodeCreateDto;
 
 import java.io.File;
+import java.net.UnknownHostException;
 
 /**
  * @author zhengfan
@@ -67,4 +68,13 @@ public interface VcsTagService {
      * @return
      */
     Restful<File> download(String projectName, String appId, Integer type);
+
+    /**
+     * 部署至工控网
+     * @param appId
+     * @param projectName
+     * @param type
+     * @return
+     */
+    Restful deployIndustrial(String appId, String projectName, Integer type) throws UnknownHostException;
 }

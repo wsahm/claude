@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.strategy.impl.push;
 
+import cn.hutool.core.codec.Base64Decoder;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
@@ -17,6 +18,8 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.List;
 
@@ -56,8 +59,9 @@ public class ComformityPagePushStrategy implements PagePushStrategy {
         String frontWork = PathFactory.getProjectFrontWork(rootPath, projectName);
         // 遍历提交的所有文件
         for (ProjectPublishDto dto : publishDtos) {
+            String code = URLDecoder.decode(dto.getCode(), StandardCharsets.UTF_8);
             // 将文件内容写入到前端传递的目录中
-            FileUtil.writeString(dto.getCode(), Paths.get(frontWork, dto.getPath()));
+            FileUtil.writeString(code, Paths.get(frontWork, dto.getPath()));
         }
         // 提交该项目
         Restful<Commit> restful = repositoryCodeService.commitAndPush(workPath, projectName, StrUtil.isBlank(commitMsg)?"前端发布": commitMsg);

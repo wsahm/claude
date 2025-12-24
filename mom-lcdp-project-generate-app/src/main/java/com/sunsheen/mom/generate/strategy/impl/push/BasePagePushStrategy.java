@@ -1,5 +1,7 @@
 package com.sunsheen.mom.generate.strategy.impl.push;
 
+import cn.hutool.core.codec.Base64Decoder;
+import cn.hutool.core.codec.Base64Encoder;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.common.exception.BusinessException;
@@ -17,6 +19,9 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.List;
 
@@ -55,8 +60,10 @@ public class BasePagePushStrategy implements PagePushStrategy {
         FileUtil.del(Paths.get(workPath, ProjectConstants.WEB_SRC_VIEWS_PARENT_FOLDER).toFile());
         // 遍历提交的所有文件
         for (ProjectPublishDto dto : publishDtos) {
+            // 内容先url解码
+            String code = URLDecoder.decode(dto.getCode(), StandardCharsets.UTF_8);
             // 将文件内容写入到前端传递的目录中
-            FileUtil.writeString(dto.getCode(),
+            FileUtil.writeString(code,
                     Paths.get(workPath, ProjectConstants.BASE_PARENT_FOLDER, ProjectConstants.WEB, dto.getPath()));
         }
         // 提交该项目

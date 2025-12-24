@@ -83,7 +83,7 @@ public interface DasGatewayApi {
      * @param formData
      * @return
      */
-    @PostMapping(value = "/das-registry/gateway-resource/routes",  consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    @PostMapping(value = "/das-registry/gateway-resource/routes")
     DasResponse<String> addRoute(@RequestBody AddRouteDto formData,
                                 @RequestHeader("das-access-token") String token,
                                 @RequestHeader("das-access-refresh-token") String refreshToken);
@@ -94,8 +94,9 @@ public interface DasGatewayApi {
      * @param routeId
      * @return
      */
-    @DeleteMapping(value = "/das-registry/gateway-resource/routes",  consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-    DasResponse<String> deleteRoute(@RequestBody DeleteRouteDto params,
-                                  @RequestHeader("das-access-token") String token,
-                                  @RequestHeader("das-access-refresh-token") String refreshToken);
+    @DeleteMapping(value = "/das-registry/gateway-resource/routes")
+    DasResponse<String> deleteRoute(@RequestParam("routeId") String routeId,
+                                    @RequestParam(value = "gatewayAppId", required = false) String gatewayAppId,
+                                    @RequestHeader("das-access-token") String token,
+                                    @RequestHeader("das-access-refresh-token") String refreshToken);
 }

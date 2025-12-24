@@ -6,6 +6,7 @@ package com.sunsheen.mom.generate.service;
 import java.util.Collection;
 import java.util.List;
 
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDataIdTreeDto;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -125,4 +126,11 @@ public interface DataModelService {
 	 * @return
 	 */
 	Restful<?> downloadBaseSourceDataModel(String projectName, String dataModelId, String parentCode);
+
+    /**
+     * 获取工程中全部的数据模型的dataId
+     * @param projectName
+     * @return
+     */
+    Restful<List<DataModelDataIdTreeDto>> getAllDataId(String projectName);
 }

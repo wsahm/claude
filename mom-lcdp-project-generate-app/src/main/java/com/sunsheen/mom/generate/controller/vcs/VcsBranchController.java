@@ -1,8 +1,8 @@
 package com.sunsheen.mom.generate.controller.vcs;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
-import com.sunsheen.mom.generate.pojo.dto.ProjectPublishDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.CommitDto;
 import com.sunsheen.mom.generate.service.VcsBranchService;
 import com.sunsheen.mom.version.common.pojo.BranchListDto;
@@ -30,7 +30,7 @@ public class VcsBranchController {
 
     @Operation(summary = "提交")
     @PostMapping("/commit")
-    public Restful<String> commit(@RequestBody CommitDto dto) {
+    public Restful<String> commit(@RequestBody CommitDto dto) throws JsonProcessingException {
         vcsBranchService.commit(dto);
         return Restful.ok("提交成功");
     }

@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataModelDataIdTreeDto;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -328,7 +329,57 @@ public class DataModelServiceImpl implements DataModelService {
 		return Restful.ok("下载成功", resourceVo);
 	}
 
-	/**
+    @Override
+    public Restful<List<DataModelDataIdTreeDto>> getAllDataId(String projectName) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        // 获取所有数据模型
+        List<Reference> list = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DATA_MODEL_PREFIX_DM);
+        List<DataModelDataIdTreeDto> result = list.stream().collect(Collectors.groupingBy(Reference::getBelong))
+                .entrySet().stream().map(entry -> {
+                    Reference reference = omlMetadata.getReference().get(entry.getKey());
+                    if (reference == null) {
+                        return null;
+                    }
+                    List<DataModelDataIdTreeDto> children = entry.getValue().stream().map(item -> {
+                        // 获取数据模型信息
+                        String modelInfoPath = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, item.getCode());
+                        if (!FileUtil.exist(modelInfoPath)) {
+                            return null;
+                        }
+                        DataModelMetadata modelMetadata = FileUtil.readJsonToBean(new File(modelInfoPath), DataModelMetadata.class);
+                        if (Objects.isNull(modelMetadata.getSource()) || StrUtil.isBlank(modelMetadata.getSource().getContent())) {
+                            return null;
+                        }
+                        try {
+                            List<DataObject> allDataId = DataModelUtil.findAllDataId(modelMetadata.getSource().getContent());
+                            List<DataModelDataIdTreeDto> dataIds = allDataId.stream().map(dataObject -> {
+                                DataModelDataIdTreeDto dto = new DataModelDataIdTreeDto();
+                                dto.setChildren(new ArrayList<>());
+                                dto.setCode(dataObject.getCode());
+                                dto.setName(dataObject.getName());
+                                return dto;
+                            }).toList();
+                            DataModelDataIdTreeDto dto = new DataModelDataIdTreeDto();
+                            dto.setChildren(dataIds);
+                            dto.setCode(item.getCode());
+                            dto.setName(item.getName());
+                            return dto;
+                        }catch (Exception e) {
+                            return null;
+                        }
+                    }).filter(Objects::nonNull).toList();
+                    DataModelDataIdTreeDto dto = new DataModelDataIdTreeDto();
+                    dto.setChildren(children);
+                    dto.setCode(reference.getCode());
+                    dto.setName(reference.getName());
+                    return dto;
+                }).filter(Objects::nonNull).toList();
+        return Restful.okWithData(result);
+    }
+
+    /**
 	 * 压缩模型文件的全部内容
 	 * 
 	 * @param tmpFile
