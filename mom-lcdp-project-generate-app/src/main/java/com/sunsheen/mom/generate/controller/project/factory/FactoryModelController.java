@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.controller.project.factory;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.metadata.factory.FactoryModelMetadata;
 import com.sunsheen.mom.generate.annotation.CheckHealth;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
 import com.sunsheen.mom.generate.annotation.Log;
@@ -23,6 +24,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.Map;
 
 /**
  * @author ws
@@ -79,6 +81,16 @@ public class FactoryModelController {
                         @RequestParam("file") MultipartFile file) throws IOException {
         FactoryModelDto saveDto = new FactoryModelDto(projectName, code);
         return factoryModelService.save(saveDto, file);
+    }
+    @ValidatorLock
+    @Log(msg = "保存工厂模型基础参数", type = OperateLogTypeEnums.UPDATE)
+    @Operation(summary = "保存工厂模型基础参数")
+    @PostMapping("/save-params")
+    public Restful save(@RequestParam("projectName") String projectName,
+                        @RequestParam("code") String code,
+                        @RequestBody FactoryModelMetadata.Source source) throws IOException {
+        FactoryModelDto saveDto = new FactoryModelDto(projectName, code, source.getCamera());
+        return factoryModelService.save(saveDto);
     }
 
     @ValidatorLock

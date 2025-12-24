@@ -160,4 +160,28 @@ public class FactoryModelServiceImpl implements FactoryModelService {
 		List<OmlMetadata.Reference> list = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.PRO_FACTORY_MODEL_CODE_PREFIX_PFR);
 		return Restful.okWithData(list);
 	}
+
+    @Override
+    public Restful save(FactoryModelDto saveDto) {
+        String projectName = saveDto.getProjectName();
+        String code = saveDto.getCode();
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+
+        String parentCode = OmlUtil.findBelong(workPath, frontName, code);
+        File file = FileUtil.touch(PathFactory.getProjectFactoryModelInfoPath(workPath, frontName, parentCode, code));
+        if (!file.exists()) {
+            return Restful.builder().msg("[" + code + "]此工厂模型文件不存在").code(Restful.CODE_ERROR).data(code).build();
+        }
+        FactoryModelMetadata metadata = FileUtil.readJsonToBean(file, FactoryModelMetadata.class);
+        long now = System.currentTimeMillis();
+        metadata.getMeta().setUpdateTime(now);
+        if (saveDto.getCamera() != null) {
+            metadata.getSource().setCamera(saveDto.getCamera());
+        }
+        // 写入文件
+        FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);
+
+        return Restful.ok("工厂模型[" + code + "]保存成功");
+    }
 }

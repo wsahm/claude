@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 /**
  * @author zhengfan
  * @date 2025年5月16日
@@ -32,9 +34,16 @@ public class FactoryModelDto {
 	@Schema(title = "创建人")
 	private String creator;
 
+    private Map<String, Object> camera;
+
 
 	public FactoryModelDto(String projectName, String code) {
 		this.projectName = projectName;
 		this.code = code;
 	}
+    public FactoryModelDto(String projectName, String code, Map<String, Object> camera) {
+        this.projectName = projectName;
+        this.code = code;
+        this.camera = camera;
+    }
 }

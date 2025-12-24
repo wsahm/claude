@@ -172,10 +172,8 @@ public class PageController {
 	@ValidatorLock
 	@Operation(summary = "页面发布")
 	@PostMapping("/publish/{projectName}")
-    @Log(msg = "页面发布", type = OperateLogTypeEnums.PUBLISH, resourceType = ResourceTypeEnums.PAGE, codeFieldName="pageCode")
 	public Restful<?> publish(@PathVariable("projectName") String projectName,
-			@RequestBody String data, @RequestParam(value = "msg", required = false) String msg) {
-        List<ProjectPublishDto> publishDtos = JSON.parseArray(data, ProjectPublishDto.class);
+			@RequestBody List<ProjectPublishDto> publishDtos, @RequestParam(value = "msg", required = false) String msg) {
 		return pageService.publish(projectName, publishDtos, msg);
 	}
 
