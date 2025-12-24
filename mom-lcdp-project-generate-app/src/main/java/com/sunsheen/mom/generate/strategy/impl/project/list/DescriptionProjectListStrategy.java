@@ -103,10 +103,11 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                 // 获取一级域名称简称
                 List<OmlMetadata.Reference> referencesStartsWith = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.DOMAIN_CODE_PREFIX_YW);
                 List<String> filteredDomainNames = referencesStartsWith.stream()
-                        .filter(ref -> ref.getName() != null && ref.getName().endsWith(Constants.DOMAIN_NAME_SUFFIX))
-                        .map(ref -> ref.getName().substring(0, ref.getName().length() - Constants.DOMAIN_NAME_SUFFIX.length()))
+                        .filter(ref -> ref.getName() != null && !ref.getName().equals(Constants.DOMAIN_NAME_EXCLUDE))
+                        .map(ref -> ref.getName().replace(Constants.DOMAIN_NAME_SUFFIX_1,"").replace(Constants.DOMAIN_NAME_SUFFIX_2,"").replace(Constants.DOMAIN_NAME_SUFFIX_3,""))
                         .toList();
-                projectListVo.setDomainList(filteredDomainNames);
+                Set<String> domains = new HashSet<>(filteredDomainNames);
+                projectListVo.setDomainList(new ArrayList<>(domains));
 
                 if (StrUtil.isEmpty(projectListVo.getGatewayUrl())) {
                     projectListVo.setGatewayUrl(globalProperties.getGateway().getUrl());

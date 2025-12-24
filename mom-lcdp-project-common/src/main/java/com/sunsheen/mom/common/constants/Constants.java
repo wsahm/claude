@@ -306,5 +306,11 @@ public class Constants {
     /**
      * 域名称后缀文字
      */
-    public static final String DOMAIN_NAME_SUFFIX = "域";
+    public static final String DOMAIN_NAME_SUFFIX_1 = "域";
+	public static final String DOMAIN_NAME_SUFFIX_2 = "运营管理";
+	public static final String DOMAIN_NAME_SUFFIX_3 = "运行管理";
+	/**
+	 * 展示排除的域名称
+	 */
+	public static final String DOMAIN_NAME_EXCLUDE = "其他(临时)";
 }
