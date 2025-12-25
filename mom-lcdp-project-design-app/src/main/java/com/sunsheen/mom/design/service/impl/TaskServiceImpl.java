@@ -77,7 +77,7 @@ public class TaskServiceImpl implements TaskService {
         // 设置任务表单id
         logUtil.setTask_u_id(task.getId());
         // 直接拉取工程信息
-        pullAndParse(task.getTaskId(), task.getProjectId(), false);
+        pullAndParse(task.getTaskId(), task.getProjectId(), false,false);
         // 查询工程信息-获取工程名称
         Project project = projectRepository.findByMomrcProjectId(task.getProjectId());
         if (project != null) {
@@ -122,7 +122,7 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public SseEmitter pullAndParse(String taskId, String projectId, boolean isSseConnect) {
+    public SseEmitter pullAndParse(String taskId, String projectId, boolean isSseConnect,Boolean isRefresh) {
         ResponseEntity<Restful<TaskFileDto[]>> response = momrcApi.getFileUrl(taskId);
         // 获取data数组
         TaskFileDto[] data = response.getBody().getData();
@@ -154,7 +154,7 @@ public class TaskServiceImpl implements TaskService {
                         String jsonString = new String(fileData, StandardCharsets.UTF_8);
                         new Thread(() -> {
                             // 保存前置成果物
-                            if (!jsonString.isEmpty()){
+                            if (!jsonString.isEmpty() && isRefresh){
                                 savePreOutcomeData(jsonString,taskId,projectId);
                             }
                             try {

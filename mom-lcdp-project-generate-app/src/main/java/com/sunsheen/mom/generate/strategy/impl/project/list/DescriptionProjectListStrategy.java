@@ -15,6 +15,7 @@ import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.pojo.metadata.project.BaseProjectMetadata;
 import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
+import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.utils.OmlUtil;
 import com.sunsheen.mom.generate.utils.PathFactory;
@@ -38,14 +39,16 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
     private final GlobalProperties globalProperties;
     private final PermissionTypeService permissionTypeService;
     private final SystemPermissionService systemPermissionService;
+    private final DomainService domainService;
 
 
     private DescriptionProjectListStrategy(@Qualifier(ProjectConstants.ROOT_PATH) String rootPath,
-                                           GlobalProperties globalProperties, PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService) {
+                                           GlobalProperties globalProperties, PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService, DomainService domainService) {
         this.rootPath = rootPath;
         this.globalProperties = globalProperties;
         this.permissionTypeService = permissionTypeService;
         this.systemPermissionService = systemPermissionService;
+        this.domainService = domainService;
     }
 
     @Override
@@ -107,7 +110,7 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                         .map(ref -> ref.getName().replace(Constants.DOMAIN_NAME_SUFFIX_1,"").replace(Constants.DOMAIN_NAME_SUFFIX_2,"").replace(Constants.DOMAIN_NAME_SUFFIX_3,""))
                         .toList();
                 Set<String> domains = new HashSet<>(filteredDomainNames);
-                projectListVo.setDomainList(new ArrayList<>(domains));
+                projectListVo.setDomainList(domainService.getProjectSceneSubDomainParentDomain(projectName));
 
                 if (StrUtil.isEmpty(projectListVo.getGatewayUrl())) {
                     projectListVo.setGatewayUrl(globalProperties.getGateway().getUrl());
@@ -127,6 +130,9 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
             }
         }
         ProjectUtil.sort(result, pageProjectDto.getOrder(), pageProjectDto.getSort());
+        if (pageProjectDto.getLimit() == null){
+            return Restful.<List<ProjectListVo>>builder().count(result.size()).data(result).msg("查询工程").build();
+        }
         // 分页
         int page = Math.max((pageProjectDto.getPage() - 1), 0);
         List<ProjectListVo> pageItems = CollUtil.page(page, pageProjectDto.getLimit(), result);

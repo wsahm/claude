@@ -1,5 +1,6 @@
 package com.sunsheen.mom.design.controller;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.design.annotation.Log;
 import com.sunsheen.mom.design.pojo.dto.RecommendRequest;
@@ -53,6 +54,7 @@ public class PageDisgnController {
     @Operation(summary = "保存视图")
     @PostMapping("/view/save")
     @Log(value = "保存视图")
+    @NotFilterXss
     public Restful saveView(@RequestBody PageDesignView pageDesignView){
         return pageDesignService.saveView(pageDesignView);
     }
@@ -66,6 +68,7 @@ public class PageDisgnController {
     @Operation(summary = "保存页面逻辑")
     @PostMapping("/pl/save")
     @Log(value = "保存页面逻辑")
+    @NotFilterXss
     public Restful savePL(@RequestBody PageDesignPL pageDesignPL){
         return pageDesignService.savePL(pageDesignPL);
     }
@@ -73,6 +76,7 @@ public class PageDisgnController {
     @Operation(summary = "新建页面逻辑")
     @PostMapping("/pl/add")
     @Log(value = "新建页面逻辑")
+    @NotFilterXss
     public Restful addPL(@RequestParam("name") String name,@RequestParam("useCaseDiagramId") String useCaseDiagramId){
         return pageDesignService.addPL(name,useCaseDiagramId);
     }
@@ -100,6 +104,7 @@ public class PageDisgnController {
     @Operation(summary = "保存业务逻辑")
     @PostMapping("/sa/save")
     @Log(value = "保存业务逻辑")
+    @NotFilterXss
     public Restful saveSA(@RequestBody PageDesignSA pageDesignSA){
         return pageDesignService.saveSA(pageDesignSA);
     }
@@ -107,6 +112,7 @@ public class PageDisgnController {
     @Operation(summary = "新建业务逻辑")
     @PostMapping("/sa/add")
     @Log(value = "新建业务逻辑")
+    @NotFilterXss
     public Restful addSA(@RequestParam("name") String name,@RequestParam("useCaseDiagramId") String useCaseDiagramId){
         return pageDesignService.addSA(name,useCaseDiagramId);
     }

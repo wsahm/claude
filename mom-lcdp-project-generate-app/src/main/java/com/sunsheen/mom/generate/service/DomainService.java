@@ -22,4 +22,6 @@ public interface DomainService {
     Restful tree(String projectName) throws IOException;
 
     Restful<List<ViewDto>> list(String projectName);
+
+    List<String> getProjectSceneSubDomainParentDomain(String projectName);
 }
