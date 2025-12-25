@@ -45,4 +45,6 @@ public interface FactoryModelService {
 	 * @return
 	 */
 	Restful list(String projectName);
+
+    Restful save(FactoryModelDto saveDto);
 }
