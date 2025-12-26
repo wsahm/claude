@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import javax.xml.xpath.XPathConstants;
 
+import com.sunsheen.mom.common.exception.DasException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -128,11 +129,11 @@ public class JenkinsServiceImpl implements JenkinsService {
 	public Restful getConsoleOutputText(String jobName, final BuildConsoleStreamListener listener, int poolingInterval,
 			int poolingTimeout) throws InterruptedException {
 		final long startTime = System.currentTimeMillis();
-		final long timeoutTime = startTime + (poolingTimeout * 1000);
+		final long timeoutTime = startTime + (poolingTimeout * 1000L);
 
 		int bufferOffset = 0;
 		while (true) {
-			Thread.sleep(poolingInterval * 1000);
+			Thread.sleep(poolingInterval * 1000L);
 			Restful<ConsoleLog> restful = progressiveText(jobName, bufferOffset);
 			ConsoleLog consoleLog = restful.getData();
 
@@ -143,16 +144,14 @@ public class JenkinsServiceImpl implements JenkinsService {
 			if (consoleLog.getHasMoreData()) {
 				bufferOffset = consoleLog.getCurrentBufferSize();
 			} else {
-				listener.finished();
-				break;
+                return Restful.okWithData(logString.contains("Finished: SUCCESS"));
 			}
 			long currentTime = System.currentTimeMillis();
 			if (currentTime > timeoutTime) {
-				break;
+                throw new DasException("构建超时");
 			}
 		}
-		return Restful.builder().build();
-	}
+    }
 
 	public Restful<ConsoleLog> progressiveText(String jobName, int bufferOffset) {
 		ResponseEntity<String> response = jobApi.progressiveText(jobName, bufferOffset);

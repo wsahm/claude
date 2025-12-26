@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.api;
 
+import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.core.io.Resource;
@@ -16,6 +17,8 @@ import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
 import org.springframework.web.service.annotation.GetExchange;
+
+import java.util.List;
 
 
 @FeignClient(name = "das", url = "${mom.registry.url:${mom.gateway.url}}")
@@ -129,4 +132,8 @@ public interface RegistryApi {
     @GetMapping("/das-registry/resource/application/download")
     @Headers("Accept: application/octet-stream")
     Resource downloadDeployPackage(@RequestParam("id") String id);
+
+    @GetMapping("/das-registry/app/log")
+    Entity<String> getLogs(@RequestParam("logName") String logName, @RequestParam("appId") String appId,
+                                 @RequestParam("lineNum") Integer lineNum);
 }

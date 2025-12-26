@@ -35,6 +35,7 @@ public class FactoryModelDto {
 	private String creator;
 
     private Map<String, Object> camera;
+    private Map<String, Object> back;
 
 
 	public FactoryModelDto(String projectName, String code) {

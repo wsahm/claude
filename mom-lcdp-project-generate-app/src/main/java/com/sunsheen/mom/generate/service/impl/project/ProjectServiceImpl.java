@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import cn.hutool.core.util.*;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
+import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
@@ -643,10 +644,10 @@ public class ProjectServiceImpl implements ProjectService {
 			return Restful.error("[" + projectName + "]查询管控中心状态失败",
 					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
 		}
-		if (Objects.isNull(response.getBody()) || !response.getBody().getStatus()) {
-			return Restful.error("[" + projectName + "]查询管控中心状态失败",
-					builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
-		}
+        if (Objects.isNull(response.getBody()) || !response.getBody().getStatus()) {
+            return Restful.error("[" + projectName + "]查询管控中心状态失败",
+                    builder.status(JenkinsBuildStatusEnums.UNKNOWN.getStatus()).build());
+        }
 		List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class);
 		if (data.isEmpty()) {
 			return Restful.error("管控中心中没有[" + projectName + "]",
@@ -1106,12 +1107,22 @@ public class ProjectServiceImpl implements ProjectService {
             logger.error("IAM中项目权限管理类型不存在");
             return Restful.error("IAM中项目权限管理类型不存在");
         }
+        String accountId = JWTUtil.getJwtPayload().getAccount();
+        Restful<List<String>> codeResult = systemPermissionService.codesByAccountAndType(accountId, globalProperties.getIam().getProjectPermissionTypeCode());
+        if (Objects.isNull(codeResult) || !codeResult.isSuccess() || Objects.isNull(codeResult.getData())) {
+            return Restful.okWithData(new ArrayList<>());
+        }
+        List<String> codes = codeResult.getData();
         Restful<List<PermissionsDto>> response = systemPermissionService.findAllPermission(typeResponse.getData().getId());
         if (Objects.isNull(response) || !response.isSuccess() || Objects.isNull(response.getData())) {
             return Restful.okWithData(new ArrayList<>());
         }
+
         List<PermissionsDto> list = response.getData().stream().filter(item -> {
             if (Objects.isNull(item.getParent())) {
+                return false;
+            }
+            if (!codes.contains(item.getParent().getCode() + ":" + item.getCode())) {
                 return false;
             }
             return projectName.equals(item.getParent().getCode());
