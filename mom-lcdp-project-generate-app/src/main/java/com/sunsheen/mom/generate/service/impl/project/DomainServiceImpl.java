@@ -223,35 +223,6 @@ public class DomainServiceImpl implements DomainService {
         return findBelongDomain(domainMap, reference, belong);
     }
 
-    /**
-     * 从引用关系中查找子域的父域
-     *
-     * @param referenceMap 引用关系映射
-     * @param code         子域编码
-     * @return 父域编码
-     */
-    private String findBelongDomainFromReferenceMap(Map<String, OmlMetadata.Reference> referenceMap, String code) {
-        if (code.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-            return code;
-        }
-        if (code.startsWith(Constants.SUB_DOMAIN_CODE_PREFIX_ZY)) {
-            OmlMetadata.Reference ref = referenceMap.get(code);
-            if (ref != null) {
-                // 尝试从引用的belong中获取父域
-                String belong = ref.getBelong();
-                if (StrUtil.isNotBlank(belong) && belong.startsWith(Constants.DOMAIN_CODE_PREFIX_YW)) {
-                    return belong;
-                }
-            }
-            return "";
-        }
-        OmlMetadata.Reference ref = referenceMap.get(code);
-        if (ref == null || StrUtil.isEmpty(ref.getBelong())) {
-            return "";
-        }
-        return findBelongDomainFromReferenceMap(referenceMap, ref.getBelong());
-    }
-
     @Override
     public List<String> getProjectSceneSubDomainParentDomain(String projectName) {
         String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
@@ -261,7 +232,7 @@ public class DomainServiceImpl implements DomainService {
         OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
         Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
         
-        // 找到所有场景（以CJ.开头）
+        // 找到所有场景
         List<String> sceneCodes = referenceMap.keySet().stream()
                 .filter(code -> code.startsWith(Constants.SCENE_CODE_PREFIX_CJ))
                 .toList();
@@ -276,36 +247,20 @@ public class DomainServiceImpl implements DomainService {
                 SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(sceneInfoPath), SceneMetadata.class);
                 if (sceneMetadata != null && StrUtil.isNotBlank(sceneMetadata.getReference().getBelongSubDomain())) {
                     String subDomainCode = sceneMetadata.getReference().getBelongSubDomain();
-                    // 获取该子域的父域
-                    String parentDomain = findBelongDomainFromReferenceMap(referenceMap, subDomainCode);
+                    // 获取该子域的父域  从树形结构中查找
+                    String parentDomain = "";
+                    try {
+                        parentDomain = findBelongDomainFromTree(projectName, subDomainCode);
+                    } catch (IOException e) {
+                    }
                     if (StrUtil.isNotBlank(parentDomain)) {
                         parentDomainSet.add(parentDomain);
                     }
                 }
             }
-            
-            // 检查场景下的子场景是否关联了子域
-            List<String> subSceneCodes = OmlUtil.findSubScene(referenceMap, sceneCode);
-            for (String subSceneCode : subSceneCodes) {
-                // 检查子场景是否关联了子域
-                if (subSceneCode.startsWith(Constants.SCENE_CODE_PREFIX_CJ)) {
-                    String subSceneInfoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, subSceneCode);
-                    if (FileUtil.exist(subSceneInfoPath)) {
-                        SceneMetadata subSceneMetadata = FileUtil.readJsonToBean(new File(subSceneInfoPath), SceneMetadata.class);
-                        if (subSceneMetadata != null && StrUtil.isNotBlank(subSceneMetadata.getReference().getBelongSubDomain())) {
-                            String subDomainCode = subSceneMetadata.getReference().getBelongSubDomain();
-                            // 获取该子域的父域
-                            String parentDomain = findBelongDomainFromReferenceMap(referenceMap, subDomainCode);
-                            if (StrUtil.isNotBlank(parentDomain)) {
-                                parentDomainSet.add(parentDomain);
-                            }
-                        }
-                    }
-                }
-            }
         }
         
-        // 按照DescriptionProjectListStrategy.java中的过滤规则处理域名称
+        // 过滤处理域名称
         Set<String> result = parentDomainSet.stream()
                 .map(domainCode -> {
                     OmlMetadata.Reference domainRef = referenceMap.get(domainCode);
@@ -324,5 +279,57 @@ public class DomainServiceImpl implements DomainService {
                 .collect(Collectors.toSet());
         
         return new ArrayList<>(result);
+    }
+
+    /**
+     * 在树形结构中查找指定编码的节点，并返回其父域编码
+     *
+     * @param viewDtos 树形结构列表
+     * @param targetCode 目标编码
+     * @param parentCode 父节点编码
+     * @return 父域编码
+     */
+    private String findParentDomainInTree(List<ViewDto> viewDtos, String targetCode, String parentCode) {
+        for (ViewDto dto : viewDtos) {
+            if (targetCode.equals(dto.getCode())) {
+                return parentCode; // 找到目标节点，返回其父节点编码
+            }
+            // 递归搜索子节点
+            if (dto.getChildren() != null && !dto.getChildren().isEmpty()) {
+                String result = findParentDomainInTree(dto.getChildren(), targetCode, dto.getCode());
+                if (StrUtil.isNotBlank(result)) {
+                    return result;
+                }
+            }
+        }
+        return "";
+    }
+
+    /**
+     * 在树形结构中查找指定编码的节点，并返回其父域编码
+     *
+     * @param viewDtos 树形结构列表
+     * @param targetCode 目标编码
+     * @return 父域编码
+     */
+    private String findParentDomainInTree(List<ViewDto> viewDtos, String targetCode) {
+        return findParentDomainInTree(viewDtos, targetCode, "");
+    }
+
+    /**
+     * 从树形结构中查找子域的父域
+     *
+     * @param projectName 项目名称
+     * @param code         子域编码
+     * @return 父域编码
+     */
+    private String findBelongDomainFromTree(String projectName, String code) throws IOException {
+        // 获取树形结构
+        Restful treeResult = tree(projectName);
+        if (treeResult.getData() instanceof List) {
+            List<ViewDto> viewDtos = (List<ViewDto>) treeResult.getData();
+            return findParentDomainInTree(viewDtos, code);
+        }
+        return "";
     }
 }

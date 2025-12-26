@@ -104,12 +104,6 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                 projectListVo.setDyCnt(dyCnt);
 
                 // 获取一级域名称简称
-                List<OmlMetadata.Reference> referencesStartsWith = OmlUtil.findReferencesStartsWith(workPath, StringFactory.getProjectFrontName(projectName), Constants.DOMAIN_CODE_PREFIX_YW);
-                List<String> filteredDomainNames = referencesStartsWith.stream()
-                        .filter(ref -> ref.getName() != null && !ref.getName().equals(Constants.DOMAIN_NAME_EXCLUDE))
-                        .map(ref -> ref.getName().replace(Constants.DOMAIN_NAME_SUFFIX_1,"").replace(Constants.DOMAIN_NAME_SUFFIX_2,"").replace(Constants.DOMAIN_NAME_SUFFIX_3,""))
-                        .toList();
-                Set<String> domains = new HashSet<>(filteredDomainNames);
                 projectListVo.setDomainList(domainService.getProjectSceneSubDomainParentDomain(projectName));
 
                 if (StrUtil.isEmpty(projectListVo.getGatewayUrl())) {
