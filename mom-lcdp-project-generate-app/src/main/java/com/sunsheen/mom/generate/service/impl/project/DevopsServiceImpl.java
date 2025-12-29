@@ -214,7 +214,7 @@ public class DevopsServiceImpl implements DevopsService {
         if (type.equals(2) || type.equals(4)) {
             name = StringFactory.getProjectBackendName(projectName);
         }
-        String endStr = "Tomcat initialized with port";
+        String endStr = "Starting Bootstrap using Java";
         String startDate = "";
 
         while (true) {
