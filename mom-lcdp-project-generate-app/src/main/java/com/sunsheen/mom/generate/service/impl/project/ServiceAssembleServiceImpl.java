@@ -169,7 +169,7 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		if (!className.equals(oldClassName)) {
 			String classPath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
 			if (!FileUtil.exist(classPath)) {
-				Restful.error("类名重复");
+				return Restful.error("类名重复");
 			}
 		}
 
