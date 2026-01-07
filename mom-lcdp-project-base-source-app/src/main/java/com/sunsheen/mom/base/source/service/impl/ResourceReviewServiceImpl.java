@@ -20,6 +20,8 @@ import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
 import com.sunsheen.mom.base.source.api.ComponentLibApi;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
+import com.sunsheen.mom.base.source.pojo.entity.*;
+import com.sunsheen.mom.base.source.repository.*;
 import com.sunsheen.mom.base.source.service.*;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
 import com.sunsheen.mom.common.exception.DasException;
@@ -48,12 +50,6 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
-import com.sunsheen.mom.base.source.pojo.entity.BusinessComponent;
-import com.sunsheen.mom.base.source.pojo.entity.PageFlowComponent;
-import com.sunsheen.mom.base.source.pojo.entity.Reference;
-import com.sunsheen.mom.base.source.pojo.entity.Resource;
-import com.sunsheen.mom.base.source.pojo.entity.ResourceReview;
-import com.sunsheen.mom.base.source.pojo.entity.ResourceType;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
@@ -61,10 +57,6 @@ import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
 import com.sunsheen.mom.base.source.pojo.vo.Params;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceReviewVo;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
-import com.sunsheen.mom.base.source.repository.BusinessComponentRepository;
-import com.sunsheen.mom.base.source.repository.PageFlowComponentRepository;
-import com.sunsheen.mom.base.source.repository.ResourceRepository;
-import com.sunsheen.mom.base.source.repository.ResourceReviewRepository;
 import com.sunsheen.mom.base.source.strategy.AnalyzeStrategy;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
 import com.sunsheen.mom.base.source.strategy.ExcelStrategy;
@@ -113,6 +105,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	private final ComponentLibApi componentLibApi;
 
 	private final RecommendService recommendService;
+	private final ResourceComponentRepository resourceComponentRepository;
 
 	@Override
 	public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
@@ -714,6 +707,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
 		// 组装数据,并且将解压的数据入库
 		List<Resource> resources = storage(outFile);
+		// 检查resource元素
+		checkAndInsertResource(resources);
 		// 检查域信息是否存在与数据库,不再则添加
 		domainNotExistOrAdd(outFile.getAbsolutePath(), user, origin);
 		// 删除临时数据
@@ -725,6 +720,20 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 处理数据对象与场景,场景单元,页面的关系
 		storageObjectData(resources);
 
+	}
+
+	private void checkAndInsertResource(List<Resource> resources) {
+		Boolean isbusinessComponent = false;
+		for(Resource resource : resources){
+			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.getValue())){
+				isbusinessComponent = true;
+				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceTypeEnums.businessComponentSuffix,resource.getId(),ResourceTypeEnums.businessComponentType.getValue()));
+			} else if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.getValue()) && isbusinessComponent) {
+				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceTypeEnums.pageFlowSystemComponentSuffix,resource.getId(),ResourceTypeEnums.pageFlowSystemComponentType.getValue()));
+			} else if (resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.getValue()) && isbusinessComponent) {
+				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceTypeEnums.serviceAssembleSuffix,resource.getId(),ResourceTypeEnums.serviceAssembleType.getValue()));
+			}
+		}
 	}
 
 	/**
