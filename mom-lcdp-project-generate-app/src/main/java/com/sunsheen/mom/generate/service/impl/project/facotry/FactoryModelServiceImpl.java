@@ -176,8 +176,8 @@ public class FactoryModelServiceImpl implements FactoryModelService {
         FactoryModelMetadata metadata = FileUtil.readJsonToBean(file, FactoryModelMetadata.class);
         long now = System.currentTimeMillis();
         metadata.getMeta().setUpdateTime(now);
-        if (saveDto.getCamera() != null) {
-            metadata.getSource().setCamera(saveDto.getCamera());
+        if (saveDto.getBack() != null) {
+            metadata.getSource().setBack(saveDto.getBack());
         }
         // 写入文件
         FileUtil.writeString(JSON.toJSONString(metadata), file, CharsetUtil.CHARSET_UTF_8);

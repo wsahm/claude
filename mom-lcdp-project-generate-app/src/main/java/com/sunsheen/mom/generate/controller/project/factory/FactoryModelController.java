@@ -92,6 +92,17 @@ public class FactoryModelController {
         FactoryModelDto saveDto = new FactoryModelDto(projectName, code, source.getCamera());
         return factoryModelService.save(saveDto);
     }
+    @ValidatorLock
+    @Log(msg = "保存工厂模型背景", type = OperateLogTypeEnums.UPDATE)
+    @Operation(summary = "保存工厂模型背景")
+    @PostMapping("/save-params-back")
+    public Restful save(@RequestParam("projectName") String projectName,
+                        @RequestParam("code") String code,
+                        @RequestBody Map<String, Object> params) throws IOException {
+        FactoryModelDto saveDto = new FactoryModelDto(projectName, code);
+        saveDto.setBack(params);
+        return factoryModelService.save(saveDto);
+    }
 
     @ValidatorLock
     @Log(msg = "删除工厂模型", type = OperateLogTypeEnums.DELETE)

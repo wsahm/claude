@@ -168,8 +168,8 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 		// 校验新的类名是否重复
 		if (!className.equals(oldClassName)) {
 			String classPath = PathFactory.getProjectBackendCodeFilePath(rootPath, projectName, className);
-			if (!FileUtil.exist(classPath)) {
-				Restful.error("类名重复");
+			if (FileUtil.exist(classPath)) {
+				return Restful.error("类名重复");
 			}
 		}
 
@@ -251,8 +251,11 @@ public class ServiceAssembleServiceImpl implements ServiceAssembleService {
 
 	@Override
 	public Restful saveAndPush(ServiceAssembleDto serviceAssembleDto) {
-		save(serviceAssembleDto);
-		commitAndPushBackendProject(serviceAssembleDto.getProjectName(), "服务装配代码推送");
+        Restful restful = save(serviceAssembleDto);
+        if (!restful.isSuccess()) {
+            return restful;
+        }
+        commitAndPushBackendProject(serviceAssembleDto.getProjectName(), "服务装配代码推送");
 		// 推送后将类名和其下的节点构建树
 		saveComponent(serviceAssembleDto);
 		return Restful.ok("");

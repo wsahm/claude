@@ -23,5 +23,9 @@ public class FactoryModelMetadata extends BaseMetadata<BaseMetadata.Meta, Factor
          * 模型摄像机视角
          */
         private Map<String, Object> camera;
+        /**
+         * 模型背景
+         */
+        private Map<String, Object> back;
 	}
 }

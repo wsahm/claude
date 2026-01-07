@@ -91,6 +91,9 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 				children.add(treeViewDto);
 			}
             if (menuEnum.equals(ViewMenuEnums.VCS)) {
+                if (!isPermissions(projectName+".gogs")) {
+                    continue;
+                }
                 TreeViewDto treeViewDto = new TreeViewDto(reference.getCode(), reference.getName());
                 treeViewDto.setChildren(buildChildrenNode(reference.getCode(), ref));
                 children.add(treeViewDto);
@@ -99,6 +102,20 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
 
 		return result;
 	}
+
+    private boolean isPermissions(String code) {
+        // 如果是则需要检查是否有iam权限
+        if (!globalProperties.getIam().getEnable()) {
+            return true;
+        }
+        JWTPayload jwtPayload = JWTUtil.getJwtPayload();
+        Restful<List<String>> resp = systemPermissionService.codesByAccountAndType(jwtPayload.getAccount(), globalProperties.getIam().getProjectPermissionTypeCode());
+        if (!resp.isSuccess()) {
+            log.error("用户信息获取失败, 原因：{}", resp.getMsg());
+            throw new DasException("用户信息获取失败");
+        }
+        return resp.getData().contains(code);
+    }
 
     private Reference initReference(ViewMenuEnums menuEnum, String rootPath, String projectName,
                                     Map<String, Reference> ref) {
@@ -110,26 +127,6 @@ public class TreeViewStrategy implements ViewStrategy<TreeViewDto> {
         reference.setCode(menuEnum.getKey());
         reference.setBelong("");
         OmlUtil.add(workPath, frontName, menuEnum.getKey(), reference);
-        // 不是代码托管则直接创建
-        if (!menuEnum.equals(ViewMenuEnums.VCS)) {
-            ref.put(menuEnum.getKey(), reference);
-            return reference;
-        }
-        // 如果是则需要检查是否有iam权限
-        if (!globalProperties.getIam().getEnable()) {
-            ref.put(menuEnum.getKey(), reference);
-            return reference;
-        }
-        JWTPayload jwtPayload = JWTUtil.getJwtPayload();
-        Restful<List<String>> resp = systemPermissionService.codesByAccountAndType(jwtPayload.getAccount(), globalProperties.getIam().getProjectPermissionTypeCode());
-        if (!resp.isSuccess()) {
-            log.error("用户信息获取失败, 原因：{}", resp.getMsg());
-            throw new DasException("用户信息获取失败");
-        }
-        // 寻找是否有项目.gogs的权限
-        if (!resp.getData().contains(projectName + ".gogs")) {
-            return null;
-        }
         ref.put(menuEnum.getKey(), reference);
         return reference;
     }

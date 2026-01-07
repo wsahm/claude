@@ -1,9 +1,16 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
+import com.sunsheen.jfids.das.spring.common.pojo.Node;
+import com.sunsheen.jfids.das.spring.common.utils.DateUtil;
+import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.devops.listener.BuildConsoleStreamListener;
+import com.sunsheen.mom.devops.pojo.ConsoleLog;
 import com.sunsheen.mom.devops.pojo.enums.JenkinsBuildStatusEnums;
 import com.sunsheen.mom.devops.pojo.queue.JenkinsLastBuildDto;
 import com.sunsheen.mom.devops.properties.JenkinsProperties;
@@ -20,6 +27,8 @@ import com.sunsheen.mom.generate.utils.PathFactory;
 import com.sunsheen.mom.generate.utils.StringFactory;
 import com.sunsheen.mom.version.common.service.RepositoryService;
 import feign.RetryableException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -31,6 +40,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+@Slf4j
 @Service
 public class DevopsServiceImpl implements DevopsService {
 
@@ -182,15 +192,116 @@ public class DevopsServiceImpl implements DevopsService {
 		ExecutorService executorService = Executors.newSingleThreadExecutor();
 		executorService.execute(() -> {
 			try {
-				jenkinsService.getConsoleOutputText(name, buildConsoleStreamListener, 1, 60 * 10);
-			} catch (InterruptedException e) {
-				e.printStackTrace();
-			}
+                Restful restful = jenkinsService.getConsoleOutputText(name, buildConsoleStreamListener, 1, 60 * 10);
+                if (Boolean.FALSE.equals(restful.getData())) {
+                    return;
+                }
+                getRunLog(projectName, type, buildConsoleStreamListener, 1, 60 * 10);
+			}catch (Exception e) {
+                log.error("获取构建日志失败", e);
+                buildConsoleStreamListener.onData(e.getMessage());
+                buildConsoleStreamListener.onData("部署失败");
+                buildConsoleStreamListener.finished();
+            }
 		});
 		return sseEmitter;
 	}
 
-	@Override
+    private void getRunLog(String projectName, Integer type, BuildConsoleStreamListener listener, int poolingInterval, int poolingTimeout) throws InterruptedException {
+        final long startTime = System.currentTimeMillis();
+        final long timeoutTime = startTime + (poolingTimeout * 1000L);
+        String name = StringFactory.getProjectFrontName(projectName);
+        if (type.equals(2) || type.equals(4)) {
+            name = StringFactory.getProjectBackendName(projectName);
+        }
+        String endStr = "Starting Bootstrap using Java";
+        String startDate = "";
+
+        while (true) {
+            Thread.sleep(poolingInterval * 1000L);
+            Node node = getNode(name);
+            Entity<String> result = dasApi.getLogs("info.log", node.getAppId(), 50);
+            if (!Entity.isSuccess(result)) {
+                listener.onData(result.getMsg());
+                listener.finished();
+                return;
+            }
+            List<String> logs = List.of(result.getData().split("\n"));
+            int index = logs.size() - 1;
+            boolean endFlag = false;
+            for (int i = index; i >= 0; i--) {
+                if (logs.get(i).contains(endStr)) {
+                    index = i;
+                    break;
+                }
+                if (logs.get(i).contains("Started Bootstrap in")) {
+                    endFlag = true;
+                }
+            }
+            endStr = logs.getLast();
+            if (index != logs.size() - 1) {
+                List<String> out = logs.subList(index + 1, logs.size());
+                for (String log : out) {
+                    listener.onData(log);
+                }
+                if (StrUtil.isBlank(startDate)) {
+                    startDate = out.getFirst().substring(0, 19);
+                }
+            }
+            if (endFlag || node.getStatus().equals(Node.STATUS_RUNNING)) {
+                listener.onData("部署成功");
+                listener.finished();
+                return;
+            }
+            if (!node.getStatus().equals(Node.STATUS_RUNNING)
+                    && !node.getStatus().equals(Node.STATUS_STARTING)
+                    && !node.getStatus().equals(Node.STATUS_INIT)) {
+                // 当部署失败时去读错误日志
+                if (StrUtil.isNotBlank(startDate)) {
+                    Entity<String> err = dasApi.getLogs("error.log", node.getAppId(), 100);
+                    if (Entity.isSuccess(err)) {
+                        boolean flag = false;
+                        for (String errLog : err.getData().split("\n")) {
+                            if (!flag && errLog.length() > 19) {
+                                String date = errLog.substring(0, 19);
+                                try {
+                                    DateTime time = DateUtil.parse(date);
+                                }catch (Exception e) {
+                                    continue;
+                                }
+                                if (date.compareTo(startDate) >= 0) {
+                                    flag = true;
+                                }
+                            }
+                            if (flag) {
+                                listener.onData(errLog);
+                            }
+                        }
+                    }
+                }
+                listener.onData("部署失败");
+                listener.finished();
+                return;
+            }
+            long currentTime = System.currentTimeMillis();
+            if (currentTime > timeoutTime) {
+                throw new DasException("部署超时");
+            }
+        }
+    }
+
+    private Node getNode(String name) {
+        // 获取该应用的信息
+        ResponseEntity<EntityDto> response = dasApi.searchApp(name);
+        List<Node> data = JSON.parseArray(JSON.toJSONString(response.getBody().getData()), Node.class);
+        if (data.isEmpty()) {
+            throw new DasException("查询该应用未注册到管控中心");
+        }
+        // 取第一条
+        return data.getFirst();
+    }
+
+    @Override
 	public Restful<String> getJobConsoleText(String projectName, String jobNumber, Integer type) {
         String name = getProjectName(projectName, type);
 		return jenkinsService.getJobConsoleText(name, jobNumber);

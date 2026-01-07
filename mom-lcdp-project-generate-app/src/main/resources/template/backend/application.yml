@@ -12,6 +12,8 @@ server:
 spring:
   application:
     name: ${project-as-name}
+  main:
+    allow-bean-definition-overriding: true
   web:
     resources:
       static-locations: classpath:/static/
