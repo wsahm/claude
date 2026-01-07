@@ -5,8 +5,11 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Comment;
+import org.hibernate.annotations.GenericGenerator;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -15,10 +18,14 @@ import java.util.Objects;
 
 @Data
 @Entity
+@AllArgsConstructor
+@NoArgsConstructor
 @Table(name = "mom_resource_component")
 public class ResourceComponent {
 
 	@Id
+	@GeneratedValue(generator = "uuid")
+	@GenericGenerator(name = "uuid", strategy = "uuid")
 	@Column(name = "id", nullable = false, length = 32)
 	private String id;
 
@@ -43,7 +50,7 @@ public class ResourceComponent {
 
 	@PrePersist
 	public void prePersist(){
-		this.createTime = System.currentTimeMillis();
+		if (createTime==null) this.createTime = System.currentTimeMillis();
 	}
 
 	public ResourceComponent(String name, String resourceId, String type) {
