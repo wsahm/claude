@@ -19,6 +19,7 @@
     <module>mom-lcdp-project-build-project-util</module>
     <module>mom-lcdp-project-recommend</module>
     <module>mom-lcdp-project-skywalking-expand</module>
+      <module>mom-lcdp-project-antvx6-renderer</module>
   </modules>
   <properties>
     <mom.version>0.2.0</mom.version>

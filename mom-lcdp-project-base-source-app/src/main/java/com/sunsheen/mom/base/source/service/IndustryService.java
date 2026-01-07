@@ -23,4 +23,6 @@ public interface IndustryService {
     List<IndustryTreeVo> tree();
 
     List<IndustryTreeVo> treeByType(String type);
+
+    List<Industry> getAll();
 }

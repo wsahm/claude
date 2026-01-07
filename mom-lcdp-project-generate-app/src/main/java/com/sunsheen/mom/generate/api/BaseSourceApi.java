@@ -9,6 +9,7 @@ import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
 import com.sunsheen.mom.common.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.generate.pojo.dto.BaseSourceDto;
 import com.sunsheen.mom.generate.pojo.dto.source.BaseSourceResponse;
+import com.sunsheen.mom.generate.pojo.dto.source.IndustryDto;
 import com.sunsheen.mom.generate.pojo.dto.source.request.ResourceUploadDto;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -173,4 +174,10 @@ public interface BaseSourceApi {
 	 */
 	@GetMapping("/page-flow-component/tree-by-domain")
 	Restful<?> findPageFlowTree();
+
+    /**
+     * 获取所有行业
+     */
+    @GetMapping("/industry/getAll")
+    Restful<List<IndustryDto>> getIndustryAll();
 }

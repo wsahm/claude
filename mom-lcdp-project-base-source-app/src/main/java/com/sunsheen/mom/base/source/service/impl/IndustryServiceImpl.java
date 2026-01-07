@@ -46,6 +46,12 @@ public class IndustryServiceImpl implements IndustryService {
         List<Industry> primaryMenu = list.stream().filter(i -> Objects.isNull(i.getParent())).toList();
         return treeByType(primaryMenu, list, type);
     }
+
+    @Override
+    public List<Industry> getAll() {
+        return industryRepository.findAll();
+    }
+
     private List<IndustryTreeVo> treeByType(List<Industry> list, List<Industry> db, String type) {
         List<IndustryTreeVo> tree = new ArrayList<>();
         if (list.isEmpty()) {

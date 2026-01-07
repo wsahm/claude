@@ -1,23 +1,26 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import cn.hutool.core.util.*;
+import cn.hutool.poi.excel.ExcelReader;
+import cn.hutool.poi.excel.ExcelUtil;
+import com.deepoove.poi.data.PictureType;
+import com.deepoove.poi.data.Pictures;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
+import com.sunsheen.mom.antvx6.renderer.service.X6ImageService;
 import com.sunsheen.mom.common.exception.DasException;
-import com.sunsheen.mom.common.pojo.metadata.DataModelMetadata;
-import com.sunsheen.mom.common.pojo.metadata.SceneUnitMetadata;
-import com.sunsheen.mom.common.pojo.metadata.ServiceAssembleMetadata;
+import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
@@ -28,10 +31,16 @@ import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.DataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ObjectDataDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.RoleDto;
+import com.sunsheen.mom.generate.pojo.dto.project.object.ServiceDto;
+import com.sunsheen.mom.generate.pojo.dto.source.IndustryDto;
 import com.sunsheen.mom.generate.pojo.enums.*;
 import com.sunsheen.mom.generate.pojo.event.ResourceOperateEvent;
 import com.sunsheen.mom.generate.pojo.vo.*;
 import com.sunsheen.mom.generate.strategy.impl.project.ProProjectCreateStrategy;
+import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import com.sunsheen.mom.system.service.SystemUserService;
@@ -40,6 +49,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -47,6 +57,7 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.alibaba.fastjson.JSON;
@@ -60,7 +71,6 @@ import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
 import com.sunsheen.mom.common.pojo.dto.das.EntityDto;
 import com.sunsheen.mom.common.pojo.dto.das.ResultDto;
-import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.RoleMetadata;
 import com.sunsheen.mom.common.pojo.metadata.object.ServiceMetadata;
 import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
@@ -98,12 +108,6 @@ import com.sunsheen.mom.generate.strategy.ProjectDeleteStrategy;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
 import com.sunsheen.mom.generate.strategy.ViewStrategy;
 import com.sunsheen.mom.generate.strategy.WebStrtegy;
-import com.sunsheen.mom.generate.utils.IamUtil;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.StringFactory;
-import com.sunsheen.mom.generate.utils.YmlUtil;
 import com.sunsheen.mom.version.common.pojo.Commit;
 import com.sunsheen.mom.version.common.pojo.ReposDto;
 import com.sunsheen.mom.version.common.service.RepositoryCodeService;
@@ -161,6 +165,8 @@ public class ProjectServiceImpl implements ProjectService {
     private final SystemUserService systemUserService;
 	private final ProProjectCreateStrategy pro;
     private final PmApi pmApi;
+    private final X6ImageService x6ImageService;
+    private final GlobalProperties.WebProperties webProperties;
 	/**
 	 * 获取项目发布状态前置等待时间
 	 */
@@ -173,7 +179,8 @@ public class ProjectServiceImpl implements ProjectService {
                               RepositoryCodeService repositoryCodeService, VcsCodeService vcsCodeService, RegistryApi registryApi,
                               MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
                               PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
-                              SystemUserService systemUserService, ProProjectCreateStrategy pro, PmApi pmApi) {
+                              SystemUserService systemUserService, ProProjectCreateStrategy pro, PmApi pmApi,
+                              X6ImageService x6ImageService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -194,6 +201,8 @@ public class ProjectServiceImpl implements ProjectService {
         this.systemUserService = systemUserService;
 		this.pro = pro;
         this.pmApi = pmApi;
+        this.x6ImageService = x6ImageService;
+        this.webProperties = globalProperties.getWeb();
     }
 
 	@Override
@@ -1289,7 +1298,330 @@ public class ProjectServiceImpl implements ProjectService {
 		return Restful.okWithData(file);
 	}
 
-	private void writeProjectModel(Element parentNode, OmlMetadata omlMetadata, Reference item, String projectName) {
+    @Override
+    public Restful<File> exportProjectSceneUsage(String projectName) {
+        BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        Map<String, Object> data = new HashMap<>();
+        data.put("projectName", project.getProjectAsName());
+        data.put("year", DateUtil.year(new Date()));
+        data.put("month", DateUtil.month(new Date()) + 1);
+        String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, projectName);
+        FileUtil.mkdir(tmpPath);
+        // 获取主业务域分类数据
+        Restful<List<IndustryDto>> apiIndustryResult = baseSourceApi.getIndustryAll();
+        if (!apiIndustryResult.isSuccess()) {
+            return Restful.error(apiIndustryResult.getMsg());
+        }
+        Map<String, String> industryMap = apiIndustryResult.getData().stream().collect(Collectors.toMap(IndustryDto::getId, IndustryDto::getIndustryName));
+        // 拿到全部场景
+        data.put("sceneList", getSceneData(omlMetadata, projectName, industryMap));
+        // 生成报告
+        File file = Paths.get(tmpPath, projectName + ".docx").toFile();
+        return generate(data, file, ProjectConstants.SCENE_REORT_TEMPLATE, tmpPath);
+    }
+    @Override
+    public Restful<File> batchExportProjectScenesUsage(List<String> projects) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("projectName", "");
+        data.put("year", DateUtil.year(new Date()));
+        data.put("month", DateUtil.month(new Date()) + 1);
+        String tmpPath = Paths.get(rootPath, "tmp", StrUtil.getPrimaryKey()).toString();
+        FileUtil.mkdir(tmpPath);
+        // 获取主业务域分类数据
+        Restful<List<IndustryDto>> apiIndustryResult = baseSourceApi.getIndustryAll();
+        if (!apiIndustryResult.isSuccess()) {
+            return Restful.error(apiIndustryResult.getMsg());
+        }
+        Map<String, String> industryMap = apiIndustryResult.getData().stream().collect(Collectors.toMap(IndustryDto::getId, IndustryDto::getIndustryName));
+
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        List<Map<String, Object>> sceneList = new CopyOnWriteArrayList<>();
+        for (String project : projects) {
+            executor.submit(()-> {
+                if (!ProjectUtil.isExist(rootPath, project)) {
+                    return;
+                }
+                String workPath = PathFactory.getProjectWorkPath(rootPath, project);
+                String frontName = StringFactory.getProjectFrontName(project);
+                OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+                sceneList.addAll(getSceneData(omlMetadata, project, industryMap));
+            });
+        }
+        executor.shutdown();
+        try {
+            executor.awaitTermination(Long.MAX_VALUE, TimeUnit.SECONDS);
+        }catch (Exception e) {
+            logger.error("获取场景数据失败", e);
+            throw new RuntimeException(e);
+        }
+        data.put("sceneList", sceneList);
+        // 生成报告
+        File file = Paths.get(tmpPath,  "场景使用说明.docx").toFile();
+        return generate(data, file, ProjectConstants.SCENE_REORT_TEMPLATE, tmpPath);
+    }
+
+
+
+    private List<Map<String, Object>> getSceneData(OmlMetadata omlMetadata, String projectName, Map<String, String> industryMap) {
+        List<Reference> list = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_CODE_PREFIX_CJ);
+        List<Map<String, Object>> sceneList = new ArrayList<>();
+        for (Reference reference : list) {
+            // 拿到描述文件
+            String infoPath = PathFactory.getProjectSceneInfoPath(rootPath, projectName, reference.getCode());
+            if (!FileUtil.exist(infoPath)) {
+                continue;
+            }
+            SceneMetadata sceneMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneMetadata.class);
+            SceneMetadata.Source source = sceneMetadata.getSource();
+            SceneMetadata.Reference ref = sceneMetadata.getReference();
+            if (Objects.isNull(source) || Objects.isNull(ref)) {
+                continue;
+            }
+            // 组装生成报告的数据
+            Map<String, Object> scene = new HashMap<>();
+            scene.put("name", sceneMetadata.getMeta().getName());
+            scene.put("desc", sceneMetadata.getMeta().getDescribe());
+            scene.put("preScene", source.getPreScene().getOrDefault("name", ""));
+            scene.put("mainBizDomainType", industryMap.getOrDefault(ref.getMainBizDomainType(), ""));
+            scene.put("mainBizDomain", source.getMainBizDomain().getOrDefault("name", ""));
+            scene.put("mainBizObject", source.getMainBizObject().getOrDefault("name", ""));
+            String associateDomain = source.getAssociateDomain().stream().map(item -> item.getOrDefault("name", "").toString())
+                    .collect(Collectors.joining(","));
+            scene.put("associateDomain", associateDomain);
+            // 生成状态图
+            String url = webProperties.getUrl() + "/hearken_lowcode/system/scene/show.vue?code=" + reference.getCode() + "&project=" + projectName;
+            byte[] img = x6ImageService.generateImage(url);
+            scene.put("img", Pictures.ofBytes(img, PictureType.PNG).create());
+            // 获取对象数据
+            handlerObjectDataMetadata(rootPath, projectName, scene, source.getObjectData());
+            // 获取改场景下的场景单元
+            List<String> units = OmlUtil.findChild(omlMetadata.getReference(), reference.getCode());
+            List<Map<String, Object>> unitsList = new ArrayList<>();
+            for (int i = 0; i < units.size(); i++) {
+                String unit = units.get(i);
+                String unitInfoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, unit);
+                if (!FileUtil.exist(unitInfoPath)) {
+                    continue;
+                }
+                SceneUnitMetadata sceneUnitMetadata = FileUtil.readJsonToBean(new File(unitInfoPath), SceneUnitMetadata.class);
+                Map<String, Object> unitMap = new HashMap<>();
+                unitMap.put("index", i + 1);
+                unitMap.put("name", sceneUnitMetadata.getMeta().getName());
+                unitMap.put("desc", sceneUnitMetadata.getMeta().getDescribe());
+                unitsList.add(unitMap);
+            }
+            scene.put("row_units", unitsList);
+            sceneList.add(scene);
+        }
+        return sceneList;
+    }
+
+    @Override
+    public Restful<File> exportProjectSceneUnitUsage(String projectName) {
+        BaseProjectMetadata project = ProjectUtil.readDotProject(rootPath, projectName);
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+        Map<String, Object> data = new HashMap<>();
+        data.put("projectName", project.getProjectAsName());
+        data.put("year", DateUtil.year(new Date()));
+        data.put("month", DateUtil.month(new Date()) + 1);
+        String tmpPath = PathFactory.getProjectTmpPath(rootPath, projectName, projectName);
+        FileUtil.mkdir(tmpPath);
+        // 获取全部业务域
+        List<Reference> domains = new ArrayList<>();
+        domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SUB_DOMAIN_CODE_PREFIX_ZY));
+        domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DOMAIN_CODE_PREFIX_YW));
+        Map<String, Reference> domainMap = domains.stream().collect(Collectors.toMap(Reference::getCode, item -> item));
+        data.put("unitList", getSceneUnitData(omlMetadata, projectName, domainMap, new ArrayList<>()));
+        // 生成报告
+        File file = Paths.get(tmpPath, projectName + ".docx").toFile();
+        return generate(data, file, ProjectConstants.SCENE_UNIT_REORT_TEMPLATE, tmpPath);
+    }
+
+    @Override
+    public Restful<File> batchExportProjectSceneUnitsUsage(List<String> projects, MultipartFile file) throws IOException {
+        Map<String, Object> data = new HashMap<>();
+        data.put("projectName", "");
+        data.put("year", DateUtil.year(new Date()));
+        data.put("month", DateUtil.month(new Date()) + 1);
+        String tmpPath = Paths.get(rootPath, "tmp", StrUtil.getPrimaryKey()).toString();
+        FileUtil.mkdir(tmpPath);
+        // 解析文件内容获取到需要导出的场景单元
+        ExcelReader reader = ExcelUtil.getReader(file.getInputStream(), "指标5.4.2-场景单元200个");
+        List<String> names = reader.read().stream().map(item -> {
+            return item.size() >= 6 ? item.get(5).toString() : "";
+        }).filter(StrUtil::isNotBlank).toList();
+
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        List<Map<String, Object>> unitList = new CopyOnWriteArrayList<>();
+        for (String project : projects) {
+            executor.submit(()-> {
+                if (!ProjectUtil.isExist(rootPath, project)) {
+                    return;
+                }
+                String workPath = PathFactory.getProjectWorkPath(rootPath, project);
+                String frontName = StringFactory.getProjectFrontName(project);
+                OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+                // 获取全部业务域
+                List<Reference> domains = new ArrayList<>();
+                domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SUB_DOMAIN_CODE_PREFIX_ZY));
+                domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DOMAIN_CODE_PREFIX_YW));
+                Map<String, Reference> domainMap = domains.stream().collect(Collectors.toMap(Reference::getCode, item -> item));
+                unitList.addAll(getSceneUnitData(omlMetadata, project, domainMap, names));
+            });
+        }
+        executor.shutdown();
+        try {
+            executor.awaitTermination(Long.MAX_VALUE, TimeUnit.SECONDS);
+        }catch (Exception e) {
+            logger.error("获取场景单元数据失败", e);
+            throw new RuntimeException(e);
+        }
+        data.put("unitList", unitList);
+        // 生成报告
+        File report = Paths.get(tmpPath,  "场景单元使用说明.docx").toFile();
+        return generate(data, report, ProjectConstants.SCENE_UNIT_REORT_TEMPLATE, tmpPath);
+    }
+
+    private List<Map<String, Object>> getSceneUnitData(OmlMetadata omlMetadata, String projectName, Map<String, Reference> domainMap, List<String> names) {
+        List<Reference> list = OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SCENE_UNIT_CODE_PREFIX_DY);
+        List<Map<String, Object>> unitList = new CopyOnWriteArrayList<>();
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(3, 5, 1000, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(), Thread.ofVirtual().factory());
+        for (Reference reference : list) {
+            executor.execute(() -> {
+                if (!names.isEmpty() && !names.contains(reference.getName())) {
+                    return;
+                }
+                // 拿到描述文件
+                String infoPath = PathFactory.getProjectSceneUnitInfoPath(rootPath, projectName, reference.getCode());
+                if (!FileUtil.exist(infoPath)) {
+                    return;
+                }
+                SceneUnitMetadata unitMetadata = FileUtil.readJsonToBean(new File(infoPath), SceneUnitMetadata.class);
+                SceneUnitMetadata.Source source = unitMetadata.getSource();
+                SceneUnitMetadata.Reference ref = unitMetadata.getReference();
+                if (Objects.isNull(source) || Objects.isNull(ref)) {
+                    return;
+                }
+                // 组装生成报告的数据
+                Map<String, Object> unit = new HashMap<>();
+                unit.put("name", unitMetadata.getMeta().getName());
+                unit.put("desc", unitMetadata.getMeta().getDescribe());
+                // 主业务域
+                unit.put("mainBizDomain", domainMap.getOrDefault(ref.getMainBizDomain(), new Reference()).getName());
+                // 生成状态图
+                String url = webProperties.getUrl() + "/hearken_lowcode/system/sceneUnit/show.vue?code=" + reference.getCode() + "&project=" + projectName;
+                byte[] img = x6ImageService.generateImage(url);
+                unit.put("img", Pictures.ofBytes(img, PictureType.PNG).create());
+                // 获取对象数据
+                handlerObjectDataMetadata(rootPath, projectName, unit, ref.getObjectData());
+                // 获取场景单元下的页面
+                handlerPageReportData(unit, omlMetadata, reference.getCode(), projectName);
+                // 获取场景单元下的服务装配
+                handlerAssembleReportData(unit, omlMetadata, reference.getCode(), projectName);
+                // 获取场景单元下的数据模型
+                handlerModelReportData(unit, omlMetadata, reference.getCode(), projectName);
+                unitList.add(unit);
+            });
+        }
+        try {
+            executor.shutdown();
+            executor.awaitTermination(Integer.MAX_VALUE, TimeUnit.SECONDS);
+        }catch (Exception e) {
+            logger.error("获取场景单元数据失败", e);
+            throw new DasException(e);
+        }
+        return unitList;
+    }
+    private void handlerModelReportData(Map<String, Object> data, OmlMetadata omlMetadata, String code, String projectName) {
+        List<String> childs = OmlUtil.findChild(omlMetadata.getReference(), code);
+        List<String> codes = childs.stream().filter(item -> item.startsWith(Constants.DATA_MODEL_PREFIX_DM)).toList();
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (int i = 0; i < codes.size(); i++) {
+            String item = codes.get(i);
+            // 找到页面信息
+            String path = PathFactory.getProjectDataModelInfoPath(rootPath, projectName, item);
+            if (!FileUtil.exist(path)) {
+                continue;
+            }
+            DataModelMetadata metadata  = FileUtil.readJsonToBean(new File(path), DataModelMetadata.class);
+            Map<String, Object> model = new HashMap<>();
+            model.put("index", i + 1);
+            model.put("name", metadata.getMeta().getName());
+            model.put("desc", metadata.getMeta().getDescribe());
+            list.add(model);
+        }
+        data.put("row_models", list);
+    }
+    private void handlerAssembleReportData(Map<String, Object> data, OmlMetadata omlMetadata, String code, String projectName) {
+        List<String> childs = OmlUtil.findChild(omlMetadata.getReference(), code);
+        List<String> codes = childs.stream().filter(item -> item.startsWith(Constants.SERVICE_ASSEMBLE_CODE_PREFIX_SA)).toList();
+        List<Map<String, Object>> assembleList = new ArrayList<>();
+        for (int i = 0; i < codes.size(); i++) {
+            String item = codes.get(i);
+            // 找到页面信息
+            String assembleInfoPath = PathFactory.getProjectSceneUnitAssembleInfoPath(rootPath, projectName, code, item);
+            if (!FileUtil.exist(assembleInfoPath)) {
+                continue;
+            }
+            ServiceAssembleMetadata metadata  = FileUtil.readJsonToBean(new File(assembleInfoPath), ServiceAssembleMetadata.class);
+            Map<String, Object> service = new HashMap<>();
+            service.put("index", i + 1);
+            service.put("name", metadata.getMeta().getName());
+            service.put("desc", metadata.getMeta().getDescribe());
+            assembleList.add(service);
+        }
+        data.put("row_services", assembleList);
+    }
+    private void handlerPageReportData(Map<String, Object> data, OmlMetadata omlMetadata, String code, String projectName) {
+        List<String> childs = OmlUtil.findChild(omlMetadata.getReference(), code);
+        List<String> pages = childs.stream().filter(item -> item.startsWith(Constants.PAGE_CODE_PREFIX_PG)).toList();
+        List<Map<String, Object>> pageList = new ArrayList<>();
+        for (int i = 0; i < pages.size(); i++) {
+            String pageCode = pages.get(i);
+            // 找到页面信息
+            String pageInfoPath = PathFactory.getWebProjectPageInfoPath(rootPath, projectName, code, pageCode);
+            if (!FileUtil.exist(pageInfoPath)) {
+                continue;
+            }
+            PageMetadata pageMetadata = FileUtil.readJsonToBean(new File(pageInfoPath), PageMetadata.class);
+            Map<String, Object> page = new HashMap<>();
+            page.put("index", i + 1);
+            page.put("name", pageMetadata.getMeta().getName());
+            page.put("desc", pageMetadata.getMeta().getDescribe());
+            pageList.add(page);
+        }
+        data.put("row_pages", pageList);
+    }
+    private Restful<File> generate(Map<String, Object> data, File out, String templatePath, String tmpPath) {
+        try {
+            ClassPathResource resource = new ClassPathResource(templatePath);
+            File input = FileUtil.writeFromStream(resource.getInputStream(), Paths.get(tmpPath, "template.docx").toFile());
+            DocxUtils.generate(input.getAbsolutePath(), out.getAbsolutePath(), data);
+            return Restful.okWithData(out);
+        } catch (IOException e) {
+            logger.error("生成报告失败", e);
+            return Restful.error("生成报告失败，原因：" + e.getMessage());
+        }
+    }
+    private void handlerObjectDataMetadata(String rootPath, String projectName, Map<String, Object> data, ObjectDataMetadata objectData) {
+        String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+        String frontName = StringFactory.getProjectFrontName(projectName);
+        ObjectDataDto objectDataDto = ObjectDataUtil.transformObjectDataMetadataToDto(workPath, frontName, objectData);
+        data.put("roles", objectDataDto.getRole().stream().map(RoleDto.RoleContent::getName).collect(Collectors.joining(",")));
+        data.put("models", objectDataDto.getData().stream().map(DataDto.DataContent::getName).collect(Collectors.joining(",")));
+        data.put("internalInterface", objectDataDto.getService().stream().filter(item -> "in".equals(item.getType()))
+                .map(ServiceDto.ServiceContent::getName).collect(Collectors.joining(",")));
+        data.put("externalInterface", objectDataDto.getService().stream().filter(item -> !"in".equals(item.getType()))
+                .map(ServiceDto.ServiceContent::getName).collect(Collectors.joining(",")));
+    }
+
+    private void writeProjectModel(Element parentNode, OmlMetadata omlMetadata, Reference item, String projectName) {
 		if (Objects.isNull(item)) {
 			return;
 		}

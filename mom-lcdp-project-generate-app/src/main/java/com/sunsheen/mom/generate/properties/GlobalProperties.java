@@ -87,6 +87,7 @@ public class GlobalProperties {
     @Data
     public static class WebProperties {
         private String hearkenBasicComponents;
+        private String url;
     }
 
     @Data

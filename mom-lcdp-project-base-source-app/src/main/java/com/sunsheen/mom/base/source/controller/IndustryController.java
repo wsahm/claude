@@ -38,4 +38,10 @@ public class IndustryController {
     public Restful<List<IndustryTreeVo>> treeByType(@RequestParam("type") String type) {
         return Restful.okWithData(industryService.treeByType(type));
     }
+
+    @Operation(summary = "获取全部行业")
+    @GetMapping("/getAll")
+    public Restful<List<Industry>> getAll() {
+        return Restful.okWithData(industryService.getAll());
+    }
 }

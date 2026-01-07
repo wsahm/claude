@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #ffffff; }
+        #container { width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+<div id="container"></div>
+<script src="https://unpkg.com/@antv/x6@2.18.1/dist/index.js"></script>
+<script>
+    // 渲染状态标记
+    window.renderComplete = false;
+
+    window.renderGraph = function(jsonData, width, height) {
+        try {
+            const container = document.getElementById('container');
+            container.style.width = width + 'px';
+            container.style.height = height + 'px';
+
+            const graph = new X6.Graph({
+                container: container,
+                width: width,
+                height: height,
+                background: { color: '#ffffff' },
+                // 禁用交互
+                interacting: false,
+                // 禁用选择
+                selecting: false
+            });
+
+            // 从 JSON 恢复图形
+            graph.fromJSON(jsonData);
+
+            // 自动调整视口
+            graph.zoomToFit({ padding: 40, maxScale: 1 });
+            graph.centerContent();
+
+            // 标记渲染完成
+            setTimeout(function() {
+                window.renderComplete = true;
+            }, 500);
+
+            return true;
+        } catch (e) {
+            console.error('渲染错误:', e);
+            window.renderError = e.message;
+            return false;
+        }
+    };
+</script>
+</body>
+</html>

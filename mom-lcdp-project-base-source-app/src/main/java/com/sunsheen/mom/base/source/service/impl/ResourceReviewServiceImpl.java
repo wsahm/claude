@@ -720,7 +720,6 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		addReference(resources);
 		// 处理数据对象与场景,场景单元,页面的关系
 		storageObjectData(resources);
-
 	}
 
 	private void checkAndInsertResource(List<Resource> resources) {
