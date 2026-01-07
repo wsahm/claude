@@ -21,6 +21,7 @@ import com.sunsheen.mom.base.source.api.ComponentLibApi;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentDto;
 import com.sunsheen.mom.base.source.pojo.dto.BusinessComponentItem;
 import com.sunsheen.mom.base.source.pojo.entity.*;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceComponentEnums;
 import com.sunsheen.mom.base.source.repository.*;
 import com.sunsheen.mom.base.source.service.*;
 import com.sunsheen.mom.base.source.utils.ComponentUtil;
@@ -723,15 +724,15 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	}
 
 	private void checkAndInsertResource(List<Resource> resources) {
-		Boolean isbusinessComponent = false;
+		boolean isbusinessComponent = false;
 		for(Resource resource : resources){
 			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.getValue())){
 				isbusinessComponent = true;
-				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceTypeEnums.businessComponentSuffix,resource.getId(),ResourceTypeEnums.businessComponentType.getValue()));
+				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ ResourceComponentEnums.businessComponentSuffix,resource.getId(),ResourceComponentEnums.businessComponentType.getValue()));
 			} else if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.getValue()) && isbusinessComponent) {
-				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceTypeEnums.pageFlowSystemComponentSuffix,resource.getId(),ResourceTypeEnums.pageFlowSystemComponentType.getValue()));
+				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.pageFlowSystemComponentSuffix,resource.getId(),ResourceComponentEnums.pageFlowSystemComponentType.getValue()));
 			} else if (resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.getValue()) && isbusinessComponent) {
-				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceTypeEnums.serviceAssembleSuffix,resource.getId(),ResourceTypeEnums.serviceAssembleType.getValue()));
+				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.serviceAssembleSuffix,resource.getId(),ResourceComponentEnums.serviceAssembleType.getValue()));
 			}
 		}
 	}

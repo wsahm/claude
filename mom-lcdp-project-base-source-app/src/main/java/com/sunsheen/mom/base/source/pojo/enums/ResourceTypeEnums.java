@@ -55,19 +55,6 @@ public enum ResourceTypeEnums {
 
 	componentType("构件分类"),
 
-	/**
-	 * 构件插入后缀
-	 */
-	pageFlowSystemComponentSuffix("页面逻辑构件"),
-	serviceAssembleSuffix("服务服务装配构件"),
-	businessComponentSuffix("页面渲染构件"),
-
-	/**
-	 * 构件插入类型
-	 */
-	businessComponentType("0"),
-	pageFlowSystemComponentType("1"),
-	serviceAssembleType("2"),
 
 //	businessFlowComponent("业务逻辑流构件"),
 
@@ -85,10 +72,6 @@ public enum ResourceTypeEnums {
 
 	pageFlowBaseComponent("页面逻辑流基础构件", pageFlowComponent.name()),
 	pageFlowSystemComponent("页面逻辑流系统构件", pageFlowComponent.name());
-
-
-
-
 
 	private String value;
 
