@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -257,19 +258,52 @@ public class ProjectController {
 	@GetMapping("/export-project-model")
 	public ResponseEntity exportProjectModel(@RequestParam("projectName") String projectName) {
 		Restful<File> restful = projectService.exportProjectModel(projectName);
-		// 创建文件资源
-		Resource resource = new FileSystemResource(restful.getData());
-		String filename = URLEncoder.encode(restful.getData().getName(), StandardCharsets.UTF_8);
-		// 设置响应头
-		HttpHeaders headers = new HttpHeaders();
-		headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
-		headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
-		try {
-			return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		return ResponseEntity.status(500).body(null);
+		return exportFile(restful.getData());
 	}
+
+    @Operation(summary = "导出项目场景的使用说明")
+    @GetMapping("/export-project-scene-usage")
+    public ResponseEntity exportProjectSceneUsage(@RequestParam("projectName") String projectName) {
+        Restful<File> restful = projectService.exportProjectSceneUsage(projectName);
+        return exportFile(restful.getData());
+    }
+
+    @Operation(summary = "批量导出项目场景使用说明")
+    @GetMapping("/batch-export-project-scenes-usage")
+    public ResponseEntity batchExportProjectScenesUsage(@RequestParam("projects") List<String> projects) {
+        Restful<File> restful = projectService.batchExportProjectScenesUsage(projects);
+        return exportFile(restful.getData());
+    }
+
+    @Operation(summary = "导出项目场景单元使用说明")
+    @GetMapping("/export-project-scene-unit-usage")
+    public ResponseEntity exportProjectSceneUnitUsage(@RequestParam("projectName") String projectName) {
+        Restful<File> restful = projectService.exportProjectSceneUnitUsage(projectName);
+        return exportFile(restful.getData());
+    }
+
+    @Operation(summary = "批量导出场景单元使用说明")
+    @PostMapping("/batch-export-project-scene-units-usage")
+    public ResponseEntity batchExportProjectSceneUnitsUsage(@RequestParam("projects") List<String> projects,
+                                                            @RequestParam("file")MultipartFile file) throws IOException {
+        Restful<File> restful = projectService.batchExportProjectSceneUnitsUsage(projects, file);
+        return exportFile(restful.getData());
+    }
+
+    private ResponseEntity exportFile(File file) {
+        // 创建文件资源
+        Resource resource = new FileSystemResource(file);
+        String filename = URLEncoder.encode(file.getName(), StandardCharsets.UTF_8);
+        // 设置响应头
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        try {
+            return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).body(null);
+    }
 
 }

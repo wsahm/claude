@@ -594,4 +594,12 @@ public class ProjectConstants {
      * 业务构件的物资编码bean的名称
      */
     public static final String COMPONENT_CODE_STRATEGY = "component";
+    /**
+     * 创建场景的报表模板
+     */
+    public static final String SCENE_REORT_TEMPLATE = "/template/scene-report-template.docx";
+    /**
+     * 创建场景单元的报表模板
+     */
+    public static final String SCENE_UNIT_REORT_TEMPLATE = "/template/unit-report-template.docx";
 }

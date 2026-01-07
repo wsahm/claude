@@ -1,6 +1,7 @@
 package com.sunsheen.mom.generate.service;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
@@ -10,6 +11,7 @@ import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.vo.ProjectResourceCountVo;
 import com.sunsheen.mom.generate.pojo.vo.ReqHierachyVo;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.sunsheen.mom.common.pojo.Restful;
@@ -234,4 +236,33 @@ public interface ProjectService {
      * @return
      */
     Restful<File> exportProjectModel(String projectName);
+
+    /**
+     * 导出项目场景的使用说明
+     * @param projectName
+     * @return
+     */
+    Restful<File> exportProjectSceneUsage(String projectName);
+
+    /**
+     * 导出项目场景单元使用说明
+     * @param projectName
+     * @return
+     */
+    Restful<File> exportProjectSceneUnitUsage(String projectName);
+
+    /**
+     * 批量导出项目场景使用说明
+     * @param projects
+     * @return
+     */
+    Restful<File> batchExportProjectScenesUsage(List<String> projects);
+
+    /**
+     * 批量导出场景单元使用说明
+     * @param projects
+     * @param file
+     * @return
+     */
+    Restful<File> batchExportProjectSceneUnitsUsage(List<String> projects, MultipartFile file) throws IOException;
 }
