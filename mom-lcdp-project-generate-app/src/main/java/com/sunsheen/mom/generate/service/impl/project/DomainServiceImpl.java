@@ -224,14 +224,7 @@ public class DomainServiceImpl implements DomainService {
     }
 
     @Override
-    public List<String> getProjectSceneSubDomainParentDomain(String projectName) {
-        String frontWork = PathFactory.getProjectWorkPath(rootPath, projectName);
-        String frontName = StringFactory.getProjectFrontName(projectName);
-        
-        // 读取Oml文件获取所有引用关系
-        OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
-        Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
-        
+    public List<String> getProjectSceneSubDomainParentDomain(String projectName, Map<String, OmlMetadata.Reference> referenceMap) {
         // 找到所有场景
         List<String> sceneCodes = referenceMap.keySet().stream()
                 .filter(code -> code.startsWith(Constants.SCENE_CODE_PREFIX_CJ))

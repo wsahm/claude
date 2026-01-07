@@ -124,16 +124,26 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
         for (ProjectListVo projectListVo : pageItems) {
             String workPath = PathFactory.getProjectWorkPath(rootPath, projectListVo.getProjectName());
             String frontName = StringFactory.getProjectFrontName(projectListVo.getProjectName());
-            
+            String frontWork = PathFactory.getProjectWorkPath(rootPath, projectListVo.getProjectName());
+
+            // 读取Oml文件获取所有引用关系
+            OmlMetadata omlMetadata = OmlUtil.readOml(frontWork, frontName);
+            Map<String, OmlMetadata.Reference> referenceMap = omlMetadata.getReference();
+
             // 统计场景数量
-            int cjCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_CODE_PREFIX_CJ).size();
+            int cjCnt = referenceMap.keySet().stream()
+                    .filter(code -> code.startsWith(Constants.SCENE_CODE_PREFIX_CJ))
+                    .toList().size();
             // 统计场景单元数量
-            int dyCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
+            int dyCnt = referenceMap.keySet().stream()
+                    .filter(code -> code.startsWith(Constants.SCENE_UNIT_CODE_PREFIX_DY))
+                    .toList().size();
+
             projectListVo.setCjCnt(cjCnt);
             projectListVo.setDyCnt(dyCnt);
 
             // 获取一级域名称简称
-            projectListVo.setDomainList(domainService.getProjectSceneSubDomainParentDomain(projectListVo.getProjectName()));
+            projectListVo.setDomainList(domainService.getProjectSceneSubDomainParentDomain(projectListVo.getProjectName(),referenceMap));
         }
         
         return Restful.<List<ProjectListVo>>builder().count(result.size()).data(pageItems).msg("查询工程").build();
