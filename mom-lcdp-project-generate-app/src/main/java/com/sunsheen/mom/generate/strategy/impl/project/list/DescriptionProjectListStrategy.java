@@ -88,23 +88,12 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
 
                 // 如果有项目集条件，先按所属项目集过滤
                 String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
-                String frontName = StringFactory.getProjectFrontName(projectName);
                 if (pageProjectDto.getEnterpriseProjectSetId() != null && !pageProjectDto.getEnterpriseProjectSetId().isEmpty()){
                     BaseProjectMetadata baseProjectMetadata = ProjectUtil.readDotProject(workPath, ""); // workPath 已包含工程名
                     if (!pageProjectDto.getEnterpriseProjectSetId().equals(baseProjectMetadata.getEnterpriseProjectSetId())){
                         continue;
                     }
                 }
-
-                // 统计场景数量
-                int cjCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_CODE_PREFIX_CJ).size();
-                // 统计场景单元数量
-                int dyCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
-                projectListVo.setCjCnt(cjCnt);
-                projectListVo.setDyCnt(dyCnt);
-
-                // 获取一级域名称简称
-                projectListVo.setDomainList(domainService.getProjectSceneSubDomainParentDomain(projectName));
 
                 if (StrUtil.isEmpty(projectListVo.getGatewayUrl())) {
                     projectListVo.setGatewayUrl(globalProperties.getGateway().getUrl());
@@ -130,6 +119,23 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
         // 分页
         int page = Math.max((pageProjectDto.getPage() - 1), 0);
         List<ProjectListVo> pageItems = CollUtil.page(page, pageProjectDto.getLimit(), result);
+        
+        // 对分页后的结果进行统计
+        for (ProjectListVo projectListVo : pageItems) {
+            String workPath = PathFactory.getProjectWorkPath(rootPath, projectListVo.getProjectName());
+            String frontName = StringFactory.getProjectFrontName(projectListVo.getProjectName());
+            
+            // 统计场景数量
+            int cjCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_CODE_PREFIX_CJ).size();
+            // 统计场景单元数量
+            int dyCnt = OmlUtil.findReferencesStartsWith(workPath, frontName, Constants.SCENE_UNIT_CODE_PREFIX_DY).size();
+            projectListVo.setCjCnt(cjCnt);
+            projectListVo.setDyCnt(dyCnt);
+
+            // 获取一级域名称简称
+            projectListVo.setDomainList(domainService.getProjectSceneSubDomainParentDomain(projectListVo.getProjectName()));
+        }
+        
         return Restful.<List<ProjectListVo>>builder().count(result.size()).data(pageItems).msg("查询工程").build();
     }
 }
