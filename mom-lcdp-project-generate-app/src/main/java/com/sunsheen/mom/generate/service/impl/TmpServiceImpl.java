@@ -1055,6 +1055,17 @@ public class TmpServiceImpl implements TmpService {
         return Restful.ok("");
     }
 
+    @Override
+    public Restful<Map<String, OmlMetadata>> getOml(List<String> projects) {
+        Map<String, OmlMetadata> map = new HashMap<>();
+        for (String projectName : projects) {
+            String workPath = PathFactory.getProjectWorkPath(rootPath, projectName);
+            String frontName = StringFactory.getProjectFrontName(projectName);
+            map.put(projectName, OmlUtil.readOml(workPath, frontName));
+        }
+        return Restful.okWithData(map);
+    }
+
     @Data
 	public static class CodeLineDto {
 

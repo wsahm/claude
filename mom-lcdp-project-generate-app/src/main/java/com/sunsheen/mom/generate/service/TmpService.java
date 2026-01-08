@@ -4,11 +4,14 @@
 package com.sunsheen.mom.generate.service;
 
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author zhengfan
@@ -144,4 +147,11 @@ public interface TmpService {
      * @return
      */
     Restful<?> initProjectBtnAuth(String projectName);
+
+    /**
+     * 获取指定项目的oml
+     * @param projects
+     * @return
+     */
+    Restful<Map<String, OmlMetadata>> getOml(List<String> projects);
 }

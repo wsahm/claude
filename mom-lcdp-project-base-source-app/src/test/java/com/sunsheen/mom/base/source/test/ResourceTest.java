@@ -1,13 +1,23 @@
 package com.sunsheen.mom.base.source.test;
 
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceComponent;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceComponentEnums;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceComponentRepository;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.RecommendService;
 import com.sunsheen.mom.base.source.service.SceneUnitService;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @SpringBootTest
 public class ResourceTest {
@@ -17,6 +27,35 @@ public class ResourceTest {
 
     @Resource
     private SceneUnitService unitService;
+    @Resource
+    private ResourceComponentRepository resourceComponentRepository;
+    @Resource
+    private ResourceRepository resourceRepository;
+    @Resource
+    private ReferenceRepository referenceRepository;
+    @Test
+    public void handlerData() {
+        List<com.sunsheen.mom.base.source.pojo.entity.Resource> list = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.businessComponent.name());
+        List<ResourceComponent> componentList = new ArrayList<>();
+        for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : list) {
+            componentList.add(new ResourceComponent(resource.getName() + ResourceComponentEnums.businessComponentSuffix.getValue(), resource.getId(), ResourceComponentEnums.businessComponentType.getValue()));
+            List<Reference> childList = referenceRepository.findByParent(resource);
+            boolean flow = childList.stream().anyMatch(ref -> Objects.nonNull(ref.getResource())
+                    && ref.getResource().getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.name()));
+            if (flow) {
+                componentList.add(new ResourceComponent(resource.getName() + ResourceComponentEnums.pageFlowSystemComponentSuffix.getValue(), resource.getId(), ResourceComponentEnums.pageFlowSystemComponentType.getValue()));
+            }
+            boolean assemble = childList.stream().anyMatch(ref -> Objects.nonNull(ref.getResource())
+                    && ref.getResource().getResourceType().getCode().equals(ResourceTypeEnums.assemble.name()));
+            if (assemble) {
+                componentList.add(new ResourceComponent(resource.getName() + ResourceComponentEnums.serviceAssembleSuffix.getValue(), resource.getId(), ResourceComponentEnums.serviceAssembleType.getValue()));
+            }
+        }
+        // 先删除全部数据
+        resourceComponentRepository.deleteAll();
+        resourceComponentRepository.saveAll(componentList);
+    }
+
     /**
      * 高性能复杂刀具管控借用申请管理构件推荐核心处理延时单元测试
      */

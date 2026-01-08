@@ -26,6 +26,6 @@ public interface ResourceReviewService {
 
 	Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto);
 	
-	Restful<?> updateComponentDescriptions(List<MomResourceComponentExcelDTO> excelDataList);
+
 
 }

@@ -4,6 +4,7 @@
 package com.sunsheen.mom.generate.controller.project;
 
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
+import com.sunsheen.mom.generate.pojo.metadata.OmlMetadata;
 import com.sunsheen.mom.generate.utils.ProjectUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.core.io.FileSystemResource;
@@ -25,6 +26,8 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author zhengfan
@@ -182,5 +185,11 @@ public class TmpController {
     @GetMapping("/rename-page-logic-flow")
     public Restful<?> renamePageLogicFlow(@RequestParam("projectName") String projectName) {
         return tmpService.renamePageLogicFlow(projectName);
+    }
+
+    @Operation(summary = "获取指定项目的oml")
+    @GetMapping("get-oml")
+    public Restful<Map<String, OmlMetadata>> getOml(@RequestParam("projects") List<String> projects) {
+        return tmpService.getOml(projects);
     }
 }

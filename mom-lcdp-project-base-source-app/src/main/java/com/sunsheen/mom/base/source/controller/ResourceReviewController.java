@@ -94,26 +94,5 @@ public class ResourceReviewController {
 		return resourceReviewService.uploadExcel(resourceUploadDto);
 	}
 
-	@Operation(summary = "导入指标Excel文件，回填构件描述")
-	@PostMapping("import-mom-component-excel")
-	public Restful<?> importMOMComponentExcel(@RequestParam("file") MultipartFile file) {
-		if (file.isEmpty()) {
-			return Restful.error("上传的文件不能为空");
-		}
-		
-		try {
-			// 读取指定sheet的数据
-			List<MomResourceComponentExcelDTO> excelDataList = EasyExcel.read(file.getInputStream())
-					.head(MomResourceComponentExcelDTO.class)
-					.sheet("指标4.1.1-200个(改名)")
-					.doReadSync();
-			
-			// 处理数据更新
-			return resourceReviewService.updateComponentDescriptions(excelDataList);
-		} catch (IOException e) {
-			return Restful.error("读取Excel文件失败: " + e.getMessage());
-		} catch (Exception e) {
-			return Restful.error("导入失败: " + e.getMessage());
-		}
-	}
+
 }

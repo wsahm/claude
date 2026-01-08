@@ -664,48 +664,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 				|| c == '\u180e';
 	}
 
-	@Override
-	public Restful<?> updateComponentDescriptions(List<MomResourceComponentExcelDTO> excelDataList) {
-		if (excelDataList == null || excelDataList.isEmpty()) {
-			return Restful.error("Excel数据为空");
-		}
 
-		// 提取所有componentName
-		List<String> componentNames = excelDataList.stream()
-				.map(MomResourceComponentExcelDTO::getComponentName)
-				.filter(Objects::nonNull)
-				.distinct()
-				.toList();
-
-		if (componentNames.isEmpty()) {
-			return Restful.error("Excel中没有有效的构件名称");
-		}
-
-		// 批量查ResourceComponent
-		List<ResourceComponent> components = resourceComponentRepository.findAllByNameIn(componentNames);
-		Map<String, ResourceComponent> componentMap = components.stream()
-				.collect(Collectors.toMap(ResourceComponent::getName, component -> component));
-
-		// 遍历Excel数据
-		List<ResourceComponent> componentsToUpdate = new ArrayList<>();
-		for (MomResourceComponentExcelDTO excelData : excelDataList) {
-			if (excelData.getComponentName() != null) {
-				ResourceComponent component = componentMap.get(excelData.getComponentName());
-				if (component != null) {
-					// 将description更新为componentName
-					component.setDescription(excelData.getInstruction());
-					componentsToUpdate.add(component);
-				}
-			}
-		}
-
-		// 更新
-		if (!componentsToUpdate.isEmpty()) {
-			resourceComponentRepository.saveAll(componentsToUpdate);
-		}
-
-		return Restful.ok("成功更新了 " + componentsToUpdate.size() + " 个resourceComponent的描述信息");
-	}
 
 	@Override
 	public Restful<DownloadVo> zipHpk(String id) {
@@ -754,7 +713,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		// 组装数据,并且将解压的数据入库
 		List<Resource> resources = storage(outFile);
 		// 检查resource元素
-		checkAndInsertResource(resources);
+		checkAndInsertResource(resources, type);
 		// 检查域信息是否存在与数据库,不再则添加
 		domainNotExistOrAdd(outFile.getAbsolutePath(), user, origin);
 		// 删除临时数据
@@ -767,18 +726,26 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		storageObjectData(resources);
 	}
 
-	private void checkAndInsertResource(List<Resource> resources) {
-		boolean isbusinessComponent = false;
-		for(Resource resource : resources){
-			if (resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.getValue())){
-				isbusinessComponent = true;
-				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ ResourceComponentEnums.businessComponentSuffix,resource.getId(),ResourceComponentEnums.businessComponentType.getValue()));
-			} else if (resource.getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.getValue()) && isbusinessComponent) {
-				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.pageFlowSystemComponentSuffix,resource.getId(),ResourceComponentEnums.pageFlowSystemComponentType.getValue()));
-			} else if (resource.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.getValue()) && isbusinessComponent) {
-				resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.serviceAssembleSuffix,resource.getId(),ResourceComponentEnums.serviceAssembleType.getValue()));
-			}
-		}
+	private void checkAndInsertResource(List<Resource> resources, String type) {
+        if (!ResourceTypeEnums.businessComponent.name().equals(type)) {
+            return;
+        }
+        Optional<Resource> optional = resources.stream().filter(resource -> resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name())).findFirst();
+        if (optional.isEmpty()) {
+            return;
+        }
+        Resource resource = optional.get();
+        resourceComponentRepository.save(new ResourceComponent(resource.getName() + ResourceComponentEnums.businessComponentSuffix.getValue(), resource.getId(), ResourceComponentEnums.businessComponentType.getValue()));
+        // 是否有页面逻辑流系统构件
+        boolean isFlowExist = resources.stream().anyMatch(item -> item.getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.name()));
+        if (isFlowExist) {
+            resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.pageFlowSystemComponentSuffix.getValue(),resource.getId(),ResourceComponentEnums.pageFlowSystemComponentType.getValue()));
+        }
+        // 是否有服务装配
+        boolean isAssembleExist = resources.stream().anyMatch(item -> item.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name()));
+        if (isAssembleExist) {
+            resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.serviceAssembleSuffix.getValue(),resource.getId(),ResourceComponentEnums.serviceAssembleType.getValue()));
+        }
 	}
 
 	/**

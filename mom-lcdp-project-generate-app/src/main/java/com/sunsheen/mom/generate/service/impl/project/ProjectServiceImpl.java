@@ -1,6 +1,5 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
-import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -22,12 +21,12 @@ import com.sunsheen.mom.antvx6.renderer.service.X6ImageService;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
+import com.sunsheen.mom.common.utils.DocxUtils;
 import com.sunsheen.mom.generate.api.*;
 import com.sunsheen.mom.generate.pojo.dto.container.JobStatusDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.momrc.MrcTaskAchieveDto;
 import com.sunsheen.mom.generate.pojo.dto.pm.DeleteProcessDefinitionTypeParams;
-import com.sunsheen.mom.generate.pojo.dto.pm.PmResponse;
 import com.sunsheen.mom.generate.pojo.dto.pm.ProcessDefinitionTypeDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ResourceOperateDto;
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;

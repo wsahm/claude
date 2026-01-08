@@ -1,0 +1,77 @@
+package com.sunsheen.mom.base.source.controller;
+
+import cn.hutool.core.util.IdUtil;
+import com.sunsheen.jfids.das.spring.common.utils.DateUtil;
+import com.sunsheen.mom.base.source.api.MomProjectGenerateApi;
+import com.sunsheen.mom.base.source.pojo.dto.OmlMetadata;
+import com.sunsheen.mom.base.source.pojo.entity.ProjectReferenceRecord;
+import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
+import com.sunsheen.mom.base.source.repository.ProjectReferenceRecordRepository;
+import com.sunsheen.mom.base.source.repository.ReferenceRepository;
+import com.sunsheen.mom.base.source.repository.ResourceRepository;
+import com.sunsheen.mom.common.pojo.Restful;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.*;
+
+@Slf4j
+@RestController
+@RequestMapping("/tmp")
+public class TmpController {
+    @Resource
+    private MomProjectGenerateApi momProjectGenerateApi;
+    @Resource
+    private ResourceRepository resourceRepository;
+    @Resource
+    private ProjectReferenceRecordRepository projectReferenceRecordRepository;
+    @Resource
+    private ReferenceRepository referenceRepository;
+
+    @GetMapping("handler-comp-ref-record")
+    public Restful<?> handlerCompRefRecord(@RequestParam("projects") List<String> projects) {
+        Restful<Map<String, OmlMetadata>> restful = momProjectGenerateApi.getOml(projects);
+        Map<String, OmlMetadata> map = restful.getData();
+        List<com.sunsheen.mom.base.source.pojo.entity.Resource> comps = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.businessComponent.name());
+        List<ProjectReferenceRecord> records = new ArrayList<>();
+        for (com.sunsheen.mom.base.source.pojo.entity.Resource comp : comps) {
+            List<Reference> child = referenceRepository.findByParent(comp);
+            Optional<Reference> optional = child.stream().filter(item -> item.getResource().getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.name())).findFirst();
+            if (optional.isEmpty()) {
+                continue;
+            }
+            com.sunsheen.mom.base.source.pojo.entity.Resource flow = optional.get().getResource();
+            boolean flag = false;
+            for (Map.Entry<String, OmlMetadata> entry : map.entrySet()) {
+                OmlMetadata omlMetadata = entry.getValue();
+                OmlMetadata.Reference reference = omlMetadata.getReference().get(flow.getCode());
+                if (Objects.isNull(reference)) {
+                    continue;
+                }
+                OmlMetadata.Reference page = omlMetadata.getReference().get(reference.getBelong());
+                if (Objects.isNull(page)) {
+                    continue;
+                }
+                ProjectReferenceRecord record = new ProjectReferenceRecord();
+                record.setId(IdUtil.getSnowflakeNextIdStr());
+                record.setProjectName(entry.getKey());
+                record.setRefCode(page.getCode());
+                record.setCreateTime(DateUtil.nowDateTime());
+                record.setResource(comp);
+                records.add(record);
+                flag = true;
+                break;
+            }
+            if (!flag) {
+                log.warn("组件{}没有引用到页面", comp.getCode());
+            }
+        }
+        projectReferenceRecordRepository.saveAll(records);
+        return Restful.ok("成功");
+    }
+}

@@ -3,6 +3,7 @@
  */
 package com.sunsheen.mom.base.source.api;
 
+import com.sunsheen.mom.base.source.pojo.dto.OmlMetadata;
 import com.sunsheen.mom.base.source.pojo.dto.ProjectMetadataDto;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author ws
@@ -36,4 +38,7 @@ public interface MomProjectGenerateApi {
 	 */
 	@PostMapping("/project/get-material-tree")
 	ResponseEntity<Restful<List<QueryRefInfoVo>>> getMaterialTree(@RequestBody List<QueryRefInfoDto> queryRefInfoDtos);
+
+    @GetMapping("/tmp/get-oml")
+    Restful<Map<String, OmlMetadata>> getOml(@RequestParam("projects") List<String> projects);
 }
