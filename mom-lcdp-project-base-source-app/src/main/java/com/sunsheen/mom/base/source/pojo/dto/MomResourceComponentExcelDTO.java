@@ -44,6 +44,6 @@ public class MomResourceComponentExcelDTO {
     /**
      * 使用说明
      */
-    @ExcelProperty(value = "使用说明", index = 13)
+    @ExcelProperty(value = "使用说明",index = 12)
     private String instruction;
 }
