@@ -1,6 +1,8 @@
 package com.sunsheen.mom.base.source.controller;
 
+import com.alibaba.excel.EasyExcel;
 import com.sunsheen.jfids.das.spring.common.pojo.dto.iam.Account;
+import com.sunsheen.mom.base.source.pojo.dto.MomResourceComponentExcelDTO;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceReviewLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.ResourceUploadDto;
 import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
@@ -16,8 +18,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 
 @Tag(name = "资源审核管理")
 @RestController
@@ -64,7 +68,6 @@ public class ResourceReviewController {
 		Account user = TokenUtil.getTokenUser();
 		return resourceReviewService.uploadNoApprove(resourceUploadDto, user);
 	}
-	
 
 	@Operation(summary = "下载")
 	@GetMapping("download/{id}")
@@ -89,5 +92,28 @@ public class ResourceReviewController {
 	@PostMapping("upload-excel")
 	public Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto) {
 		return resourceReviewService.uploadExcel(resourceUploadDto);
+	}
+
+	@Operation(summary = "导入指标Excel文件，回填构件描述")
+	@PostMapping("import-mom-component-excel")
+	public Restful<?> importMOMComponentExcel(@RequestParam("file") MultipartFile file) {
+		if (file.isEmpty()) {
+			return Restful.error("上传的文件不能为空");
+		}
+		
+		try {
+			// 读取指定sheet的数据
+			List<MomResourceComponentExcelDTO> excelDataList = EasyExcel.read(file.getInputStream())
+					.head(MomResourceComponentExcelDTO.class)
+					.sheet("指标4.1.1-200个(改名)")
+					.doReadSync();
+			
+			// 处理数据更新
+			return resourceReviewService.updateComponentDescriptions(excelDataList);
+		} catch (IOException e) {
+			return Restful.error("读取Excel文件失败: " + e.getMessage());
+		} catch (Exception e) {
+			return Restful.error("导入失败: " + e.getMessage());
+		}
 	}
 }
