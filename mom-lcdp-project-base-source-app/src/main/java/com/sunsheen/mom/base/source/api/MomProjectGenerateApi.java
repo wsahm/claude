@@ -7,6 +7,8 @@ import com.sunsheen.mom.base.source.pojo.dto.OmlMetadata;
 import com.sunsheen.mom.base.source.pojo.dto.ProjectMetadataDto;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
+import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
+import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
 import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
@@ -41,4 +43,12 @@ public interface MomProjectGenerateApi {
 
     @GetMapping("/tmp/get-oml")
     Restful<Map<String, OmlMetadata>> getOml(@RequestParam("projects") List<String> projects);
+
+    /**
+     * 查询code的信息
+     * @param queryRefParams
+     * @return
+     */
+    @PostMapping("/project/find-code-info")
+    Restful<List<RefInfoDto>> getCodeInfo(@RequestBody List<QueryRefParams> queryRefParams);
 }

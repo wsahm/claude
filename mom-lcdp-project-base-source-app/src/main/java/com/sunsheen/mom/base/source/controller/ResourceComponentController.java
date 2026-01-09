@@ -11,10 +11,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -52,7 +49,7 @@ public class ResourceComponentController {
     }
 
     @Operation(summary = "导出业务构件使用说明")
-    @PostMapping("export-component-report")
+    @GetMapping("export-component-report")
     public ResponseEntity exportComponentReport() {
         Restful<File> restful = resourceComponentService.exportComponentReport();
         return exportFile(restful.getData());

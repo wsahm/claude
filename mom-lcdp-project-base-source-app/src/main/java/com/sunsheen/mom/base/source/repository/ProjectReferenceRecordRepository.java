@@ -39,4 +39,5 @@ public interface ProjectReferenceRecordRepository extends JpaRepository<ProjectR
      */
     void deleteByResource_Id(String resourceId);
 
+    List<ProjectReferenceRecord> findAllByResourceIn(List<Resource> resources);
 }
