@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -63,8 +64,6 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
     private ProjectReferenceRecordRepository projectReferenceRecordRepository;
     @Resource
     private MomProjectGenerateApi momProjectGenerateApi;
-    @Resource
-    DownloadStrategy downloadStrategy;
 
     @Override
     public Restful<?> updateComponentDescriptions(List<MomResourceComponentExcelDTO> excelDataList) {
@@ -161,7 +160,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
                 // 找资源子资源的页面
                 handlerChildData(refList, page, ResourceTypeEnums.page.name(), "row_pages");
                 compData.put("page", page);
-            }else {
+            } else {
                 compData.put("page", null);
             }
             // 如果是页面逻辑构件需要将对应的逻辑流找出来
@@ -169,7 +168,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
                 Map<String, Object> flow = new HashMap<>();
                 handlerChildData(refList, flow, ResourceTypeEnums.pageFlowSystemComponent.name(), "row_flows");
                 compData.put("flow", flow);
-            }else {
+            } else {
                 compData.put("flow", null);
             }
             // 如果是服务构件需要将对应的服务装配找出来
@@ -177,16 +176,16 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
                 Map<String, Object> service = new HashMap<>();
                 handlerChildData(refList, service, ResourceTypeEnums.assemble.name(), "row_services");
                 compData.put("service", service);
-            }else {
+            } else {
                 compData.put("service", null);
             }
             compList.add(compData);
         }
         data.put("compList", compList);
-        String s = JSON.toJSONString(data);
         File out = Paths.get(tmpPath, "构件使用说明.docx").toFile();
         return generate(out, tmpPath, data);
     }
+
     private Restful<File> generate(File out, String tmpPath, Map<String, Object> data) {
         try {
             ClassPathResource resource = new ClassPathResource(BaseSourceConstants.COMP_REORT_TEMPLATE);
@@ -236,19 +235,60 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
 
     @Override
     public File downloadAllResourcesAsZip() {
-        List<String> list = resourceComponentRepository.findAll().stream().map(ResourceComponent::getResourceId).toList();
+        List<ResourceComponent> components = resourceComponentRepository.findAll();
+        List<String> list = components.stream().map(ResourceComponent::getResourceId).toList();
         List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources = resourceRepository.findByIdIn(list);
+        Map<String, com.sunsheen.mom.base.source.pojo.entity.Resource> resourceMap = resources
+                .stream().collect(Collectors.toMap(com.sunsheen.mom.base.source.pojo.entity.Resource::getId, Function.identity()));
+        //找子资源
+        List<Reference> refs = referenceRepository.findAllByParentIn(resources);
+        Map<String, List<Reference>> refMap = refs.stream().collect(Collectors.groupingBy(item -> item.getParent().getId()));
         // 创建临时目录
-        File tmpFile = downloadStrategy.createTemp(baseSourceProperties.getTmpPath(), "resource-component-file-"+ System.currentTimeMillis());
-        for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : resources) {
-            File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
-            File filePath = Paths.get(tmpFile.getPath(), resource.getFileName()).toFile();
-
-            downloadStrategy.copyFile(file, filePath, resource);
+        File tmpFile = Paths.get(baseSourceProperties.getTmpPath(), IdUtil.getSnowflakeNextIdStr()).toFile();
+        for (ResourceComponent component : components) {
+            com.sunsheen.mom.base.source.pojo.entity.Resource resource = resourceMap.get(component.getResourceId());
+            if (Objects.isNull(resource)) {
+                continue;
+            }
+            // 创建存放该构件的目录
+            File file = Paths.get(tmpFile.getAbsolutePath(), component.getName()).toFile();
+            FileUtil.mkdir(file);
+            // 如果构件是页面渲染构件
+            if (component.getType().equals(ResourceComponentEnums.businessComponentType.getValue())) {
+                // 打包资源本身
+                File resourceFile = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+                if (resourceFile.exists()) {
+                    FileUtil.copyFile(resourceFile, file);
+                }
+                copyChildResource(refMap, resource.getId(), ResourceTypeEnums.page.name(), file);
+            }
+            // 如果构件是页面逻辑构件
+            if (component.getType().equals(ResourceComponentEnums.pageFlowSystemComponentType.getValue())) {
+                copyChildResource(refMap, resource.getId(), ResourceTypeEnums.pageFlowSystemComponent.name(), file);
+            }
+            // 如果构件是服务构件
+            if (component.getType().equals(ResourceComponentEnums.serviceAssembleType.getValue())) {
+                copyChildResource(refMap, resource.getId(), ResourceTypeEnums.assemble.name(), file);
+            }
         }
-        String zipFile = Paths.get(baseSourceProperties.getTmpPath(), "resource-component-file-"+ System.currentTimeMillis() + ".zip").toString();
-        File file = ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
-        FileClearTask.path.push(baseSourceProperties.getTmpPath());
-        return file;
+        // 打包
+        String zipFile = Paths.get(baseSourceProperties.getTmpPath(), IdUtil.getSnowflakeNextIdStr(), "构件元数据.zip").toString();
+        FileUtil.mkdir(Paths.get(zipFile).getParent());
+        return ZipUtil.zip(tmpFile.getAbsolutePath(), zipFile);
+    }
+
+    private void copyChildResource(Map<String, List<Reference>> refMap, String resourceId, String type, File parentFile) {
+        List<Reference> list = refMap.getOrDefault(resourceId, new ArrayList<>());
+        for (Reference reference : list) {
+            com.sunsheen.mom.base.source.pojo.entity.Resource resource = reference.getResource();
+            if (!resource.getResourceType().getCode().equals(type)) {
+                continue;
+            }
+            File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+            if (!file.exists()) {
+                continue;
+            }
+            FileUtil.copyFile(file, parentFile);
+        }
     }
 }
