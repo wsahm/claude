@@ -24,7 +24,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     password: 123456
     username: root
-    url: jdbc:mysql://172.18.130.106:3316/mom_pro_base_source?zeroDateTimeBehavior=convertToNull
+    url: jdbc:mysql://172.18.130.106:3316/mom_pro_base_source_new?zeroDateTimeBehavior=convertToNull
     type: com.alibaba.druid.pool.DruidDataSource
   jpa:
     hibernate:

@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import cn.hutool.core.util.*;
 import cn.hutool.poi.excel.ExcelReader;
@@ -19,6 +20,8 @@ import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.antvx6.renderer.service.X6ImageService;
 import com.sunsheen.mom.common.exception.DasException;
+import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
+import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
 import com.sunsheen.mom.common.pojo.metadata.*;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 import com.sunsheen.mom.common.utils.DocxUtils;
@@ -1484,6 +1487,32 @@ public class ProjectServiceImpl implements ProjectService {
         // 生成报告
         File report = Paths.get(tmpPath,  "场景单元使用说明.docx").toFile();
         return generate(data, report, ProjectConstants.SCENE_UNIT_REORT_TEMPLATE, tmpPath);
+    }
+
+    @Override
+    public Restful<List<RefInfoDto>> getCodeInfo(List<QueryRefParams> params) {
+        Map<String, List<QueryRefParams>> map = params.stream().collect(Collectors.groupingBy(QueryRefParams::getProjectName));
+        List<RefInfoDto> list = map.entrySet().stream().flatMap(entry -> {
+            if (!ProjectUtil.isExist(rootPath, entry.getKey())) {
+                return Stream.empty();
+            }
+            String workPath = PathFactory.getProjectWorkPath(rootPath, entry.getKey());
+            String frontName = StringFactory.getProjectFrontName(entry.getKey());
+            BaseProjectMetadata projectMetadata = ProjectUtil.readDotProject(rootPath, entry.getKey());
+            OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+            return entry.getValue().stream().map(item -> {
+                RefInfoDto dto = new RefInfoDto();
+                dto.setProjectName(entry.getKey());
+                dto.setProjectAsName(projectMetadata.getProjectAsName());
+                dto.setCode(item.getCode());
+                Reference reference = omlMetadata.getReference().get(item.getCode());
+                if (Objects.nonNull(reference)) {
+                    dto.setCodeName(reference.getName());
+                }
+                return dto;
+            });
+        }).toList();
+        return Restful.okWithData(list);
     }
 
     private List<Map<String, Object>> getSceneUnitData(OmlMetadata omlMetadata, String projectName, Map<String, Reference> domainMap, List<String> names) {

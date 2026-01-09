@@ -6,6 +6,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
+import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.vcs.VcsUrlDto;
 import com.sunsheen.mom.generate.pojo.enums.log.OperateLogTypeEnums;
@@ -288,6 +290,10 @@ public class ProjectController {
                                                             @RequestParam("file")MultipartFile file) throws IOException {
         Restful<File> restful = projectService.batchExportProjectSceneUnitsUsage(projects, file);
         return exportFile(restful.getData());
+    }
+    @PostMapping("/find-code-info")
+    public Restful<List<RefInfoDto>> getCodeInfo(@RequestBody List<QueryRefParams> queryRefParams) {
+        return projectService.getCodeInfo(queryRefParams);
     }
 
     private ResponseEntity exportFile(File file) {

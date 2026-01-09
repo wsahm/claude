@@ -50,4 +50,9 @@ public class BaseSourceConstants {
 	public final static String OTHER_DOMAIN_CODE = "YW.1.0006.";
     public final static List<Industry> DEFAULT_INDUSTRY = List.of(new Industry("1", "标准"),
             new Industry("2", "国际标准", "1"));
+
+    /**
+     * 创建构件的报告模板
+     */
+    public static final String COMP_REORT_TEMPLATE = "/template/comp-report-template.docx";
 }

@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.util.List;
 
 import com.sunsheen.mom.common.pojo.dto.QueryRefInfoDto;
+import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
+import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
 import com.sunsheen.mom.common.pojo.vo.QueryRefInfoVo;
 import com.sunsheen.mom.generate.pojo.dto.PageProjectDto;
 import com.sunsheen.mom.generate.pojo.dto.project.copy.CopyProjectDto;
@@ -265,4 +267,6 @@ public interface ProjectService {
      * @return
      */
     Restful<File> batchExportProjectSceneUnitsUsage(List<String> projects, MultipartFile file) throws IOException;
+
+    Restful<List<RefInfoDto>> getCodeInfo(List<QueryRefParams> params);
 }

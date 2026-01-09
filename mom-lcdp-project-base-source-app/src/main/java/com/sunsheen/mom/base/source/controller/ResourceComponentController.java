@@ -50,7 +50,7 @@ public class ResourceComponentController {
     }
 
     @Operation(summary = "导出业务构件使用说明")
-    @PostMapping("export-component-report")
+    @GetMapping("export-component-report")
     public ResponseEntity exportComponentReport() {
         Restful<File> restful = resourceComponentService.exportComponentReport();
         return exportFile(restful.getData());

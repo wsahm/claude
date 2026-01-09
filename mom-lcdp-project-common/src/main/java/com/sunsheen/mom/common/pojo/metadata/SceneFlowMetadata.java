@@ -11,6 +11,7 @@ public class SceneFlowMetadata {
 	private Map<String, Node> nodes = new HashMap<>();
 
 	private Map<String, Line> lines = new HashMap<>();
+    private Map<String, Object> transform = new HashMap<>();
 
 	@Data
 	public static class Node {
