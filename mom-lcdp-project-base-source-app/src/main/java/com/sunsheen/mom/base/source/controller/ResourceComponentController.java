@@ -11,10 +11,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -28,6 +25,7 @@ import java.util.List;
 public class ResourceComponentController {
     @Resource
     private ResourceComponentService resourceComponentService;
+    
     @Operation(summary = "导入指标Excel文件，回填构件描述")
     @PostMapping("import-mom-component-excel")
     public Restful<?> importMOMComponentExcel(@RequestParam("file") MultipartFile file) {
@@ -57,6 +55,7 @@ public class ResourceComponentController {
         Restful<File> restful = resourceComponentService.exportComponentReport();
         return exportFile(restful.getData());
     }
+    
     private ResponseEntity exportFile(File file) {
         // 创建文件资源
         org.springframework.core.io.Resource resource = new FileSystemResource(file);
@@ -71,5 +70,11 @@ public class ResourceComponentController {
             e.printStackTrace();
         }
         return ResponseEntity.status(500).body(null);
+    }
+
+    @Operation(summary = "打包下载所有资源")
+    @GetMapping("download-resource-zip")
+    public ResponseEntity downloadResourceZip() {
+        return exportFile(resourceComponentService.downloadAllResourcesAsZip());
     }
 }

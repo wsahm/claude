@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -75,4 +76,6 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
 	 * @return
 	 */
 	Integer countAllByResourceType_Code(String resourceTypeCode);
+
+	List<Resource> findByIdIn(Collection<String> ids);
 }
