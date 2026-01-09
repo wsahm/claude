@@ -1343,13 +1343,17 @@ public class ProjectServiceImpl implements ProjectService {
         List<Map<String, Object>> sceneList = new CopyOnWriteArrayList<>();
         for (String project : projects) {
             executor.submit(()-> {
-                if (!ProjectUtil.isExist(rootPath, project)) {
-                    return;
+                try {
+                    if (!ProjectUtil.isExist(rootPath, project)) {
+                        return;
+                    }
+                    String workPath = PathFactory.getProjectWorkPath(rootPath, project);
+                    String frontName = StringFactory.getProjectFrontName(project);
+                    OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+                    sceneList.addAll(getSceneData(omlMetadata, project, industryMap));
+                }catch (Exception e) {
+                    logger.error("获取项目场景数据失败", e);
                 }
-                String workPath = PathFactory.getProjectWorkPath(rootPath, project);
-                String frontName = StringFactory.getProjectFrontName(project);
-                OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-                sceneList.addAll(getSceneData(omlMetadata, project, industryMap));
             });
         }
         executor.shutdown();
@@ -1462,18 +1466,22 @@ public class ProjectServiceImpl implements ProjectService {
         List<Map<String, Object>> unitList = new CopyOnWriteArrayList<>();
         for (String project : projects) {
             executor.submit(()-> {
-                if (!ProjectUtil.isExist(rootPath, project)) {
-                    return;
+                try {
+                    if (!ProjectUtil.isExist(rootPath, project)) {
+                        return;
+                    }
+                    String workPath = PathFactory.getProjectWorkPath(rootPath, project);
+                    String frontName = StringFactory.getProjectFrontName(project);
+                    OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
+                    // 获取全部业务域
+                    List<Reference> domains = new ArrayList<>();
+                    domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SUB_DOMAIN_CODE_PREFIX_ZY));
+                    domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DOMAIN_CODE_PREFIX_YW));
+                    Map<String, Reference> domainMap = domains.stream().collect(Collectors.toMap(Reference::getCode, item -> item));
+                    unitList.addAll(getSceneUnitData(omlMetadata, project, domainMap, names));
+                }catch (Exception e) {
+                    logger.error("获取项目场景单元数据失败", e);
                 }
-                String workPath = PathFactory.getProjectWorkPath(rootPath, project);
-                String frontName = StringFactory.getProjectFrontName(project);
-                OmlMetadata omlMetadata = OmlUtil.readOml(workPath, frontName);
-                // 获取全部业务域
-                List<Reference> domains = new ArrayList<>();
-                domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.SUB_DOMAIN_CODE_PREFIX_ZY));
-                domains.addAll(OmlUtil.findReferencesStartsWith(omlMetadata.getReference(), Constants.DOMAIN_CODE_PREFIX_YW));
-                Map<String, Reference> domainMap = domains.stream().collect(Collectors.toMap(Reference::getCode, item -> item));
-                unitList.addAll(getSceneUnitData(omlMetadata, project, domainMap, names));
             });
         }
         executor.shutdown();

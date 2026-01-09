@@ -1,5 +1,6 @@
 package com.sunsheen.mom.antvx6.renderer.service;
 
+import cn.hutool.core.util.StrUtil;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.pool2.BasePooledObjectFactory;
@@ -37,6 +38,8 @@ public class X6ImageService {
     private int defaultHeight;
     @Value("${x6.image.default-element-id:container}")
     private String defaultElementId;
+    @Value("${x6.driver.version:}")
+    private String driverVersion;
 
     private GenericObjectPool<WebDriver> driverPool;
 
@@ -44,7 +47,11 @@ public class X6ImageService {
     public void init() {
         try {
             // 自动下载并配置 ChromeDriver
-            WebDriverManager.chromedriver().setup();
+            WebDriverManager chromedriver = WebDriverManager.chromedriver();
+            if (StrUtil.isNotBlank(driverVersion)) {
+                chromedriver.browserVersion(driverVersion);
+            }
+            chromedriver.setup();
             // 配置连接池
             GenericObjectPoolConfig<WebDriver> config = new GenericObjectPoolConfig<>();
             config.setMaxTotal(5);           // 最大实例数
