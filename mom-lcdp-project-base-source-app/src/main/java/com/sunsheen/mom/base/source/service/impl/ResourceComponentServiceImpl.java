@@ -8,15 +8,9 @@ import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.api.MomProjectGenerateApi;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import cn.hutool.core.util.ZipUtil;
-import cn.hutool.cron.timingwheel.SystemTimer;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
-import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.dto.MomResourceComponentExcelDTO;
 import com.sunsheen.mom.base.source.pojo.entity.ProjectReferenceRecord;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
-import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceComponent;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceComponentEnums;
@@ -24,20 +18,18 @@ import com.sunsheen.mom.base.source.pojo.enums.ResourceTypeEnums;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ProjectReferenceRecordRepository;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
-import com.sunsheen.mom.base.source.pojo.vo.DownloadVo;
-import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.repository.ResourceComponentRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.ResourceComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
-import com.sunsheen.mom.base.source.strategy.StorageStrategy;
 import com.sunsheen.mom.base.source.task.FileClearTask;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
 import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
 import com.sunsheen.mom.common.utils.DocxUtils;
+
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -71,23 +63,8 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
     private ProjectReferenceRecordRepository projectReferenceRecordRepository;
     @Resource
     private MomProjectGenerateApi momProjectGenerateApi;
-
-
-    private final ResourceComponentRepository resourceComponentRepository;
-
-    private final BaseSourceProperties baseSourceProperties;
-
-    public final StorageStrategy storageStrategy;
-    private final ResourceRepository resourceRepository;
-    public final DownloadStrategy downloadStrategy;
-
-    public ResourceComponentServiceImpl(ResourceComponentRepository resourceComponentRepository, BaseSourceProperties baseSourceProperties, StorageStrategy storageStrategy, ResourceRepository resourceRepository, DownloadStrategy downloadStrategy) {
-        this.resourceComponentRepository = resourceComponentRepository;
-        this.baseSourceProperties = baseSourceProperties;
-        this.storageStrategy = storageStrategy;
-        this.resourceRepository = resourceRepository;
-        this.downloadStrategy = downloadStrategy;
-    }
+    @Resource
+    DownloadStrategy downloadStrategy;
 
     @Override
     public Restful<?> updateComponentDescriptions(List<MomResourceComponentExcelDTO> excelDataList) {
@@ -260,7 +237,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
     @Override
     public File downloadAllResourcesAsZip() {
         List<String> list = resourceComponentRepository.findAll().stream().map(ResourceComponent::getResourceId).toList();
-        List<Resource> resources = resourceRepository.findByIdIn(list);
+        List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources = resourceRepository.findByIdIn(list);
         // 创建临时目录
         File tmpFile = downloadStrategy.createTemp(baseSourceProperties.getTmpPath(), "resource-component-file-"+ System.currentTimeMillis());
         for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : resources) {
