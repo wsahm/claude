@@ -18,7 +18,7 @@ import com.deepoove.poi.data.PictureType;
 import com.deepoove.poi.data.Pictures;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
-import com.sunsheen.mom.antvx6.renderer.service.X6ImageService;
+import com.sunsheen.mom.chromedriver.renderer.service.ChromeDriverImageService;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
 import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
@@ -167,7 +167,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final SystemUserService systemUserService;
 	private final ProProjectCreateStrategy pro;
     private final PmApi pmApi;
-    private final X6ImageService x6ImageService;
+    private final ChromeDriverImageService chromeDriverImageService;
     private final GlobalProperties.WebProperties webProperties;
 	/**
 	 * 获取项目发布状态前置等待时间
@@ -182,7 +182,7 @@ public class ProjectServiceImpl implements ProjectService {
                               MomrcApi momrcApi, DevopsService devopsService, ContainerApi containerApi,
                               PermissionTypeService permissionTypeService, SystemPermissionService systemPermissionService,
                               SystemUserService systemUserService, ProProjectCreateStrategy pro, PmApi pmApi,
-                              X6ImageService x6ImageService) {
+                              ChromeDriverImageService chromeDriverImageService) {
 		this.globalProperties = globalProperties;
 		this.repositoryService = repositoryService;
 		this.jenkinsService = jenkinsService;
@@ -203,7 +203,7 @@ public class ProjectServiceImpl implements ProjectService {
         this.systemUserService = systemUserService;
 		this.pro = pro;
         this.pmApi = pmApi;
-        this.x6ImageService = x6ImageService;
+        this.chromeDriverImageService = chromeDriverImageService;
         this.webProperties = globalProperties.getWeb();
     }
 
@@ -1399,7 +1399,7 @@ public class ProjectServiceImpl implements ProjectService {
             scene.put("associateDomain", associateDomain);
             // 生成状态图
             String url = webProperties.getUrl() + "/hearken_lowcode/system/scene/show.vue?code=" + reference.getCode() + "&project=" + projectName;
-            byte[] img = x6ImageService.generateImage(url);
+            byte[] img = chromeDriverImageService.generateImage(url);
             scene.put("img", Pictures.ofBytes(img, PictureType.PNG).create());
             // 获取对象数据
             handlerObjectDataMetadata(rootPath, projectName, scene, source.getObjectData());
@@ -1552,7 +1552,7 @@ public class ProjectServiceImpl implements ProjectService {
                 unit.put("mainBizDomain", domainMap.getOrDefault(ref.getMainBizDomain(), new Reference()).getName());
                 // 生成状态图
                 String url = webProperties.getUrl() + "/hearken_lowcode/system/sceneUnit/show.vue?code=" + reference.getCode() + "&project=" + projectName;
-                byte[] img = x6ImageService.generateImage(url);
+                byte[] img = chromeDriverImageService.generateImage(url);
                 unit.put("img", Pictures.ofBytes(img, PictureType.PNG).create());
                 // 获取对象数据
                 handlerObjectDataMetadata(rootPath, projectName, unit, ref.getObjectData());

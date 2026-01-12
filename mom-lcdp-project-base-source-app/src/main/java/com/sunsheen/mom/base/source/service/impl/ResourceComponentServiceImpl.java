@@ -1,7 +1,6 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import cn.hutool.core.util.IdUtil;
-import com.alibaba.fastjson.JSON;
 import com.deepoove.poi.data.Pictures;
 import com.sunsheen.jfids.das.spring.common.utils.DateUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
@@ -22,9 +21,9 @@ import com.sunsheen.mom.base.source.repository.ResourceComponentRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 import com.sunsheen.mom.base.source.service.ResourceComponentService;
 import com.sunsheen.mom.base.source.strategy.StorageStrategy;
+import com.sunsheen.mom.chromedriver.renderer.service.ChromeDriverImageService;
+import com.sunsheen.mom.common.constants.Constants;
 import com.sunsheen.mom.common.exception.DasException;
-import com.sunsheen.mom.base.source.strategy.DownloadStrategy;
-import com.sunsheen.mom.base.source.task.FileClearTask;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.common.pojo.dto.QueryRefParams;
 import com.sunsheen.mom.common.pojo.dto.RefInfoDto;
@@ -32,6 +31,7 @@ import com.sunsheen.mom.common.utils.DocxUtils;
 
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -39,12 +39,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.*;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -64,6 +66,11 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
     private ProjectReferenceRecordRepository projectReferenceRecordRepository;
     @Resource
     private MomProjectGenerateApi momProjectGenerateApi;
+    @Resource
+    private ChromeDriverImageService chromeDriverImageService;
+    @Value("${mom.project-generate.web-url:}")
+    private String webUrl;
+
 
     @Override
     public Restful<?> updateComponentDescriptions(List<MomResourceComponentExcelDTO> excelDataList) {
@@ -136,29 +143,39 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
             if (Objects.isNull(resource)) {
                 continue;
             }
+            File file = storageStrategy.getFile(resource.getBucket(), resource.getCode(), resource.getVersion(), resource.getFileName());
+            if (!file.exists()) {
+                continue;
+            }
+            String context = FileUtil.readString(file);
             // 子资源
             List<Reference> refList = refMap.getOrDefault(component.getResourceId(), new ArrayList<>());
             Map<String, Object> compData = new HashMap<>();
+            compData.put("code", resource.getCode());
             compData.put("name", component.getName());
             compData.put("desc", component.getDescription());
             //找到资源使用追溯取第一条作为构件的上传路径
             compData.put("record", "");
             List<ProjectReferenceRecord> list = recordMap.getOrDefault(resource.getId(), new ArrayList<>());
+            AtomicReference<String> projectName = new AtomicReference<>("");
             if (!list.isEmpty()) {
                 ProjectReferenceRecord record = list.getFirst();
                 refData.stream().filter(item -> Objects.equals(item.getProjectName(), record.getProjectName())
                                 && Objects.equals(item.getCode(), record.getRefCode()))
-                        .findFirst().ifPresent(refInfoDto -> compData.put("record", refInfoDto.getProjectAsName() + "->" + refInfoDto.getCodeName()));
+                        .findFirst().ifPresent(refInfoDto -> {
+                            compData.put("record", refInfoDto.getProjectAsName() + "->" + refInfoDto.getCodeName());
+                            projectName.set(record.getProjectName());
+                        });
             }
             // 如果是页面渲染构件需要将对应的页面截图写出来
             if (component.getType().equals(ResourceComponentEnums.businessComponentType.getValue())) {
                 Map<String, Object> page = new HashMap<>();
-                File file = storageStrategy.getFile(BucketEnums.ICON.toString(), resource.getIcon());
-                if (FileUtil.exist(file)) {
-                    page.put("img", Pictures.ofLocal(file.getAbsolutePath()).create());
+                File icon = storageStrategy.getFile(BucketEnums.ICON.toString(), resource.getIcon());
+                if (FileUtil.exist(icon)) {
+                    page.put("img", Pictures.ofLocal(icon.getAbsolutePath()).create());
                 }
                 // 找资源子资源的页面
-                handlerChildData(refList, page, ResourceTypeEnums.page.name(), "row_pages");
+                handlerChildData(refList, page, ResourceTypeEnums.page.name(), "row_pages", List.of(), projectName.get());
                 compData.put("page", page);
             } else {
                 compData.put("page", null);
@@ -166,7 +183,8 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
             // 如果是页面逻辑构件需要将对应的逻辑流找出来
             if (component.getType().equals(ResourceComponentEnums.pageFlowSystemComponentType.getValue())) {
                 Map<String, Object> flow = new HashMap<>();
-                handlerChildData(refList, flow, ResourceTypeEnums.pageFlowSystemComponent.name(), "row_flows");
+                List<String> codes = findCode(Constants.PAGE_FLOW_CODE_PREFIX_PL + ".", 5, context);
+                handlerChildData(refList, flow, ResourceTypeEnums.pageFlowSystemComponent.name(), "row_flows", codes, projectName.get());
                 compData.put("flow", flow);
             } else {
                 compData.put("flow", null);
@@ -174,7 +192,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
             // 如果是服务构件需要将对应的服务装配找出来
             if (component.getType().equals(ResourceComponentEnums.serviceAssembleType.getValue())) {
                 Map<String, Object> service = new HashMap<>();
-                handlerChildData(refList, service, ResourceTypeEnums.assemble.name(), "row_services");
+                handlerChildData(refList, service, ResourceTypeEnums.assemble.name(), "row_services", List.of(), projectName.get());
                 compData.put("service", service);
             } else {
                 compData.put("service", null);
@@ -217,17 +235,57 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
         return restful.getData();
     }
 
-    private void handlerChildData(List<Reference> refList, Map<String, Object> compData, String type, String key) {
+    /**
+     * 找内容中的code
+     * @param startKey
+     * @param length
+     * @param context
+     * @return
+     */
+    private List<String> findCode(String startKey, int length, String context) {
+        List<String> resultList = new ArrayList<>();
+        if (context == null || startKey == null || length <= 0) {
+            return resultList;
+        }
+        try {
+            // 如果你的“随机字符”仅限数字和字母（推荐）：
+            String regex = Pattern.quote(startKey) + "[a-zA-Z0-9]{" + length + "}";
+            Pattern pattern = Pattern.compile(regex);
+            Matcher matcher = pattern.matcher(context);
+            while (matcher.find()) {
+                resultList.add(matcher.group());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return resultList;
+    }
+
+    private void handlerChildData(List<Reference> refList, Map<String, Object> compData, String type, String key, List<String> codes, String projectName) {
         List<Reference> list = refList.stream().filter(item ->
                 item.getResource().getResourceType().getCode().equals(type)).toList();
         List<Map<String, Object>> flows = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             Reference reference = list.get(i);
             com.sunsheen.mom.base.source.pojo.entity.Resource flow = reference.getResource();
+            if (!codes.isEmpty() && !codes.contains(flow.getCode())) {
+                continue;
+            }
             Map<String, Object> flowData = new HashMap<>();
             flowData.put("index", i + 1);
             flowData.put("name", flow.getName());
             flowData.put("desc", flow.getDescription());
+            // 如果是页面逻辑流则需要写其逻辑图
+            if (flow.getResourceType().getCode().equals(ResourceTypeEnums.pageFlowSystemComponent.name())) {
+                byte[] img = chromeDriverImageService.generateImage(1500, 700, webUrl + "/hearken_lowcode/system/pflow/editor/index.vue?showOnly=true&code=" + flow.getCode() + "&project=" + projectName, "app");
+                flowData.put("flow_img", Pictures.ofBytes(img).create());
+            }
+            // 如果是服务装配则需要写其节点图
+            if (flow.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name())) {
+                byte[] img = chromeDriverImageService.generateImage(1500, 700, webUrl + "/hearken-service-font-vue/temple?code=" + flow.getCode() + "&project=" + projectName);
+                flowData.put("ass_img", Pictures.ofBytes(img).create());
+            }
             flows.add(flowData);
         }
         compData.put(key, flows);

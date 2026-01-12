@@ -1,4 +1,4 @@
-package com.sunsheen.mom.antvx6.renderer.service;
+package com.sunsheen.mom.chromedriver.renderer.service;
 
 import cn.hutool.core.util.StrUtil;
 import io.github.bonigarcia.wdm.WebDriverManager;
@@ -29,16 +29,16 @@ import java.util.Base64;
 
 @Slf4j
 @Service
-public class X6ImageService {
+public class ChromeDriverImageService {
 
-    @Value("${x6.image.default-width:900}")
+    @Value("${chromed.image.default-width:900}")
     private int defaultWidth;
 
-    @Value("${x6.image.default-height:400}")
+    @Value("${chrome.image.default-height:400}")
     private int defaultHeight;
-    @Value("${x6.image.default-element-id:container}")
+    @Value("${chrome.image.default-element-id:container}")
     private String defaultElementId;
-    @Value("${x6.driver.version:}")
+    @Value("${chrome.driver.version:}")
     private String driverVersion;
 
     private GenericObjectPool<WebDriver> driverPool;
@@ -70,7 +70,7 @@ public class X6ImageService {
         @Override
         public WebDriver create() {
             ChromeOptions options = new ChromeOptions();
-//        options.addArguments("--start-maximized"); // 调试页面
+//            options.addArguments("--start-maximized"); // 调试页面
             options.addArguments("--headless=new");
             options.addArguments("--no-sandbox");
             options.addArguments("--disable-dev-shm-usage");
@@ -78,7 +78,6 @@ public class X6ImageService {
             options.addArguments("--disable-extensions");
             options.addArguments("--window-size=1920,1080");
             options.addArguments("--hide-scrollbars");
-            options.addArguments("--force-device-scale-factor=2");
             // 允许加载远程资源
             options.addArguments("--disable-web-security");
             options.addArguments("--allow-running-insecure-content");
@@ -121,7 +120,7 @@ public class X6ImageService {
         return generateImage(defaultWidth, defaultHeight, url, elementId);
     }
     public byte[] generateImage(int width, int height, String url) {
-        return generateImage(defaultWidth, defaultHeight, url, defaultElementId);
+        return generateImage(width, height, url, defaultElementId);
     }
 
     public byte[] generateImage(int width, int height, String url, String elementId) {

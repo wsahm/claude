@@ -42,6 +42,7 @@ mom:
     url: http://portal.it.sunsheen.cn/das-iam/
   project-generate:
     url: http://127.0.0.1:8085/project-manager-vue/
+    web-url: http://portal.das.sunsheen.cn
   component-lib:
     url: http://gateway.das.sunsheen.cn/component-lib/
 

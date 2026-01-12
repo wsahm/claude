@@ -9,7 +9,7 @@
         <version>0.2.0</version>
     </parent>
 
-    <artifactId>mom-lcdp-project-antvx6-renderer</artifactId>
+    <artifactId>mom-lcdp-project-chromedriver-renderer</artifactId>
 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
