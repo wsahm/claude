@@ -136,21 +136,36 @@ public class ChromeDriverImageService {
             }
         }
     }
+    public byte[] generateImageByClassName(int width, int height, String url, String className) {
+        WebDriver driver = null;
+        try {
+            driver = driverPool.borrowObject();
+            return doGenerateByClassName(driver, width, height, url, className);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        } finally {
+            if (driver != null) {
+                driverPool.returnObject(driver);
+            }
+        }
+    }
 
-    public byte[] doGenerate(WebDriver driver, int width, int height, String url, String elementId) {
+    public byte[] doGenerateByClassName(WebDriver driver, int width, int height, String url, String className) {
+        return doGenerate(driver, width, height, url, By.className(className));
+    }
+    public byte[] doGenerate(WebDriver driver, int width, int height, String url, By by) {
         try {
             // 加载渲染页面
             driver.get(url);
             // 等待页面加载完成
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.id(elementId)));
+            wait.until(ExpectedConditions.presenceOfElementLocated(by));
             // 调整窗口大小以匹配内容
             driver.manage().window().setSize(new Dimension(width + 100, height + 100));
             // 获取容器元素并截图
-            WebElement container = driver.findElement(By.id(elementId));
+            WebElement container = driver.findElement(by);
             Thread.sleep(50);
             return container.getScreenshotAs(OutputType.BYTES);
-//            return resizeImage(originalBytes, width, height);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("生成图片被中断", e);
@@ -158,6 +173,10 @@ public class ChromeDriverImageService {
             log.error("生成图片失败", e);
             throw new RuntimeException("生成图片失败: " + e.getMessage(), e);
         }
+    }
+
+    public byte[] doGenerate(WebDriver driver, int width, int height, String url, String elementId) {
+        return doGenerate(driver, width, height, url, By.id(elementId));
     }
     private byte[] resizeImage(byte[] sourceBytes, int targetWidth, int targetHeight) throws IOException {
         ByteArrayInputStream bis = new ByteArrayInputStream(sourceBytes);
