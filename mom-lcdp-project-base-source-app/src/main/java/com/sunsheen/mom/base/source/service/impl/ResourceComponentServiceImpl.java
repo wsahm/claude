@@ -183,7 +183,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
             // 如果是页面逻辑构件需要将对应的逻辑流找出来
             if (component.getType().equals(ResourceComponentEnums.pageFlowSystemComponentType.getValue())) {
                 Map<String, Object> flow = new HashMap<>();
-                List<String> codes = findCode(Constants.PAGE_FLOW_CODE_PREFIX_PL + ".", 5, context);
+                List<String> codes = findCode(Constants.PAGE_FLOW_CODE_PREFIX_PL + ".", 4, context);
                 handlerChildData(refList, flow, ResourceTypeEnums.pageFlowSystemComponent.name(), "row_flows", codes, projectName.get());
                 compData.put("flow", flow);
             } else {
@@ -259,7 +259,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
             e.printStackTrace();
         }
 
-        return resultList;
+        return resultList.stream().distinct().toList();
     }
 
     private void handlerChildData(List<Reference> refList, Map<String, Object> compData, String type, String key, List<String> codes, String projectName) {
