@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -126,7 +127,7 @@ public class ResourceComponentServiceImpl implements ResourceComponentService {
         data.put("year", DateUtil.year(new Date()));
         data.put("month", DateUtil.month(new Date()) + 1);
         // 构件数据
-        List<Map<String, Object>> compList = new ArrayList<>();
+        List<Map<String, Object>> compList = new CopyOnWriteArrayList<>();
         // 遍历所有ResourceComponent
         List<ResourceComponent> components = resourceComponentRepository.findAll();
         // 找到资源
