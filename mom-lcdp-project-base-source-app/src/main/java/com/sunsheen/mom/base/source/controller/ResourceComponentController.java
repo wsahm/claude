@@ -55,6 +55,13 @@ public class ResourceComponentController {
         Restful<File> restful = resourceComponentService.exportComponentReport();
         return exportFile(restful.getData());
     }
+
+    @Operation(summary = "按照excel中对应的构件信息导出业务构件使用说明")
+    @PostMapping("export-component-report-by-excel")
+    public ResponseEntity exportComponentReportByExcel(@RequestParam("file") MultipartFile file) throws IOException {
+        Restful<File> restful = resourceComponentService.exportComponentReportByExcel(file);
+        return exportFile(restful.getData());
+    }
     
     private ResponseEntity exportFile(File file) {
         // 创建文件资源

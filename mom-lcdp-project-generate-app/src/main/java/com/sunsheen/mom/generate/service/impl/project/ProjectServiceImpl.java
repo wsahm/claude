@@ -1400,7 +1400,7 @@ public class ProjectServiceImpl implements ProjectService {
             // 生成状态图
             String url = webProperties.getUrl() + "/hearken_lowcode/system/scene/show.vue?code=" + reference.getCode() + "&project=" + projectName;
             byte[] img = chromeDriverImageService.generateImage(url);
-            scene.put("img", Pictures.ofBytes(img, PictureType.PNG).create());
+            scene.put("img", DocxUtils.getAutoFitImage(img));
             // 获取对象数据
             handlerObjectDataMetadata(rootPath, projectName, scene, source.getObjectData());
             // 获取改场景下的场景单元
@@ -1553,7 +1553,7 @@ public class ProjectServiceImpl implements ProjectService {
                 // 生成状态图
                 String url = webProperties.getUrl() + "/hearken_lowcode/system/sceneUnit/show.vue?code=" + reference.getCode() + "&project=" + projectName;
                 byte[] img = chromeDriverImageService.generateImage(url);
-                unit.put("img", Pictures.ofBytes(img, PictureType.PNG).create());
+                unit.put("img", DocxUtils.getAutoFitImage(img));
                 // 获取对象数据
                 handlerObjectDataMetadata(rootPath, projectName, unit, ref.getObjectData());
                 // 获取场景单元下的页面
