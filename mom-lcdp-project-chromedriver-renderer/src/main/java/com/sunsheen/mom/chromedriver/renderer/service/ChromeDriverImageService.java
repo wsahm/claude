@@ -85,8 +85,14 @@ public class ChromeDriverImageService {
             options.addArguments("--disable-background-timer-throttling");
             options.addArguments("--disable-backgrounding-occluded-windows");
             options.addArguments("--disable-renderer-backgrounding");
+            ChromeDriver driver = new ChromeDriver(options);
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
 
-            return new ChromeDriver(options);
+            return driver;
         }
 
         @Override
