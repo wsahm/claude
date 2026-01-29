@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "项目管理")
+@Tag(name = "设计平台项目管理")
 @RestController
 @RequestMapping("/projectManage")
 @CrossOrigin(allowedHeaders = "*", origins = "*", methods = {})
@@ -20,9 +20,6 @@ public class ProjectController {
     @GetMapping("/clear/{projectId}")
     @Log(value = "清空项目")
     public Restful clearProject(@PathVariable("projectId") String projectId) {
-        if (projectService.clearProject(projectId)) {
-            return Restful.error("执行失败！功能待完善！");
-        }
-        return Restful.error("执行失败！");
+        return projectService.clearProject(projectId);
     }
 }
