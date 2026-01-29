@@ -1,5 +1,6 @@
 package com.sunsheen.mom.generate.controller.project;
 
+import com.sunsheen.mom.common.annotation.NotFilterXss;
 import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.annotation.Log;
 import com.sunsheen.mom.generate.annotation.ValidatorLock;
@@ -22,6 +23,7 @@ public class BusinessComponentController {
     private final BusinessComponentService businessComponentService;
 
     @Log(msg = "上传业务组件", type = OperateLogTypeEnums.UPLOAD_TO_BASE)
+    @NotFilterXss
     @ValidatorLock
     @Operation(summary = "上传业务组件")
     @PostMapping(value = "upload")
