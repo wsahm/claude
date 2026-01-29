@@ -3,9 +3,7 @@ package com.sunsheen.mom.system.api;
 
 import com.sunsheen.mom.common.pojo.dto.IamAccountDto;
 import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
-import com.sunsheen.mom.system.pojo.IamTypeDto;
-import com.sunsheen.mom.system.pojo.PermissionsDto;
-import com.sunsheen.mom.system.pojo.RolePermissionDto;
+import com.sunsheen.mom.system.pojo.*;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -151,5 +149,13 @@ public interface IamFeignClient {
     @GetMapping(value = "/permission/codes-by-account-and-type")
     DasResponse<List<String>> codesByAccountAndType(@RequestParam("account") String account, @RequestParam("type") String type);
 
+    /**
+     * 根据TypeName查询权限列表
+     */
+    @GetMapping("/permission/find-permissions-by-typename")
+    DasResponse<List<PermissionMenuDto>> findPermissionsByTypeName(@RequestParam("typeName") String typeName);
+
+    @PostMapping("/permission/save-permissions")
+    DasResponse<?> savePermissionsByTypeName(@RequestBody PermissionBatchSaveDto permissionBatchSaveDto);
 
 }

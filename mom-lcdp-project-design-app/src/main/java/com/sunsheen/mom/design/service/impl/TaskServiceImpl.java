@@ -12,6 +12,7 @@ import com.sunsheen.mom.design.repository.*;
 import com.sunsheen.mom.design.service.SceneService;
 import com.sunsheen.mom.design.service.TaskService;
 import com.sunsheen.mom.design.util.EnterpriseDataParser;
+import com.sunsheen.mom.design.util.JsonDiffUtil;
 import com.sunsheen.mom.design.util.LogUtil;
 import com.sunsheen.mom.design.util.SseSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -109,11 +110,8 @@ public class TaskServiceImpl implements TaskService {
                 PreOutcomeData preOutcomeData = preOutcomeDataRepository.findByTaskIdAndProjectId(taskId, projectId);
                 if (preOutcomeData != null) {
                     if (!jsonString.equals(preOutcomeData.getContent())) {
-                        return Restful.error("1.新增了一个业务对象：装机实物信息\n" +
-                                "2.变更了业务规则:\n" +
-                                "（1）完工之后生成单机单架次当前AO工序的装机实物信息\n" +
-                                "（2）提供生成的实物信息的外部服务接口（查询条件：机型、批次、架次、AO编号）\n" +
-                                "3.新增了一个场景单元：装机实物查询");
+                        String diffResult = JsonDiffUtil.compareJson(preOutcomeData.getContent(), jsonString);
+                        return Restful.error(diffResult);
                     }
                 }
             }

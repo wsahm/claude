@@ -46,4 +46,7 @@ public class PermissionsDto {
 
     private List<PermissionsDto> children;
 
+    // 附加参数
+    private String attachmentsValue;
+
 }
