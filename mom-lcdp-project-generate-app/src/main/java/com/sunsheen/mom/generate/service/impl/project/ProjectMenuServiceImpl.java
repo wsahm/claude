@@ -3,14 +3,12 @@ package com.sunsheen.mom.generate.service.impl.project;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
-import com.sunsheen.mom.common.pojo.dto.das.DasResponse;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectMenuDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectMenusSaveDto;
 import com.sunsheen.mom.generate.service.ProjectMenuService;
 import com.sunsheen.mom.system.api.IamFeignClient;
 import com.sunsheen.mom.system.pojo.PermissionBatchSaveDto;
 import com.sunsheen.mom.system.pojo.PermissionMenuDto;
-import com.sunsheen.mom.system.pojo.PermissionsDto;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -28,7 +26,9 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
 
     @Override
     public Entity<ProjectMenuDto> findMenu(String typeName) {
+        
         List<PermissionMenuDto> permissionsDtos = iamFeignClient.findPermissionsByTypeName(typeName).getData();
+        
         
         // 过滤掉 code 为三段格式的对象（如 PG.BVKL.flushed），包括子节点
         List<PermissionMenuDto> filteredPermissions = new ArrayList<>();
@@ -60,7 +60,7 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
 
                 PermissionBatchSaveDto permissionBatchSaveDto = new PermissionBatchSaveDto();
                 permissionBatchSaveDto.setPermissionEntities(permissionMenuDtos);
-                permissionBatchSaveDto.setTypeName(projectMenusSaveDto.getTypeName());
+                permissionBatchSaveDto.setTypeCode(projectMenusSaveDto.getTypeName());
 
                 // 调用 IamFeignClient 保存菜单
                 iamFeignClient.savePermissionsByTypeName(permissionBatchSaveDto);

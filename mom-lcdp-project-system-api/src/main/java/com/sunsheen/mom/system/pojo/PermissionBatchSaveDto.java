@@ -7,5 +7,5 @@ import java.util.List;
 @Data
 public class PermissionBatchSaveDto {
     private List<PermissionMenuDto> permissionEntities;
-    private String typeName;
+    private String typeCode;
 }

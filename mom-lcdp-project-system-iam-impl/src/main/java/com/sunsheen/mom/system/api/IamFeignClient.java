@@ -153,7 +153,7 @@ public interface IamFeignClient {
      * 根据TypeName查询权限列表
      */
     @GetMapping("/permission/find-permissions-by-typename")
-    DasResponse<List<PermissionMenuDto>> findPermissionsByTypeName(@RequestParam("typeName") String typeName);
+    DasResponse<List<PermissionMenuDto>> findPermissionsByTypeName(@RequestParam("typeCode") String typeCode);
 
     @PostMapping("/permission/save-permissions")
     DasResponse<?> savePermissionsByTypeName(@RequestBody PermissionBatchSaveDto permissionBatchSaveDto);
