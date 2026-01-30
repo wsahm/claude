@@ -56,7 +56,17 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
             if (projectMenusSaveDto != null && projectMenusSaveDto.getProjectMenuDto() != null) {
                 // 递归遍历菜单树，将层级结构拆解为 List<PermissionMenuDto>
                 List<PermissionMenuDto> permissionMenuDtos = new ArrayList<>();
-                convertToPermissionMenuDtos(projectMenusSaveDto.getProjectMenuDto(), null, permissionMenuDtos);
+                
+                ProjectMenuDto rootMenu = projectMenusSaveDto.getProjectMenuDto();
+                // 如果根节点的id为空且存在子节点，则直接处理子节点作为根节点
+                if ((rootMenu.getId() == null || rootMenu.getId().isEmpty()) && rootMenu.getChildren() != null) {
+                    for (ProjectMenuDto child : rootMenu.getChildren()) {
+                        convertToPermissionMenuDtos(child, null, permissionMenuDtos);
+                    }
+                } else {
+                    // 按原有逻辑处理
+                    convertToPermissionMenuDtos(projectMenusSaveDto.getProjectMenuDto(), null, permissionMenuDtos);
+                }
 
                 PermissionBatchSaveDto permissionBatchSaveDto = new PermissionBatchSaveDto();
                 permissionBatchSaveDto.setPermissionEntities(permissionMenuDtos);
@@ -70,9 +80,8 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
             }
         } catch (Exception e) {
             // 发生异常，返回失败
-            Entity.error("服务异常");
+            return Entity.error("服务异常: " + e.getMessage());
         }
-        return Entity.ok("保存成功");
     }
 
     /**
