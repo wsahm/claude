@@ -46,4 +46,9 @@ public class ProjectPublishMenuVo {
     private Boolean checked;
 
     private Boolean expanded;
+
+    @lombok.Data
+    public static class Data {
+        private String url;
+    }
 }
