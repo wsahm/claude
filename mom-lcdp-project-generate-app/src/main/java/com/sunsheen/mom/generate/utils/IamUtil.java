@@ -12,8 +12,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import com.sunsheen.jfids.das.spring.registry.client.util.SpringContextUtil;
 import com.sunsheen.mom.common.exception.DasException;
 import com.sunsheen.mom.common.pojo.Restful;
+import com.sunsheen.mom.system.api.IamFeignClient;
+import com.sunsheen.mom.system.constants.IamConstants;
 import com.sunsheen.mom.system.pojo.IamTypeDto;
 import com.sunsheen.mom.system.pojo.PermissionsDto;
 import com.sunsheen.mom.system.pojo.RolePermissionDto;
@@ -31,12 +34,15 @@ import com.sunsheen.mom.generate.constants.ProjectConstants;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 
 import cn.hutool.core.collection.CollUtil;
+import com.sunsheen.mom.tj.client.utils.SpringContextUtils;
 
 /**
  * @author zhengfan
  * @date 2024年10月10日
  */
 public class IamUtil {
+
+	private static final IamFeignClient iamFeignClient = SpringContextUtils.getBean(IamFeignClient.class);
 
 	/**
 	 * 删除IAM中权限
@@ -238,5 +244,14 @@ public class IamUtil {
             permissionService.addRolePermission(rolePermissionDto);
 		}
 	}
+
+	/**
+	 * 判断用户是否admin
+	 */
+	public static Boolean isAdmin(String account){
+		List<String> roleCodes = iamFeignClient.getCodesByAccount(account).getData();
+        return roleCodes != null && !roleCodes.isEmpty() && roleCodes.contains(IamConstants.ADMIN_ROLE_CODE);
+	}
+
 
 }

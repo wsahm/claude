@@ -17,10 +17,7 @@ import com.sunsheen.mom.generate.pojo.vo.ProjectListVo;
 import com.sunsheen.mom.generate.properties.GlobalProperties;
 import com.sunsheen.mom.generate.service.DomainService;
 import com.sunsheen.mom.generate.strategy.ProjectListStrategy;
-import com.sunsheen.mom.generate.utils.OmlUtil;
-import com.sunsheen.mom.generate.utils.PathFactory;
-import com.sunsheen.mom.generate.utils.ProjectUtil;
-import com.sunsheen.mom.generate.utils.StringFactory;
+import com.sunsheen.mom.generate.utils.*;
 import com.sunsheen.mom.system.service.PermissionTypeService;
 import com.sunsheen.mom.system.service.SystemPermissionService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -81,9 +78,10 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
             String parent = projectBaseSource.getParent();
             String projectCreator = projectBaseSource.getCreator();
             String projectName = projectBaseSource.getProjectName();
+
             if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) &&
                     (CollUtil.isEmpty(parents) || parents.contains(parent)) &&
-                    (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
+                    (IamUtil.isAdmin(jwtPayload.getAccount()) || jwtPayload.getAccount().equals(projectCreator))) {// 数据隔离过滤条件为：Admin账号可查所有，项目创建人可以看到自己的创建的项目
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
 
                 // 如果有项目集条件，先按所属项目集过滤
@@ -105,10 +103,12 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                     projectListVo.setServiceUrl(globalProperties.getGateway().getUrl());
                 }
                 Map<String, String> map = iamUrlMap.get(projectListVo.getIamUrl());
-                if (globalProperties.getIam().getEnable()
-                        && (Objects.isNull(map) || !map.containsKey(projectListVo.getProjectName()))) {
-                    continue;
-                }
+
+                // 暂注释原有鉴权隔离逻辑
+//                if (globalProperties.getIam().getEnable() &&
+//                        (Objects.isNull(map) || !map.containsKey(projectListVo.getProjectName()))) {
+//                    continue;
+//                }
                 result.add(projectListVo);
             }
         }

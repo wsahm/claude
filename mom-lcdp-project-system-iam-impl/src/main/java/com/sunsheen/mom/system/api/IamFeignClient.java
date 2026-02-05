@@ -158,4 +158,7 @@ public interface IamFeignClient {
     @PostMapping("/permission/save-permissions")
     DasResponse<?> savePermissionsByTypeName(@RequestBody PermissionBatchSaveDto permissionBatchSaveDto);
 
+    @GetMapping("/role/codes-by-account")
+    DasResponse<List<String>> getCodesByAccount(@RequestParam("account") String account);
+
 }

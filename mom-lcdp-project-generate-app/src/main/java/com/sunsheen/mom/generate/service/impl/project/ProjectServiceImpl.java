@@ -17,6 +17,7 @@ import cn.hutool.poi.excel.ExcelUtil;
 import com.deepoove.poi.data.PictureType;
 import com.deepoove.poi.data.Pictures;
 import com.sunsheen.jfids.das.spring.common.pojo.Entity;
+import com.sunsheen.jfids.das.spring.registry.client.pojo.JWTPayload;
 import com.sunsheen.jfids.das.spring.registry.client.util.JWTUtil;
 import com.sunsheen.mom.chromedriver.renderer.service.ChromeDriverImageService;
 import com.sunsheen.mom.common.exception.DasException;
@@ -238,6 +239,9 @@ public class ProjectServiceImpl implements ProjectService {
 		if (StrUtil.isBlank(projectCreateDto.getLowCodePlatformVersion())) {
 			projectCreateDto.setLowCodePlatformVersion("0.4");
 		}
+		// 设置创建人
+		JWTPayload jwtPayload = JWTUtil.getJwtPayload();
+		projectCreateDto.setCreator(jwtPayload.getAccount());
         // 创建pm的类型之后的场景单元创建的类型将归类到该分类下
         ProcessDefinitionTypeDto typeDto = new ProcessDefinitionTypeDto();
         typeDto.setId(projectCreateDto.getProjectName());
