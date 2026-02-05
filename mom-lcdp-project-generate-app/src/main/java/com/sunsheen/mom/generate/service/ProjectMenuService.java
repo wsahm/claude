@@ -1,12 +1,17 @@
 package com.sunsheen.mom.generate.service;
 
-import com.sunsheen.jfids.das.spring.common.pojo.Entity;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectMenuDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectMenusSaveDto;
+import com.sunsheen.mom.generate.pojo.vo.ProjectPublishMenuVo;
+
+import java.util.List;
 
 public interface ProjectMenuService {
 
-    Entity findMenu(String typeName);
+    Restful<?> findMenu(String typeName);
 
-    Entity saveMenu(ProjectMenusSaveDto projectMenusSaveDto);
+    Restful<String> saveMenu(ProjectMenusSaveDto projectMenusSaveDto);
+
+    Restful<?> getNavigation(String projectName);
 }

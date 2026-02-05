@@ -1,31 +1,39 @@
 package com.sunsheen.mom.generate.service.impl.project;
 
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunsheen.jfids.das.spring.common.pojo.Entity;
+import com.sunsheen.mom.common.pojo.Restful;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectMenuDto;
 import com.sunsheen.mom.generate.pojo.dto.project.ProjectMenusSaveDto;
+import com.sunsheen.mom.generate.pojo.vo.ProjectPublishMenuVo;
 import com.sunsheen.mom.generate.service.ProjectMenuService;
+import com.sunsheen.mom.generate.service.system.NavigationService;
 import com.sunsheen.mom.system.api.IamFeignClient;
 import com.sunsheen.mom.system.pojo.PermissionBatchSaveDto;
 import com.sunsheen.mom.system.pojo.PermissionMenuDto;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ProjectMenuServiceImpl implements ProjectMenuService {
 
     private final IamFeignClient iamFeignClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    
+    @Resource
+    private NavigationService navigationService;
 
     public ProjectMenuServiceImpl(IamFeignClient iamFeignClient) {
         this.iamFeignClient = iamFeignClient;
     }
 
     @Override
-    public Entity<ProjectMenuDto> findMenu(String typeName) {
+    public Restful<?> findMenu(String typeName) {
         
         List<PermissionMenuDto> permissionsDtos = iamFeignClient.findPermissionsByTypeName(typeName).getData();
         
@@ -47,11 +55,11 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
         rootMenu.setId("");
         rootMenu.setChildren(buildMenuTree(filteredPermissions, null));
 
-        return Entity.ok(rootMenu);
+        return Restful.builder().data(rootMenu).build();
     }
 
     @Override
-    public Entity<String> saveMenu(ProjectMenusSaveDto projectMenusSaveDto) {
+    public Restful<String> saveMenu(ProjectMenusSaveDto projectMenusSaveDto) {
         try {
             if (projectMenusSaveDto != null && projectMenusSaveDto.getProjectMenuDto() != null) {
                 // 递归遍历菜单树，将层级结构拆解为 List<PermissionMenuDto>
@@ -74,13 +82,13 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
 
                 // 调用 IamFeignClient 保存菜单
                 iamFeignClient.savePermissionsByTypeName(permissionBatchSaveDto);
-                return Entity.ok("保存成功");
+                return Restful.ok("保存成功");
             } else {
-                return Entity.error("参数不全");
+                return Restful.error("参数不全");
             }
         } catch (Exception e) {
             // 发生异常，返回失败
-            return Entity.error("服务异常: " + e.getMessage());
+            return Restful.error("服务异常: " + e.getMessage());
         }
     }
 
@@ -233,5 +241,73 @@ public class ProjectMenuServiceImpl implements ProjectMenuService {
         }
 
         return menuDto;
+    }
+
+    @Override
+    public Restful<?> getNavigation(String projectName) {
+        Restful<?> restful = navigationService.getTemporary();
+        if (restful != null && restful.getData() != null) {
+            Map<String, Object> dataMap = (Map<String, Object>) restful.getData();
+            if (dataMap.containsKey(projectName)) {
+                Object projectData = dataMap.get(projectName);
+                if (projectData instanceof Map) {
+                    Map<String, Object> projectMap = (Map<String, Object>) projectData;
+                    if (projectMap.containsKey("children")) {
+                        List<?> childrenList = (List<?>) projectMap.get("children");
+                        List<ProjectPublishMenuVo> resultList = processChildren(childrenList);
+                        return Restful.builder().data(resultList).build();
+                    }
+                }
+            }
+        }
+        return Restful.builder().data(new ArrayList<>()).build();
+    }
+
+    /**
+     * 递归处理所有层级的子节点
+     */
+    private List<ProjectPublishMenuVo> processChildren(List<?> childrenList) {
+        List<ProjectPublishMenuVo> resultList = new ArrayList<>();
+        if (childrenList == null) {
+            return resultList;
+        }
+        
+        for (Object item : childrenList) {
+            // 解析为ProjectPublishMenuVo
+            String jsonString = JSON.toJSONString(item);
+            ProjectPublishMenuVo vo = JSON.parseObject(jsonString, ProjectPublishMenuVo.class);
+            
+            // 转换为Map以访问字段
+            Map<String, Object> itemMap = (Map<String, Object>) item;
+            
+            // 设置data.url为pageCode
+            if (itemMap.containsKey("pageCode")) {
+                Object pageCodeObj = itemMap.get("pageCode");
+                if (pageCodeObj != null) {
+                    String pageCode = pageCodeObj.toString();
+                    ProjectPublishMenuVo.Data data = new ProjectPublishMenuVo.Data();
+                    data.setUrl(pageCode);
+                    vo.setData(data);
+                }
+            }
+            
+            // 处理子节点
+            List<ProjectPublishMenuVo> childVos = new ArrayList<>();
+            if (itemMap.containsKey("children")) {
+                Object childrenObj = itemMap.get("children");
+                if (childrenObj instanceof List) {
+                    List<?> children = (List<?>) childrenObj;
+                    childVos = processChildren(children);
+                }
+            }
+            vo.setChildren(childVos);
+            
+            // 设置leaf字段：有子节点则为false，无子节点则为true
+            vo.setLeaf(childVos.isEmpty());
+            
+            resultList.add(vo);
+        }
+        
+        return resultList;
     }
 }
