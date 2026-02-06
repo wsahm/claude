@@ -151,4 +151,8 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
     List<QueryReferenceDto> findParentByResourceIdIn(@Param("ids") Set<String> ids);
 
     List<Reference> findAllByParentIn(List<Resource> resources);
+
+	Reference findByResourceAndParent(Resource resource, Resource parent);
+
+	int countByResourceAndParent(Resource resource, Resource parent);
 }

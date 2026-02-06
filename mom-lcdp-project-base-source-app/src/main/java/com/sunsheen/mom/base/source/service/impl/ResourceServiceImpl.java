@@ -1,14 +1,18 @@
 package com.sunsheen.mom.base.source.service.impl;
 
 import java.io.File;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.ZipUtil;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
+import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
 import com.sunsheen.mom.common.utils.RecommendUtils;
@@ -69,6 +73,8 @@ public class ResourceServiceImpl implements ResourceService {
 	private final RecommendService recommendService;
 
 	private final ProjectReferenceRecordService projectReferenceRecordService;
+
+	private final BaseSourceProperties baseSourceProperties;
 
 	@Override
 	public Restful find(String id) {
@@ -312,8 +318,31 @@ public class ResourceServiceImpl implements ResourceService {
         return Restful.okWithData(FileUtil.readJsonToMap(file));
     }
 
+	@Override
+	public Restful<DownloadVo> zipHpkByType(String type) {
+		List<Resource> list = resourceRepository.findAllByResourceType_code(type);
+		DownloadVo vo = new DownloadVo();
+		vo.setFileName(type+".zip");
+		File file = Paths.get(baseSourceProperties.getTmpPath(), IdUtil.getSnowflakeNextIdStr()).toFile();
+		file.mkdir();
+		for (Resource resource : list) {
+			String bucket = resource.getBucket();
+			if (StrUtil.isEmpty(bucket) || !applicationContext.containsBean("download" + bucket)) {
+				return Restful.<DownloadVo>builder().code(Restful.CODE_ERROR).msg("打包成功")
+						.msg("[" + resource.getName() + "]此数据不支持下载").build();
+			}
+			DownloadStrategy downloadStrategy = applicationContext.getBean("download" + bucket, DownloadStrategy.class);
+			DownloadVo downloadVo = downloadStrategy.download(resource.getId());
+			addHotCount(resource);
+			ZipUtil.unzip(downloadVo.getFile(), Paths.get(file.getAbsolutePath(), resource.getId()).toFile());
+		}
+		vo.setFile(ZipUtil.zip(file));
+		FileUtil.del(file);
+		return Restful.okWithData(vo);
+	}
 
-    @Override
+
+	@Override
 	public Restful findChildren(String id, List<String> skip) {
 		if (!resourceRepository.existsById(id)) {
 			return Restful.builder().code(Restful.CODE_ERROR).msg("此资源不存在").build();

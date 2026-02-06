@@ -109,6 +109,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 
 	private final RecommendService recommendService;
 	private final ResourceComponentRepository resourceComponentRepository;
+	private final ReferenceRepository referenceRepository;
 
 	@Override
 	public Restful find(ResourceReviewLimitDto resourceReviewLimitDto) {
@@ -864,7 +865,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
             if (Objects.nonNull(resource.getAttachment("refPages"))) {
                 List<String> pageCode = JSON.parseArray(resource.getAttachment("refPages").toString(), String.class);
                 List<String> ids = resources.stream()
-                        .filter(item -> pageCode.contains(item.getCode()))
+                        .filter(item -> Objects.nonNull(pageCode) && pageCode.contains(item.getCode()))
                         .map(Resource::getId).toList();
                 resource.setAttachment("refPages", JSON.toJSONString(ids));
             }
@@ -873,7 +874,7 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
                 List<PageFlowMetadata.RefFlow> pageFlowCode = JSON.parseArray(resource.getAttachment("pageFlows").toString(), PageFlowMetadata.RefFlow.class);
                 List<String> refPageFlowCodes = pageFlowCode.stream().map(PageFlowMetadata.RefFlow::getPflow).toList();
                 List<String> ids = resources.stream()
-                        .filter(item -> refPageFlowCodes.contains(item.getCode()))
+                        .filter(item -> Objects.nonNull(refPageFlowCodes) && refPageFlowCodes.contains(item.getCode()))
                         .map(Resource::getId).toList();
                 resource.setAttachment("pageFlows", JSON.toJSONString(ids));
             }

@@ -76,4 +76,6 @@ public interface ResourceService {
      * @return
      */
     Restful<?> getMeta(String id);
+
+	Restful<DownloadVo> zipHpkByType(String type);
 }

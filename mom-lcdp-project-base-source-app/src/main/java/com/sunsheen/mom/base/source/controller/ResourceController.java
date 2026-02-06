@@ -95,6 +95,28 @@ public class ResourceController {
 		return ResponseEntity.status(500).body("内部错误,下载失败");
 	}
 
+	@Operation(summary = "下载")
+	@GetMapping("download-by-type")
+	public ResponseEntity downloadByType(@RequestParam("type") String type) {
+		Restful<DownloadVo> fileRestful = resourceService.zipHpkByType(type);
+		if (fileRestful.getCode() == Restful.CODE_ERROR) {
+			return ResponseEntity.status(500).body(fileRestful.getMsg());
+		}
+		DownloadVo downloadVo = fileRestful.getData();
+		// 创建文件资源
+		FileSystemResource resource = new FileSystemResource(downloadVo.getFile());
+		// 设置响应头
+		HttpHeaders headers = new HttpHeaders();
+		headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + downloadVo.getFileName());
+		headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+		try {
+			return ResponseEntity.ok().headers(headers).contentLength(resource.contentLength()).body(resource);
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		return ResponseEntity.status(500).body("内部错误,下载失败");
+	}
+
 	@Operation(summary = "启用/禁用该资源")
 	@PostMapping("/enable")
 	public Restful<?> enable(@RequestParam("id") String id, @RequestParam("enable") String enable) {

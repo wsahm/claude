@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
 import com.sunsheen.mom.base.source.pojo.entity.Resource;
@@ -39,24 +40,54 @@ public class ReferenceServiceImpl implements ReferenceService {
 
 	@Override
 	public List<Reference> save(List<Reference> references) {
-		Set<Resource> referenceKeys = references.stream().map(Reference::getResource).collect(Collectors.toSet());
-		List<Reference> existingReferences = referenceRepository.findByResourceIn(referenceKeys);
-		// 将已经存在的组合存储在一个集合中
-		Set<String> existingReferenceKeys = existingReferences.stream()
-				.map(ref -> ref.getResource().getId() + "-" + Optional.ofNullable(ref.getParent()).orElse(new Resource()).getId())
+		if (CollUtil.isEmpty(references)) {
+			return Collections.emptyList();
+		}
+
+		// 1. 先对传入的列表去重（处理同一批次中的重复）
+		Map<String, Reference> uniqueReferences = new LinkedHashMap<>();
+		for (Reference ref : references) {
+			String key = generateKey(ref);
+			uniqueReferences.putIfAbsent(key, ref);  // 只保留第一个
+		}
+
+		// 2. 查询数据库中已存在的记录
+		Set<Resource> resourceSet = uniqueReferences.values().stream()
+				.map(Reference::getResource)
+				.filter(Objects::nonNull)
 				.collect(Collectors.toSet());
-		// 过滤掉已经存在的组合
-		List<Reference> saveRef = references.stream()
-				.filter(ref -> !existingReferenceKeys
-						.contains(ref.getResource().getId() + "-" + Optional.ofNullable(ref.getParent()).orElse(new Resource()).getId()))
+
+		List<Reference> existingReferences = CollUtil.isEmpty(resourceSet)
+				? Collections.emptyList()
+				: referenceRepository.findByResourceIn(resourceSet);
+
+		// 3. 构建已存在的组合键集合
+		Set<String> existingReferenceKeys = existingReferences.stream()
+				.map(this::generateKey)
+				.collect(Collectors.toSet());
+
+		// 4. 过滤掉已经存在的组合
+		List<Reference> saveRef = uniqueReferences.values().stream()
+				.filter(ref -> !existingReferenceKeys.contains(generateKey(ref)))
 				.collect(Collectors.toList());
-		// 为新对象设置ID
+
+		// 5. 为新对象设置ID
 		saveRef.forEach(ref -> {
 			if (StrUtil.isEmpty(ref.getId())) {
 				ref.setId(StrUtil.getPrimaryKey());
 			}
 		});
+
 		return referenceRepository.saveAll(saveRef);
+	}
+
+	/**
+	 * 生成唯一键，用于去重判断
+	 */
+	private String generateKey(Reference ref) {
+		String resourceId = (ref.getResource() != null) ? ref.getResource().getId() : "NULL";
+		String parentId = (ref.getParent() != null) ? ref.getParent().getId() : "NULL";
+		return resourceId + "|" + parentId;
 	}
 
 	@Override
