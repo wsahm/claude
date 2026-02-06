@@ -266,7 +266,7 @@ public class PageFlowServiceImpl implements PageFlowService {
             mainBizDomainType = sceneMetadata.getReference().getMainBizDomainType();
         }
         //copy改页面逻辑流
-        ProjectUtil.copyPageFlowToTmp(omlMetadata, code, reference.getBelong(), rootPath, projectName,
+        ProjectUtil.copyPageFlowToTmp(omlMetadata, code, "", rootPath, projectName,
                 temp.getAbsolutePath(), mainBizDomain, mainBizDomainType, codeSet);
         // copy页面逻辑流中引用的页面和逻辑流
         ProjectUtil.copyPageFlowPageRef(rootPath, projectName, pageRef.getBelong(), temp, codeSet, mainBizDomain, mainBizDomainType);

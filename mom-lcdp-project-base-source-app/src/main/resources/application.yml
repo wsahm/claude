@@ -30,7 +30,7 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
-    show-sql: false
+    show-sql: true
 
 mom:
   base-path: D:\mom-work\mom_base_source
@@ -39,10 +39,10 @@ mom:
   gateway:
     url: http://gateway.das.sunsheen.cn
   iam:
-    url: http://portal.it.sunsheen.cn/das-iam/
+    url: http://gateway.mom.it.sunsheen.cn/das-iam/
   project-generate:
     url: http://127.0.0.1:8085/project-manager-vue/
-    web-url: http://portal.das.sunsheen.cn
+    web-url: http://gateway.mom.it.sunsheen.cn
   component-lib:
     url: http://gateway.das.sunsheen.cn/component-lib/
 

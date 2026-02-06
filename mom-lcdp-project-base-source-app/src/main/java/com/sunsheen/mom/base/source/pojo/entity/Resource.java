@@ -1,9 +1,12 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import org.hibernate.annotations.Comment;
 
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
@@ -11,14 +14,6 @@ import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
 import com.sunsheen.mom.common.pojo.metadata.object.ObjectDataMetadata;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-import jakarta.persistence.UniqueConstraint;
 import lombok.Data;
 
 @Data
@@ -106,6 +101,10 @@ public class Resource {
 
 	@Transient
 	private ObjectDataMetadata objectDataMetadata;
+
+	@JsonIgnore
+	@OneToMany(mappedBy = "resource")
+	private List<Reference> references;
 
 	public String getAttachmentsValue() {
 		return JSONUtil.toJsonStr(getAttachments());

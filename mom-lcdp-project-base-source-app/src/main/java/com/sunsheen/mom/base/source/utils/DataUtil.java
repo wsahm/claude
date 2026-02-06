@@ -12,78 +12,169 @@ import com.sunsheen.mom.base.source.pojo.vo.ResourceTreeVo;
 import com.sunsheen.mom.base.source.repository.ReferenceRepository;
 import com.sunsheen.mom.base.source.repository.ResourceRepository;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class DataUtil {
-    public static List<ComponentTreeVo> getDomainTree(ResourceRepository resourceRepository, ReferenceRepository referenceRepository,
-                                                      ResourceTypeEnums componentType, TreeQueryParams params) {
-        List<Resource> pageList = resourceRepository.findAllByResourceType_code(componentType.name());
-        Map<String, List<Resource>> pageGroupMap = pageList.stream().collect(Collectors.groupingBy(item -> {
-            return StrUtil.isBlank(item.getDomainCode()) ? "YW.1.0006.": item.getDomainCode();
-        }));
-        return findChildren(pageGroupMap, resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name()), referenceRepository, params);
+
+    /**
+     * 优化后的获取领域树方法
+     * 核心思路：一次性加载所有数据，在内存中构建树结构
+     */
+    public static List<ComponentTreeVo> getDomainTree(ResourceRepository resourceRepository,
+                                                      ReferenceRepository referenceRepository,
+                                                      ResourceTypeEnums componentType,
+                                                      TreeQueryParams params) {
+        // ============ 第1步：一次性查询所有需要的资源 ============
+        List<String> typeCodes = Arrays.asList(
+                ResourceTypeEnums.domain.name(),
+                ResourceTypeEnums.subDomain.name(),
+                componentType.name()
+        );
+        List<Resource> allResources = resourceRepository.findAllByResourceType_codeIn(typeCodes);
+
+        // ============ 第2步：按类型分组 ============
+        Map<String, List<Resource>> resourcesByType = allResources.stream()
+                .collect(Collectors.groupingBy(r -> r.getResourceType().getCode()));
+
+        List<Resource> domains = resourcesByType.getOrDefault(ResourceTypeEnums.domain.name(), new ArrayList<>());
+        List<Resource> subDomains = resourcesByType.getOrDefault(ResourceTypeEnums.subDomain.name(), new ArrayList<>());
+        List<Resource> components = resourcesByType.getOrDefault(componentType.name(), new ArrayList<>());
+
+        // ============ 第3步：组件按 domainCode 分组 ============
+        Map<String, List<Resource>> componentGroupMap = components.stream()
+                .collect(Collectors.groupingBy(item ->
+                        StrUtil.isBlank(item.getDomainCode()) ? BaseSourceConstants.OTHER_DOMAIN_CODE : item.getDomainCode()
+                ));
+
+        // ============ 第4步：一次性查询所有 Reference 关系 ============
+        List<Resource> allDomainAndSubDomain = new ArrayList<>();
+        allDomainAndSubDomain.addAll(domains);
+        allDomainAndSubDomain.addAll(subDomains);
+
+        // 只查询一次！
+        List<Reference> allReferences = allDomainAndSubDomain.isEmpty()
+                ? new ArrayList<>()
+                : referenceRepository.findByParentIn(allDomainAndSubDomain);
+
+        // ============ 第5步：构建父ID -> 子资源列表的映射 ============
+        Map<String, List<Resource>> childrenMap = allReferences.stream()
+                .collect(Collectors.groupingBy(
+                        ref -> ref.getParent().getId(),
+                        Collectors.mapping(Reference::getResource, Collectors.toList())
+                ));
+
+        // ============ 第6步：找出顶级域（没有父级的域） ============
+        Set<String> hasParentIds = allReferences.stream()
+                .map(ref -> ref.getResource().getId())
+                .collect(Collectors.toSet());
+
+        List<Resource> topDomains = domains.stream()
+                .filter(d -> !hasParentIds.contains(d.getId()))
+                .collect(Collectors.toList());
+
+        // ============ 第7步：在内存中递归构建树 ============
+        return buildTreeInMemory(topDomains, componentGroupMap, childrenMap, params);
     }
-    public static boolean isIndustry(Resource resource, String industryId) {
-        if (Objects.nonNull(resource.getIndustry()) && !Objects.equals(resource.getIndustry().getId(), industryId)) {
-            return false;
-        }
-        if (Objects.isNull(resource.getIndustry())) {
-            boolean b = BaseSourceConstants.DEFAULT_INDUSTRY.stream().anyMatch(industry -> Objects.equals(industry.getId(), industryId));
-            if (!b) {
-                return false;
-            }
-        }
-        return true;
-    }
-    public static List<ComponentTreeVo> findChildren(Map<String, List<Resource>> componentGroupMap, List<Resource> list,
-                                                     ReferenceRepository referenceRepository, TreeQueryParams params) {
+
+    /**
+     * 在内存中构建树（不再查询数据库）
+     */
+    private static List<ComponentTreeVo> buildTreeInMemory(List<Resource> resources,
+                                                           Map<String, List<Resource>> componentGroupMap,
+                                                           Map<String, List<Resource>> childrenMap,
+                                                           TreeQueryParams params) {
         List<ComponentTreeVo> result = new ArrayList<>();
-        if (Objects.isNull(list)) {
+        if (resources == null || resources.isEmpty()) {
             return result;
         }
-        Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(list).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
-        for (Resource resource : list) {
-            if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name())
-                    && !resource.getResourceType().getCode().equals(ResourceTypeEnums.subDomain.name())) {
+
+        for (Resource resource : resources) {
+            String typeCode = resource.getResourceType().getCode();
+            if (!typeCode.equals(ResourceTypeEnums.domain.name())
+                    && !typeCode.equals(ResourceTypeEnums.subDomain.name())) {
                 continue;
             }
-            ComponentTreeVo componentTreeVo = new ComponentTreeVo();
-            componentTreeVo.setId(resource.getId());
-            componentTreeVo.setName(resource.getName());
-            componentTreeVo.setVersion(resource.getVersion());
-            componentTreeVo.setIsLeaf(false);
-            componentTreeVo.setChildren(new ArrayList<>());
-            componentTreeVo.setResourceType(BeanUtil.toBean(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
-            if (componentGroupMap.containsKey(resource.getCode())) {
-                for (Resource page : componentGroupMap.get(resource.getCode())) {
-                    if (!isIndustry(page, params.getIndustryId())) {
-                        continue;
-                    }
-                    ComponentTreeVo pageTreeVo = new ComponentTreeVo();
-                    pageTreeVo.setId(page.getId());
-                    pageTreeVo.setName(page.getName());
-                    pageTreeVo.setIsLeaf(true);
-                    pageTreeVo.setNum(1);
-                    pageTreeVo.setComponentCount(1);
-                    pageTreeVo.setChildren(new ArrayList<>());
-                    pageTreeVo.setVersion(page.getVersion());
-                    pageTreeVo.setResourceType(BeanUtil.toBean(page.getResourceType(), ResourceTreeVo.ResourceType.class));
-                    componentTreeVo.getChildren().add(pageTreeVo);
-                }
+
+            ComponentTreeVo treeVo = buildComponentTreeVo(resource);
+
+            // 添加该域下的组件（叶子节点）
+            addComponents(treeVo, resource.getCode(), componentGroupMap, params);
+
+            // 递归添加子域（从内存Map中获取，不再查数据库！）
+            List<Resource> children = childrenMap.get(resource.getId());
+            if (children != null && !children.isEmpty()) {
+                List<ComponentTreeVo> childTree = buildTreeInMemory(children, componentGroupMap, childrenMap, params);
+                treeVo.getChildren().addAll(childTree);
             }
 
-            if (groupMap.containsKey(resource.getId())) {
-                componentTreeVo.getChildren().addAll(findChildren(componentGroupMap, groupMap.get(resource.getId()).stream().map(Reference::getResource).toList(),
-                        referenceRepository, params));
-            }
-            componentTreeVo.setNum(componentTreeVo.getChildren().size());
-            componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
-            result.add(componentTreeVo);
+            // 计算统计数据
+            treeVo.setNum(treeVo.getChildren().size());
+            treeVo.setComponentCount(treeVo.getChildren().stream()
+                    .mapToInt(ComponentTreeVo::getComponentCount).sum());
+
+            result.add(treeVo);
         }
         return result;
+    }
+
+    /**
+     * 构建树节点 VO
+     */
+    private static ComponentTreeVo buildComponentTreeVo(Resource resource) {
+        ComponentTreeVo vo = new ComponentTreeVo();
+        vo.setId(resource.getId());
+        vo.setName(resource.getName());
+        vo.setVersion(resource.getVersion());
+        vo.setIsLeaf(false);
+        vo.setChildren(new ArrayList<>());
+        vo.setResourceType(BeanUtil.toBean(resource.getResourceType(), ResourceTreeVo.ResourceType.class));
+        return vo;
+    }
+
+    /**
+     * 添加组件到树节点
+     */
+    private static void addComponents(ComponentTreeVo parentVo,
+                                      String domainCode,
+                                      Map<String, List<Resource>> componentGroupMap,
+                                      TreeQueryParams params) {
+        List<Resource> components = componentGroupMap.get(domainCode);
+        if (components == null) {
+            return;
+        }
+
+        for (Resource component : components) {
+            if (!isIndustry(component, params.getIndustryId())) {
+                continue;
+            }
+
+            ComponentTreeVo leafVo = new ComponentTreeVo();
+            leafVo.setId(component.getId());
+            leafVo.setName(component.getName());
+            leafVo.setIsLeaf(true);
+            leafVo.setNum(1);
+            leafVo.setComponentCount(1);
+            leafVo.setChildren(new ArrayList<>());
+            leafVo.setVersion(component.getVersion());
+            leafVo.setResourceType(BeanUtil.toBean(component.getResourceType(), ResourceTreeVo.ResourceType.class));
+
+            parentVo.getChildren().add(leafVo);
+        }
+    }
+
+    /**
+     * 判断是否属于指定行业
+     */
+    public static boolean isIndustry(Resource resource, String industryId) {
+        if (StrUtil.isBlank(industryId)) {
+            return true;
+        }
+        if (Objects.nonNull(resource.getIndustry())) {
+            return Objects.equals(resource.getIndustry().getId(), industryId);
+        }
+        // 资源没有行业，检查是否是默认行业
+        return BaseSourceConstants.DEFAULT_INDUSTRY.stream()
+                .anyMatch(industry -> Objects.equals(industry.getId(), industryId));
     }
 }

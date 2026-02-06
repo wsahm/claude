@@ -48,6 +48,7 @@ public class BaseSourceConstants {
 	 * 其它业务域的物质编码
 	 */
 	public final static String OTHER_DOMAIN_CODE = "YW.1.0006.";
+	public final static String OTHER_DOMAIN_NAME = "其他(临时)";
     public final static List<Industry> DEFAULT_INDUSTRY = List.of(new Industry("1", "标准"),
             new Industry("2", "国际标准", "1"));
 

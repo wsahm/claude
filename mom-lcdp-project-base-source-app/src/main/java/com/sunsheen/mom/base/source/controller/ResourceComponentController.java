@@ -1,8 +1,15 @@
 package com.sunsheen.mom.base.source.controller;
 
 import com.alibaba.excel.EasyExcel;
+import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
 import com.sunsheen.mom.base.source.pojo.dto.MomResourceComponentExcelDTO;
+import com.sunsheen.mom.base.source.pojo.dto.ResourceCompLimitDto;
 import com.sunsheen.mom.base.source.pojo.entity.ResourceComponent;
+import com.sunsheen.mom.base.source.pojo.query.CompTreeQueryParams;
+import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
+import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceCompVo;
+import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.service.ResourceComponentService;
 import com.sunsheen.mom.common.pojo.Restful;
 import io.swagger.v3.oas.annotations.Operation;
@@ -83,5 +90,35 @@ public class ResourceComponentController {
     @GetMapping("download-resource-zip")
     public ResponseEntity downloadResourceZip() {
         return exportFile(resourceComponentService.downloadAllResourcesAsZip());
+    }
+
+    @Operation(summary = "查找构件的树")
+    @GetMapping("tree")
+    public Restful<ComponentTreeVo> tree(CompTreeQueryParams params) {
+        return resourceComponentService.tree(params);
+    }
+
+    @Operation(summary = "分页查询业务构件")
+    @GetMapping("find-page")
+    public Restful<?> findPage(ResourceCompLimitDto limitDto) {
+        return resourceComponentService.findAll(limitDto);
+    }
+
+    @Operation(summary = "获取全部业务构件")
+    @GetMapping("find-all")
+    public Restful<?> findAll(@RequestParam("componentType") String componentType) {
+        return resourceComponentService.findAll(componentType);
+    }
+
+    @Operation(summary = "根据id查询业务构件")
+    @GetMapping("/find-detail/{id}/{type}")
+    public Restful<?> findById(@PathVariable("id") String compId, @PathVariable("type") String componentType) {
+        return resourceComponentService.find(compId, componentType);
+    }
+
+    @Operation(summary = "更新服务装配构件")
+    @PutMapping("/edit")
+    public Restful<?> updateComponent(ResourceCompVo resourceVo) {
+        return resourceComponentService.update(resourceVo);
     }
 }

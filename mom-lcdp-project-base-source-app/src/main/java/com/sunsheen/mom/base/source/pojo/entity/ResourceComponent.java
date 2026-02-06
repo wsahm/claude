@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.sunsheen.jfids.das.spring.common.utils.JSONUtil;
 import com.sunsheen.jfids.das.spring.common.utils.StrUtil;
 import com.sunsheen.mom.base.source.pojo.enums.ResourceOriginEnums;
@@ -13,6 +14,7 @@ import org.hibernate.annotations.GenericGenerator;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -20,7 +22,15 @@ import java.util.Objects;
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "mom_resource_component")
+@Table(
+		name = "mom_resource_component",
+		uniqueConstraints = {
+				@UniqueConstraint(
+						name = "uk_resource_component_resourceid_type",  // 唯一索引名称
+						columnNames = {"resource_id", "type"}  // 参与唯一约束的字段
+				)
+		}
+)
 public class ResourceComponent {
 
 	@Id
@@ -47,6 +57,10 @@ public class ResourceComponent {
 
 	@Column(name = "create_time")
 	private Long createTime;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "resource_id", referencedColumnName = "id",
+			insertable = false, updatable = false)
+	private Resource resource;
 
 	@PrePersist
 	public void prePersist(){

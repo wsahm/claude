@@ -2,12 +2,14 @@ package com.sunsheen.mom.base.source.service.impl;
 
 import java.io.File;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import cn.hutool.core.codec.Base64;
 import com.sunsheen.jfids.das.spring.common.utils.FileUtil;
 import com.sunsheen.mom.base.source.constants.BaseSourceConstants;
 import com.sunsheen.mom.base.source.pojo.entity.Reference;
+import com.sunsheen.mom.base.source.pojo.entity.ResourceComponent;
 import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
@@ -61,17 +63,40 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 		componentTreeVo.setName("全部构件");
 		componentTreeVo.setIsLeaf(false);
 		componentTreeVo.setParentId(null);
-		componentTreeVo.setChildren(getChildren(resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name()), params));
+		Map<String, com.sunsheen.mom.base.source.pojo.entity.Resource> map = resourceRepository.findAllByResourceType_code(ResourceTypeEnums.businessComponent.name())
+				.stream().collect(Collectors.toMap(com.sunsheen.mom.base.source.pojo.entity.Resource::getId, Function.identity()));
+		componentTreeVo.setChildren(getChildren(resourceRepository.findAllByResourceType_code(ResourceTypeEnums.domain.name()), params, map));
+		// 没有父级的则给到临时里面去
+		if (!map.isEmpty()) {
+			List<ComponentTreeVo> list = map.values().stream().map(it -> {
+				ComponentTreeVo vo = new ComponentTreeVo();
+				vo.setIsLeaf(true);
+				vo.setNum(0);
+				vo.setComponentCount(1);
+				vo.setName(it.getName());
+				vo.setChildren(new ArrayList<>());
+				vo.setId(it.getId());
+				return vo;
+			}).toList();
+			Optional<ComponentTreeVo> first = componentTreeVo.getChildren().stream().filter(it -> it.getName().equals(BaseSourceConstants.OTHER_DOMAIN_NAME)).findFirst();
+			first.ifPresent(treeVo -> {
+				treeVo.getChildren().addAll(list);
+				treeVo.setNum(treeVo.getChildren().size());
+				treeVo.setComponentCount(treeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
+			});
+		}
 		componentTreeVo.setNum(componentTreeVo.getChildren().size());
 		componentTreeVo.setComponentCount(componentTreeVo.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 		return Restful.<ComponentTreeVo>builder().data(componentTreeVo).count(componentTreeVo.getComponentCount()).build();
 	}
-	private List<ComponentTreeVo> getChildren(List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources, TreeQueryParams params) {
+	private List<ComponentTreeVo> getChildren(List<com.sunsheen.mom.base.source.pojo.entity.Resource> resources, TreeQueryParams params,
+											  Map<String, com.sunsheen.mom.base.source.pojo.entity.Resource> map) {
 		List<ComponentTreeVo> result = new ArrayList<>();
 		if (resources == null || resources.isEmpty()) {
 			return result;
 		}
-		Map<String, List<Reference>> groupMap = referenceRepository.findByParentIn(resources).stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
+		List<Reference> list = referenceRepository.findByResource_resourceType_codeAndParentIn(ResourceTypeEnums.businessComponent.name(), resources);
+		Map<String, List<Reference>> groupMap = list.stream().collect(Collectors.groupingBy(v -> v.getParent().getId()));
 		for (com.sunsheen.mom.base.source.pojo.entity.Resource resource : resources) {
 			if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()) &&
 					!resource.getResourceType().getCode().equals(ResourceTypeEnums.domain.name()) &&
@@ -83,7 +108,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			component.setName(resource.getName());
 			if (Objects.nonNull(groupMap.get(resource.getId()))) {
 				List<com.sunsheen.mom.base.source.pojo.entity.Resource> children = groupMap.get(resource.getId()).stream().map(Reference::getResource).toList();
-				component.setChildren(getChildren(children, params));
+				component.setChildren(getChildren(children, params, map));
 			}else {
 				component.setChildren(new ArrayList<>());
 				if (!resource.getResourceType().getCode().equals(ResourceTypeEnums.businessComponent.name()) &&
@@ -96,6 +121,9 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			component.setNum(component.getChildren().size());
 			component.setComponentCount(component.getIsLeaf()?1:component.getChildren().stream().mapToInt(ComponentTreeVo::getComponentCount).sum());
 			// 叶子节点需要拿到该节点的图标
+			if (component.getIsLeaf()) {
+				map.remove(resource.getId());
+			}
 			if (component.getIsLeaf() && StrUtil.isNotBlank(resource.getIcon())) {
 				File file = storageStrategy.getFile(BucketEnums.ICON.toString(), resource.getIcon());
 				if (file.exists()) {
@@ -108,7 +136,7 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 	}
 
 	@Override
-	public Restful<?> findAll(ComponentLimitDto limitDto) {
+	public Restful<List<com.sunsheen.mom.base.source.pojo.entity.Resource>> findAll(ComponentLimitDto limitDto) {
 		int page = Math.max(limitDto.getPage() - 1, 0);
 		int limit = limitDto.getLimit();
 		String vagueName = limitDto.getName();
@@ -132,9 +160,10 @@ public class BusinessComponentServiceImpl implements BusinessComponentService {
 			}
 			return criteriaBuilder.and(list.toArray(new Predicate[0]));
 		};
-		Page<?> leaf = resourceRepository.findAll(specification, PageRequest.of(page, limit));
+		Page<com.sunsheen.mom.base.source.pojo.entity.Resource> leaf = resourceRepository.findAll(specification, PageRequest.of(page, limit));
 		
-		return Restful.builder().count((int) leaf.getTotalElements()).data(leaf.getContent()).build();
+		return Restful.<List<com.sunsheen.mom.base.source.pojo.entity.Resource>>builder()
+				.count((int) leaf.getTotalElements()).data(leaf.getContent()).build();
 	}
 
 	@Override

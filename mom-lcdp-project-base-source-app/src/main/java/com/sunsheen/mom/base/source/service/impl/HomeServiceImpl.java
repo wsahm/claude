@@ -3,6 +3,8 @@ package com.sunsheen.mom.base.source.service.impl;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import com.sunsheen.mom.base.source.pojo.enums.ResourceComponentEnums;
+import com.sunsheen.mom.base.source.repository.ResourceComponentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -44,11 +46,13 @@ public class HomeServiceImpl implements HomeService {
 
     private final HotCountRepository hotCountRepository;
 
+    private final ResourceComponentRepository resourceComponentRepository;
+
 
     @Override
     public Restful count() {
         List<StatisticsVo> statisticsVos = Arrays.stream(ResourceTypeEnums.values()).map(resourceTypeEnums -> {
-            int count = resourceRepository.countAllByResourceType_Code(resourceTypeEnums.name());
+            int count = resourceRepository.countAllByResourceType_CodeAndBelongIsNull(resourceTypeEnums.name());
             StatisticsVo statisticsVo = new StatisticsVo();
             statisticsVo.setCode(resourceTypeEnums.name());
             statisticsVo.setName(resourceTypeEnums.getValue());
@@ -67,6 +71,10 @@ public class HomeServiceImpl implements HomeService {
                     || ResourceTypeEnums.pm.name().equals(item.name())) {
                 return false;
             }
+            // 去掉业务构件，替换成业务构件页面渲染、页面逻辑流、服务装配构件
+            if (ResourceTypeEnums.businessComponent.name().equals(item.name())) {
+                return false;
+            }
             return true;
         }).map(item -> {
             StatisticsVo statisticsVo = new StatisticsVo();
@@ -81,7 +89,18 @@ public class HomeServiceImpl implements HomeService {
             return statisticsVo;
         }).toList();
 
-        return Restful.builder().data(data).build();
+        List<StatisticsVo> comps = Arrays.stream(ResourceComponentEnums.ResourceComponentType.values())
+                .map(it -> {
+                    int count = resourceComponentRepository.countByType(it.getCode());
+                    StatisticsVo statisticsVo = new StatisticsVo();
+                    statisticsVo.setCode(it.name());
+                    statisticsVo.setName(it.getDesc());
+                    statisticsVo.setCount(count);
+                    return statisticsVo;
+                }).toList();
+        List<StatisticsVo> result = new ArrayList<>(data);
+        result.addAll(comps);
+        return Restful.builder().data(result).build();
     }
 
     @Override

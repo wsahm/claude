@@ -1,10 +1,13 @@
 package com.sunsheen.mom.base.source.service;
 
 import com.sunsheen.mom.base.source.pojo.dto.ComponentLimitDto;
+import com.sunsheen.mom.base.source.pojo.entity.Resource;
 import com.sunsheen.mom.base.source.pojo.query.TreeQueryParams;
 import com.sunsheen.mom.base.source.pojo.vo.ComponentTreeVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.common.pojo.Restful;
+
+import java.util.List;
 
 /**
  * @author wanfulin
@@ -13,7 +16,7 @@ import com.sunsheen.mom.common.pojo.Restful;
 public interface BusinessComponentService {
 	Restful<ComponentTreeVo> tree(TreeQueryParams params);
 
-	Restful<?> findAll(ComponentLimitDto limitDto);
+	Restful<List<Resource>> findAll(ComponentLimitDto limitDto);
 
 	Restful<?> find(String id);
 

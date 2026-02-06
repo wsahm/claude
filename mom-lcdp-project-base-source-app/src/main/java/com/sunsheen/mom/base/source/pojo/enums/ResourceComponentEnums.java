@@ -1,5 +1,6 @@
 package com.sunsheen.mom.base.source.pojo.enums;
 
+import lombok.Data;
 import lombok.Getter;
 
 import java.util.ArrayList;
@@ -7,6 +8,7 @@ import java.util.List;
 
 @Getter
 public enum ResourceComponentEnums {
+
 
 	/**
 	 * 构件插入后缀
@@ -34,6 +36,20 @@ public enum ResourceComponentEnums {
 	ResourceComponentEnums(String value, String belong) {
 		this.value = value;
 		this.belong = belong;
+	}
+	@Getter
+	public enum ResourceComponentType {
+		resourceCompPage(businessComponentType.value, "页面渲染构件"),
+		resourceCompFlow(pageFlowSystemComponentType.value, "页面逻辑构件"),
+		resourceCompAssemble(serviceAssembleType.value, "服务接口构件");
+
+		private String code;
+		private String desc;
+
+		ResourceComponentType(String code, String desc) {
+			this.code = code;
+			this.desc = desc;
+		}
 	}
 
 }

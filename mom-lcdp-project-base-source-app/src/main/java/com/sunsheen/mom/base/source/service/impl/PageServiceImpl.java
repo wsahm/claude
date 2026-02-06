@@ -22,6 +22,7 @@ import com.sunsheen.mom.common.pojo.metadata.PageMetadata;
 import com.sunsheen.mom.common.pojo.metadata.SceneMetadata;
 import com.sunsheen.mom.common.pojo.metadata.base.BaseMetadata;
 import com.sunsheen.mom.common.pojo.vo.PageResourceVo;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -65,6 +66,8 @@ public class PageServiceImpl implements PageService {
         Specification<Resource> specification = (root, criteriaQuery, criteriaBuilder) -> {
             // 查询条件的集合
             List<Predicate> list = new ArrayList<>();
+            // 连接Reference表满足父为空的资源
+            list.add(criteriaBuilder.isNull(root.join("references", JoinType.LEFT).get("parent")));
             if (StrUtil.isNotEmpty(name)) {
                 list.add(criteriaBuilder.like(root.get("name"), "%" + name + "%"));
             }
@@ -96,6 +99,7 @@ public class PageServiceImpl implements PageService {
                 list.add(predicate);
             }
             list.add(criteriaBuilder.equal(root.get("resourceType").get("code"), ResourceTypeEnums.page.name()));
+
             // 转数组
             return criteriaBuilder.and(list.toArray(new Predicate[0]));
         };

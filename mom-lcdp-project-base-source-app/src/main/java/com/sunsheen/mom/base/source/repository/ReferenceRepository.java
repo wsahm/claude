@@ -43,6 +43,13 @@ public interface ReferenceRepository extends JpaRepository<Reference, String>, J
 	List<Reference> findByResource(Resource scene);
 
 	List<Reference> findByParentIn(List<Resource> resources);
+	@Query("""
+		select rf from Reference rf
+		where (rf.resource.resourceType.code = :typeCode or rf.resource.resourceType.code = 'subDomain' 
+			or rf.resource.resourceType.code = 'domain')
+		and rf.parent IN :resources
+	""")
+	List<Reference> findByResource_resourceType_codeAndParentIn(@Param("typeCode") String typeCode, @Param("resources") List<Resource> resources);
 
 	boolean existsByResource(Resource res);
 
