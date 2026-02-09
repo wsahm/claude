@@ -705,7 +705,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 	/**
 	 * 入库操作
 	 */
-	private void storage(String bucket, String type, String fileName, Account user, String origin) {
+	@Override
+	public void storage(String bucket, String type, String fileName, Account user, String origin) {
 		File storagePath = storageStrategy.getFile(bucket, type, fileName);
 		String tmpPath = baseSourceProperties.getTmpPath();
 		String code = fileName.substring(0, fileName.indexOf("_"));
@@ -713,8 +714,6 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		File outFile = ZipUtil.unzip(storagePath, tempFile);
 		// 组装数据,并且将解压的数据入库
 		List<Resource> resources = storage(outFile);
-		// 检查resource元素
-		checkAndInsertResource(resources, type);
 		// 检查域信息是否存在与数据库,不再则添加
 		domainNotExistOrAdd(outFile.getAbsolutePath(), user, origin);
 		// 删除临时数据
@@ -725,6 +724,8 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
 		addReference(resources);
 		// 处理数据对象与场景,场景单元,页面的关系
 		storageObjectData(resources);
+		// 检查resource元素
+		checkAndInsertResource(resources, type);
 	}
 
 	private void checkAndInsertResource(List<Resource> resources, String type) {
@@ -743,7 +744,10 @@ public class ResourceReviewServiceImpl implements ResourceReviewService {
             resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.pageFlowSystemComponentSuffix.getValue(),resource.getId(),ResourceComponentEnums.pageFlowSystemComponentType.getValue()));
         }
         // 是否有服务装配
-        boolean isAssembleExist = resources.stream().anyMatch(item -> item.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name()));
+        boolean isAssembleExist = resources.stream().anyMatch(item -> {
+			return item.getResourceType().getCode().equals(ResourceTypeEnums.serviceAssemble.name())
+					|| item.getResourceType().getCode().equals(ResourceTypeEnums.assemble.name());
+		});
         if (isAssembleExist) {
             resourceComponentRepository.save(new ResourceComponent(resource.getName()+ResourceComponentEnums.serviceAssembleSuffix.getValue(),resource.getId(),ResourceComponentEnums.serviceAssembleType.getValue()));
         }

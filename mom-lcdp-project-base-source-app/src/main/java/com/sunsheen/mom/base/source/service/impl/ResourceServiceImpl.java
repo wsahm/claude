@@ -13,6 +13,7 @@ import com.sunsheen.mom.base.source.pojo.enums.BucketEnums;
 import com.sunsheen.mom.base.source.pojo.vo.RecommendVo;
 import com.sunsheen.mom.base.source.pojo.vo.ResourceVo;
 import com.sunsheen.mom.base.source.properties.BaseSourceProperties;
+import com.sunsheen.mom.base.source.repository.ResourceComponentRepository;
 import com.sunsheen.mom.base.source.service.ProjectReferenceRecordService;
 import com.sunsheen.mom.base.source.service.RecommendService;
 import com.sunsheen.mom.common.utils.RecommendUtils;
@@ -75,6 +76,7 @@ public class ResourceServiceImpl implements ResourceService {
 	private final ProjectReferenceRecordService projectReferenceRecordService;
 
 	private final BaseSourceProperties baseSourceProperties;
+	private final ResourceComponentRepository resourceComponentRepository;
 
 	@Override
 	public Restful find(String id) {
@@ -403,6 +405,10 @@ public class ResourceServiceImpl implements ResourceService {
 			}
 		}
 		delResources.add(resource);
+		// 如果是业务构件需要删除管理的三种构件资源
+		if (ResourceTypeEnums.businessComponent.name().equals(resource.getResourceType().getCode())) {
+			resourceComponentRepository.deleteAllByResourceId(resource.getId());
+		}
 		resourceRepository.deleteAll(delResources);
 		List<String> ids = delResources.stream().map(Resource::getId).toList();
 		// 删除构件溯源
@@ -413,6 +419,7 @@ public class ResourceServiceImpl implements ResourceService {
 		for (Resource del : delResources) {
 			storageStrategy.removeFile(del.getBucket(), del.getCode(), del.getVersion(), del.getFileName());
 		}
+
 		return Restful.builder().msg("删除成功").build();
 	}
 

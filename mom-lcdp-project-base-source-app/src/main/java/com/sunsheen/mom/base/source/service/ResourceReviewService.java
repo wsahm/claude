@@ -25,7 +25,8 @@ public interface ResourceReviewService {
 	Restful delete(String id);
 
 	Restful<?> uploadExcel(ResourceUploadDto resourceUploadDto);
-	
+
+	void storage(String bucket, String type, String fileName, Account user, String origin);
 
 
 }

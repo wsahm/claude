@@ -23,4 +23,6 @@ public interface ResourceComponentRepository extends JpaRepository<ResourceCompo
 
 
     int countByType(String type);
+
+    void deleteAllByResourceId(String resourceId);
 }

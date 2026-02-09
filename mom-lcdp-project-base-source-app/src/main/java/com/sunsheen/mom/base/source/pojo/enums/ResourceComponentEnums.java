@@ -50,6 +50,14 @@ public enum ResourceComponentEnums {
 			this.code = code;
 			this.desc = desc;
 		}
+		public static ResourceComponentType findByCode(String code) {
+			for (ResourceComponentType compEnum : ResourceComponentType.values()) {
+				if (compEnum.getCode().equals(code)) {
+					return compEnum;
+				}
+			}
+			return null;
+		}
 	}
 
 }
