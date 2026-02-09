@@ -81,7 +81,7 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
 
             if ((StrUtil.isEmpty(paramName) || projectAsName.contains(paramName)) &&
                     (CollUtil.isEmpty(parents) || parents.contains(parent)) &&
-                    (IamUtil.isAdmin(jwtPayload.getAccount()) || jwtPayload.getAccount().equals(projectCreator))) {// 数据隔离过滤条件为：Admin账号可查所有，项目创建人可以看到自己的创建的项目
+                    (StrUtil.isEmpty(creator) || StrUtil.isEmpty(projectCreator) || creator.equals(projectCreator))) {
                 ProjectListVo projectListVo = BeanUtil.copyProperties(projectBaseSource, ProjectListVo.class);
 
                 // 如果有项目集条件，先按所属项目集过滤
@@ -104,11 +104,11 @@ public class DescriptionProjectListStrategy implements ProjectListStrategy<Proje
                 }
                 Map<String, String> map = iamUrlMap.get(projectListVo.getIamUrl());
 
-                // 暂注释原有鉴权隔离逻辑
-//                if (globalProperties.getIam().getEnable() &&
-//                        (Objects.isNull(map) || !map.containsKey(projectListVo.getProjectName()))) {
-//                    continue;
-//                }
+                // 隔离逻辑（角色隔离）
+                if (globalProperties.getIam().getEnable() &&
+                        (Objects.isNull(map) || !map.containsKey(projectListVo.getProjectName()))) {
+                    continue;
+                }
                 result.add(projectListVo);
             }
         }
