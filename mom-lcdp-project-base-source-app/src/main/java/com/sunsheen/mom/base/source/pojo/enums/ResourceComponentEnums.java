@@ -39,9 +39,9 @@ public enum ResourceComponentEnums {
 	}
 	@Getter
 	public enum ResourceComponentType {
-		resourceCompPage(businessComponentType.value, "页面渲染构件"),
-		resourceCompFlow(pageFlowSystemComponentType.value, "页面逻辑构件"),
-		resourceCompAssemble(serviceAssembleType.value, "服务接口构件");
+		resourceCompPage(businessComponentType.value, "页面渲染业务构件"),
+		resourceCompFlow(pageFlowSystemComponentType.value, "页面逻辑业务构件"),
+		resourceCompAssemble(serviceAssembleType.value, "服务接口业务构件");
 
 		private String code;
 		private String desc;
