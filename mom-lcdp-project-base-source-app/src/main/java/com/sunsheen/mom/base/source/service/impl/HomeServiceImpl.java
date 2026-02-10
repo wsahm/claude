@@ -68,7 +68,8 @@ public class HomeServiceImpl implements HomeService {
             // 去掉二级资源，构件分类，作业流
             if (StrUtil.isNotBlank(item.getBelong())
                     || ResourceTypeEnums.componentType.name().equals(item.name())
-                    || ResourceTypeEnums.pm.name().equals(item.name())) {
+                    || ResourceTypeEnums.pm.name().equals(item.name())
+                    || ResourceTypeEnums.pageComponent.name().equals(item.name())) {
                 return false;
             }
             // 去掉业务构件，替换成业务构件页面渲染、页面逻辑流、服务装配构件
